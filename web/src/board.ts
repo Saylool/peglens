@@ -1,4 +1,5 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, findingHref } from './lib';
+import { erratumBadge, erratumNote, erratumReport, loadErrata } from './errata';
 
 nav('board');
 const app = $('#app');
@@ -53,30 +54,55 @@ const app = $('#app');
     el('li', {}, 'Click a row for its chart, venues and an embeddable card.'),
   ));
 
-  const findings = await loadFindings();
+  const dailyPath = latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`;
+  const [findings, report, frozen, errata] = await Promise.all([
+    loadFindings(),
+    loadReport(latest.reports?.latest),
+    loadReport(dailyPath),
+    latest.sample ? [] : loadErrata(),
+  ]);
+  const frozenErratum = errata.find((entry) => entry.affected.includes(`data/${dailyPath}`));
+  const findingErrata = new Set<(typeof errata)[number]>();
   if (findings.length) {
     const list = el('div', { id: 'findings' });
     for (const f of findings) {
+      const inputs = f.inputs.map((x) => {
+        const correction = f.sample ? undefined : errata.find((entry) => entry.affected.some((affected) => {
+          const path = affected.startsWith('daily ') ? `data/history/${affected.slice(6)}.json` : affected;
+          return findingHref(path) === x.href;
+        }));
+        if (correction) findingErrata.add(correction);
+        return el('a', { class: 'attr', href: x.href, target: '_blank', rel: 'noopener', title: 'Exact input file behind this finding' },
+          `Input: ${x.label}`, correction ? erratumBadge() : null);
+      });
       list.append(el('div', { class: 'finding' },
         el('div', { class: 'meta' }, f.date, f.sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null),
         el('b', {}, f.title),
         el('p', {}, f.summary),
         el('div', { class: 'links2' },
-          ...f.inputs.map((x) => el('a', { class: 'attr', href: x.href, target: '_blank', rel: 'noopener', title: 'Exact input file behind this finding' }, `Input: ${x.label}`)),
+          ...inputs,
           f.report ? el('a', { class: 'attr', href: f.report, target: '_blank', rel: 'noopener' }, 'Finding memo (text)') : null,
           f.memo ? el('a', { class: 'attr', href: f.memo, target: '_blank', rel: 'noopener' }, 'Devnet attestation') : null))
       );
     }
-    app.append(el('h2', {}, 'Findings'), el('div', { class: 'card' }, list, el('div', { class: 'cardfoot' }, attribution())));
+    app.append(el('h2', {}, 'Findings'), el('div', { class: 'card' }, list, ...Array.from(findingErrata, erratumNote), el('div', { class: 'cardfoot' }, attribution())));
   }
 
-  const report = await loadReport(latest);
   if (report) {
-    const text = report.text.trim();
-    app.append(el('h2', {}, 'Daily peg report'), el('div', { class: 'card' }, el('pre', { class: 'report', id: 'report' }, text),
+    app.append(el('h2', {}, 'Snapshot report'), el('div', { class: 'card' }, el('pre', { class: 'report', id: 'report' }, report.text),
       el('div', { class: 'cardfoot' }, attribution(),
-        el('a', { class: 'attr', href: report.href, target: '_blank', rel: 'noopener' }, 'Frozen daily report (text)'),
-        copyButton('Copy report', () => text))));
+        el('a', { class: 'attr', href: report.href, target: '_blank', rel: 'noopener' }, 'Snapshot report (text)'),
+        copyButton('Copy report', () => report.text))));
+  } else {
+    app.append(el('p', { class: 'meta' }, 'The report for this snapshot is unavailable.'));
+  }
+  if (frozen || frozenErratum) {
+    app.append(el('h2', {}, 'Daily archive'), el('div', { class: 'card' },
+      frozenErratum ? erratumNote(frozenErratum) : null,
+      frozen ? el('div', { class: 'cardfoot' },
+        el('a', { class: 'attr', href: frozen.href, target: '_blank', rel: 'noopener' }, 'Frozen daily report (text)', frozenErratum ? erratumBadge() : null),
+        frozenErratum ? copyButton('Copy frozen report', () => erratumReport(frozenErratum, frozen.text)) : null,
+      ) : null));
   }
   footer(latest);
 })();

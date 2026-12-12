@@ -15,8 +15,9 @@ async function getJson<T>(path: string): Promise<T> {
 export const loadLatest = () => getJson<LatestFile>('latest.json');
 export const loadHistory = (symbol: string) => getJson<HistoryFile>(`history/${encodeURIComponent(symbol)}.json`);
 export const loadAttest = () => getJson<AttestFile>('attest.json').catch(() => ({ version: 1, items: [] }) as AttestFile);
-export async function loadReport(latest: LatestFile): Promise<{ href: string; text: string } | null> {
-  const href = base() + (latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`);
+export async function loadReport(path: string | undefined): Promise<{ href: string; text: string } | null> {
+  if (!path) return null;
+  const href = base() + path;
   const r = await fetch(href, { cache: 'no-cache' }).catch(() => null);
   return r?.ok ? { href, text: await r.text() } : null;
 }

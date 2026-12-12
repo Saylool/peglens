@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { HistoryFile, LatestFile } from '../../src/core/types';
 import { serve } from './serve';
 
 const shots = process.env.SHOTS;
@@ -128,15 +129,36 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await page.context().close();
   const b = await open('light', '/index.html');
   await b.page.waitForSelector('#report');
-  const latest = await (await fetch(`${url}/data/latest.json`)).json();
-  const frozen = latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`;
-  const reportLink = b.page.getByRole('link', { name: 'Frozen daily report (text)' });
-  assert.equal(await reportLink.getAttribute('href'), `./data/${frozen}`);
-  const report = await fetch(`${url}/data/${frozen}`);
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  const snapshotLink = b.page.getByRole('link', { name: 'Snapshot report (text)', exact: true });
+  assert.equal(await snapshotLink.getAttribute('href'), `./data/${latest.reports.latest}`);
+  const report = await fetch(`${url}/data/${latest.reports.latest}`);
   assert.ok(report.ok);
-  assert.equal((await b.page.locator('#report').textContent())?.trim(), (await report.text()).trim());
+  const snapshotText = await report.text();
+  assert.ok(snapshotText.includes(`Snapshot ${latest.generatedAt}`));
+  assert.equal(await b.page.locator('#report').textContent(), snapshotText);
   await b.page.getByRole('button', { name: 'Copy report' }).click();
-  assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), (await b.page.locator('#report').innerText()).trim());
+  await b.page.getByRole('button', { name: 'Copied!' }).waitFor();
+  assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), snapshotText);
+  const archiveLink = b.page.getByRole('link', { name: /Frozen daily report \(text\)/ });
+  assert.equal(await archiveLink.getAttribute('href'), `./data/${latest.reports.daily}`);
+  const corrected = !latest.sample && latest.reports.daily === 'report/2026-12-12.md';
+  assert.equal(await archiveLink.locator('.tag.erratum').isVisible(), corrected);
+  if (corrected) {
+    const archived = await fetch(`${url}/data/${latest.reports.daily}`);
+    assert.ok(archived.ok);
+    const archiveActions = archiveLink.locator('..');
+    await archiveActions.getByRole('button', { name: 'Copy frozen report' }).click();
+    await archiveActions.getByRole('button', { name: 'Copied!' }).waitFor();
+    const copied = await b.page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copied, /^Erratum \(2026-12-12\)\n/);
+    assert.ok(copied.endsWith(await archived.text()));
+  }
+  await b.page.route(`**/data/${latest.reports.latest}`, (route) => route.fulfill({ status: 404 }));
+  await b.page.reload();
+  await b.page.getByText('The report for this snapshot is unavailable.').waitFor();
+  assert.equal(await b.page.getByRole('button', { name: 'Copy report', exact: true }).count(), 0);
+  assert.equal(await archiveLink.getAttribute('href'), `./data/${latest.reports.daily}`);
   await b.page.context().close();
   const s = await open('light', '/embed/index.html?t=USDC', { width: 480, height: 420 });
   await s.page.waitForSelector('.chart canvas');
@@ -146,6 +168,32 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await shot(s.page, 'embed-stable-light');
   await s.page.context().close();
   assert.equal(errors.length, 0, errors.join('; '));
+});
+await step('dated errata: affected token charts and method', async () => {
+  const response = await fetch(`${url}/errata.json`);
+  assert.ok(response.ok);
+  const corrections = await response.json() as { date: string; tokens: string[]; fixCommit: string }[];
+  const correction = corrections.find((entry) => entry.date === '2026-12-12');
+  assert.ok(correction);
+  assert.deepEqual(correction.tokens, ['BNSOL', 'hSOL']);
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  for (const symbol of [...correction.tokens, 'jitoSOL']) {
+    const history = await (await fetch(`${url}/data/history/${symbol}.json`)).json() as HistoryFile;
+    const expected: boolean = !latest.sample && !history.sample && correction.tokens.includes(symbol) &&
+      history.points.some((point) => point.kind === 'sampled' && point.t.startsWith(correction.date));
+    const { page } = await open('light', `/token.html?t=${symbol}`);
+    await page.waitForFunction(() => document.querySelector('#chart-title')?.textContent?.includes(','));
+    const badge = page.locator('.erratum-note .tag.erratum');
+    assert.equal(await badge.isVisible(), expected, `${symbol} erratum badge`);
+    if (expected) assert.ok((await page.getByRole('link', { name: 'Venue selection fix' }).getAttribute('href'))?.endsWith(correction.fixCommit));
+    await page.context().close();
+  }
+  const method = await open('light', '/method.html');
+  await method.page.waitForSelector('#attest');
+  const row = method.page.locator('#attest-table tbody tr').filter({ hasText: correction.date });
+  const expected = !latest.sample && ((await row.count()) > 0 || latest.reports.daily === `report/${correction.date}.md`);
+  assert.equal(await method.page.locator('.erratum-note time').filter({ hasText: correction.date }).isVisible(), expected);
+  await method.page.context().close();
 });
 await step('board: row click + mobile shows discount', async () => {
   const { page } = await open('light', '/index.html', { width: 390, height: 800 });

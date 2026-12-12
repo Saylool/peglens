@@ -95,3 +95,6 @@ body.embed .chart.sm{height:175px}
 .finding p{margin:4px 0 8px}
 .finding .meta{margin:0 0 2px}
 .stat .tag{display:block;width:max-content;margin:4px 0 0}
+.erratum-note{border-left:3px solid var(--warn);padding:4px 12px;margin:12px 0;font-size:13px}
+.erratum-note p{margin:0 0 6px}
+.erratum-note .tag{margin-left:0}

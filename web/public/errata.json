@@ -1,0 +1,9 @@
+[
+  {
+    "date": "2026-12-12",
+    "affected": ["data/report/2026-12-12.md", "daily 2026-12-12"],
+    "tokens": ["BNSOL", "hSOL"],
+    "summary": "The frozen daily snapshot reported BNSOL at −5.52% using a zero-volume pool quote and hSOL at −2.06% using an outlier trade price. Both discounts were erroneous. Later snapshots use corrected venue selection. The devnet memo still verifies the original daily file.",
+    "fixCommit": "10f2ab41dde038c361209f2eb0aa6a68c90ca3a4"
+  }
+]

@@ -3,6 +3,7 @@ import type { VenueQuote } from '../../src/core/types';
 import { isUsableSolQuote } from '../../src/core/compute';
 import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio } from './lib';
 import { heroChart, prepareHistory } from './chart';
+import { erratumNote, loadErrata } from './errata';
 
 nav('board');
 const app = $('#app');
@@ -60,12 +61,18 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
   );
   const title = el('h2', { id: 'chart-title' }, 'Fair value vs market');
   const note = el('p', { class: 'meta', id: 'chart-note' }, '');
-  app.append(title, el('div', { class: 'card' }, el('div', { class: 'chart' }, canvas), note, legend,
+  const corrections = el('div', {});
+  app.append(title, el('div', { class: 'card' }, el('div', { class: 'chart' }, canvas), note, legend, corrections,
     el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: './method.html' }, 'Modeled vs sampled?'))));
-  loadHistory(tok.symbol).then((h) => {
+  Promise.all([loadHistory(tok.symbol), latest.sample ? [] : loadErrata()]).then(([h, errata]) => {
     const prep = prepareHistory(h);
     title.textContent = `Fair value vs market, ${prep.range}`;
     note.textContent = prep.hidden ? `${prep.hidden} modeled point${prep.hidden > 1 ? 's' : ''} hidden: their error band is wider than the gap they would show.` : '';
+    if (!h.sample) {
+      const affected = errata.filter((entry) => entry.tokens.includes(tok.symbol) && entry.affected.includes(`daily ${entry.date}`) &&
+        h.points.some((point) => point.kind === 'sampled' && point.t.slice(0, 10) === entry.date));
+      corrections.append(...affected.map(erratumNote));
+    }
     const draw = () => { chart?.destroy(); chart = heroChart(canvas, prep); };
     draw();
     document.addEventListener('themechange', draw);
