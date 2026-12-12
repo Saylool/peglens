@@ -1,0 +1,95 @@
+name: snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+# One run at a time; a newer run waits instead of cancelling a half-written commit.
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      # Restore previously committed data (history, budget counter, attestations) from the data branch.
+      - name: Restore data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data --depth=1
+            git checkout FETCH_HEAD -- data
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Run snapshot
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          DEVNET_ATTESTER_KEY: ${{ secrets.DEVNET_ATTESTER_KEY }}
+          CG_PLAN: demo
+        run: npm run snapshot
+
+      - name: Commit data to branch data
+        run: |
+          set -e
+          tmp="$(mktemp -d)"
+          cp -r data "$tmp/data"
+          git config user.name "peglens-bot"
+          git config user.email "peglens-bot@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch origin data
+            git checkout -B data FETCH_HEAD
+          else
+            git checkout --orphan data
+            git rm -rf --quiet . || true
+          fi
+          rm -rf data
+          cp -r "$tmp/data" data
+          git add data
+          if git diff --cached --quiet; then
+            echo "no data change"
+          else
+            git commit -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin data
+          fi
+          git checkout -f master
+
+      - name: Build site
+        run: |
+          npm run build
+          mkdir -p dist/data
+          cp -r data/. dist/data/
+
+      - name: Secret scan (dist)
+        run: bash scripts/secret-scan.sh dist
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

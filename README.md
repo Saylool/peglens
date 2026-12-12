@@ -1,0 +1,108 @@
+# PegLens
+
+Every Solana liquid staking token (LST) has a value you can read from the chain. PegLens shows, from CoinGecko market data, how far the market price drifts from that value, and where stablecoins drift from $1.
+
+Built for the Long Tail Hackathon (Superteam x CoinGecko), track Analytics, Data & Media.
+
+- Live site: `<LIVE_URL placeholder>`
+- Demo video (3 min): `<VIDEO_URL placeholder>`
+- Data: refreshed every 30 minutes by GitHub Actions, history in the `data` branch of this repo.
+
+## New project, built from 1 Dec 2026
+
+PegLens is a new project. The first commit was made during the hackathon window (from 1 Dec 2026); there is no earlier code. It is not a reskin of a Builder Kit recipe.
+
+## Screenshots
+
+| Board | Token page |
+|---|---|
+| `<screenshot-board placeholder>` | `<screenshot-token placeholder>` |
+| Embed in a blank page | Devnet memo on Explorer |
+| `<screenshot-embed placeholder>` | `<screenshot-memo placeholder>` |
+
+## Quick start (judge path, no key needed)
+
+Requires Node 22 or newer.
+
+```bash
+npm ci && npm run demo
+```
+
+`npm run demo` serves the site on localhost from committed fixtures in `data-fixtures/`. It makes zero CoinGecko calls and needs no key.
+
+## Run with your own key
+
+```bash
+cp .env.example .env      # then set COINGECKO_API_KEY (a free Demo key works)
+npm run snapshot          # one full run, about 40 CoinGecko calls
+npm run dev               # view the site with the fresh data
+npm run verify <YYYY-MM-DD>   # recompute a daily hash and compare it with the devnet memo
+```
+
+Environment variables (see `.env.example`, all values empty by default):
+
+| Variable | Meaning |
+|---|---|
+| `COINGECKO_API_KEY` | CoinGecko API key. Read only from the environment, never logged. |
+| `CG_PLAN` | `demo` (default) or `pro`. `pro` switches to the pro host and header. |
+| `SOLANA_RPC_URL` | Mainnet RPC. Empty means the public endpoint. |
+| `DEVNET_ATTESTER_KEY` | Devnet-only keypair that signs the daily memo. Optional locally. |
+
+Other scripts: `npm test`, `npm run typecheck`, `npm run build`, `npm run attest`.
+
+## How CoinGecko API is used
+
+CoinGecko is the source of every market number. The browser never calls CoinGecko; a scheduled job does, and the site reads the resulting JSON files.
+
+| Endpoint | Used for | Cadence |
+|---|---|---|
+| `/onchain/simple/networks/solana/token_price/{addresses}` | Live USD price of all 13 tokens in one batched call | 30 min |
+| `/simple/price` | Aggregated (CEX and DEX) price to compare with the onchain price | 60 min |
+| `/onchain/networks/solana/tokens/{mint}/pools` | Find the top SOL-quoted pools per token | daily |
+| `/onchain/networks/solana/pools/multi/{pools}` | Per-venue price, reserve and 24 h volume, used for the best-venue table | 60 min |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/day` | 30-day market-side history per LST | daily |
+| `/coins/{id}/market_chart` | 30-day aggregated history | daily |
+| `/coins/list?include_platform=true` | Map mint to coin id (cached in the repo) | once |
+
+Call budget: about 129 calls per day, about 3,900 per month, against the Demo plan limit of 10,000 per month. A budget guard (`data/budget.json`) counts calls, refuses to pass 250 per day and serves the last cached value, marked stale in the UI.
+
+## How Solana is used
+
+- **Fair value from mainnet accounts.** For each LST, the job reads the stake pool account over RPC (`getMultipleAccounts`). Fair value = `total_lamports / pool_token_supply`. Three SPL stake-pool program IDs share one layout (pool mint at offset 162, total lamports at 258, token supply at 266, last update epoch at 274). mSOL uses the Marinade state account (`msol_price / 2^32`). A rate whose `last_update_epoch` is older than the current epoch is flagged stale.
+- **Discount.** `discount = market LST/SOL price / fair value - 1`. The market ratio is the quote price of the top SOL-quoted pool when available, otherwise the ratio of two USD prices from the same CoinGecko response. The UI says which method was used.
+- **Devnet attestation.** Once per UTC day, the job hashes the daily data file (sha256) and writes it in an SPL Memo transaction on devnet (`peglens:v1:<date>:<hash>:<top 3 discounts>`). The UI links each memo to Solana Explorer. `npm run verify <date>` recomputes the hash and checks it against the memo.
+- Mainnet access is read-only. No wallet connection, no mainnet transaction.
+
+## Method and limitations
+
+- Fair value is read from the chain at every run. The 30-day fair-value history before the first snapshot cannot be read from the chain (RPC has no historical account state), so it is a **model**: the current rate is stepped back using the growth between the last two epochs. It is drawn as a dashed line with an error band. From the first snapshot onward the line is **sampled** (solid): real values recorded at each run.
+- Modeled and sampled points are never mixed in one style. If the error band is larger than the discount, the page shows only market-side history and sampled points.
+- Thin pools can show large apparent discounts. Every discount is shown next to the pool liquidity; pools under $50k reserve are flagged.
+- The GitHub Actions scheduler can delay or skip runs, so the page shows the data age.
+- The CoinGecko cache lifetime per endpoint was not confirmed in the docs; the 30-minute cadence assumes at least a 30 second cache.
+- Token names are matched from mint addresses. mSOL uses a different state layout from the SPL pools; if its price field cannot be confirmed against the Marinade layout, mSOL is left out.
+- Not built, needs a paid plan: holder distribution (`top_holders`), megafilter pool discovery, WebSocket streaming, history over 365 days.
+
+## Attribution
+
+Data by CoinGecko API (https://www.coingecko.com/en/api). The wording "Data by CoinGecko API", linked to the API page, appears on the board, every chart and table, the token and stablecoin pages, the method page and the embed widget.
+
+## Repository layout
+
+```
+src/core/        types, token list, fair-value decoder, CoinGecko client, budget guard, compute
+scripts/         snapshot, attest, verify, demo, secret-scan.sh
+web/             static site (Vite + TypeScript + Chart.js)
+data-fixtures/   recorded inputs for npm run demo
+docs/            data contract, demo script, submission text
+tests/           unit and mock tests
+.github/         ci.yml (typecheck, test, build, secret scan), snapshot.yml (30 min job)
+```
+
+## CI and secrets
+
+`ci.yml` runs `npm ci`, typecheck, tests, build and `scripts/secret-scan.sh`, which fails if a CoinGecko key pattern or a base58 64-byte secret appears in the repo or in `dist/`. `snapshot.yml` uses the secrets `COINGECKO_API_KEY` and `DEVNET_ATTESTER_KEY`; neither reaches the browser bundle.
+
+## License
+
+`<LICENSE placeholder>`
