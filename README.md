@@ -4,8 +4,10 @@ Every Solana liquid staking token (LST) has a value you can read from the chain.
 
 Built for the Long Tail Hackathon (Superteam x CoinGecko), track Analytics, Data & Media.
 
-- Live site: `<LIVE_URL placeholder>`
-- Demo video (3 min): `<VIDEO_URL placeholder>`
+- Repository: TODO-SAMET (public repo URL)
+- Live site: TODO-SAMET (GitHub Pages URL)
+- Demo video (3 min): TODO-SAMET (video URL)
+- Team X handle: TODO-SAMET
 - Data: refreshed every 30 minutes by GitHub Actions, history in the `data` branch of this repo.
 
 ## New project, built from 1 Dec 2026
@@ -16,9 +18,15 @@ PegLens is a new project. The first commit was made during the hackathon window 
 
 | Board | Token page |
 |---|---|
-| `<screenshot-board placeholder>` | `<screenshot-token placeholder>` |
-| Embed in a blank page | Devnet memo on Explorer |
-| `<screenshot-embed placeholder>` | `<screenshot-memo placeholder>` |
+| ![Board](docs/img/board.png) | ![Token page](docs/img/token.png) |
+| **Embed in a blank page** | **Devnet memo on Explorer** |
+| ![Embed](docs/img/embed.png) | ![Memo on Explorer](docs/img/memo.png) |
+
+(The four images in `docs/img/` are captured from the live site before submission: TODO-SAMET until they are committed.)
+
+## Finding
+
+Placeholder: the dated finding of the day is generated into `data/findings/` (one file per date) and shown on the board. Latest: `data/findings/` (on the `data` branch; see "Verify a devnet attestation" for how to fetch it).
 
 ## Quick start (judge path, no key needed)
 

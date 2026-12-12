@@ -20,12 +20,14 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write   # push to branch `data`
-    env:
-      DATA_WT: ${{ runner.temp }}/data-branch
     steps:
       # No hard-coded branch: scheduled runs always execute on the repository default branch,
       # and workflow_dispatch uses the branch it was started on.
       - uses: actions/checkout@v4
+
+      # `runner` context is not available in job-level env, so the path is set in a step.
+      - name: Set data worktree path
+        run: echo "DATA_WT=$RUNNER_TEMP/data-branch" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -56,7 +58,8 @@ jobs:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           DEVNET_ATTESTER_KEY: ${{ secrets.DEVNET_ATTESTER_KEY }}
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
-          CG_PLAN: demo
+          # Repository variable CG_PLAN (Settings > Variables); defaults to demo.
+          CG_PLAN: ${{ vars.CG_PLAN || 'demo' }}
         run: npm run snapshot
 
       # The scan must pass before anything is committed, pushed or deployed.
