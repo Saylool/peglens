@@ -90,3 +90,8 @@ body.embed .chart.sm{height:175px}
 .tag.sample{background:var(--warn);color:var(--bg);border-color:var(--warn);margin-left:0}
 .sample-banner{border:1px dashed var(--warn);color:var(--warn);padding:8px 12px;border-radius:8px;font-size:13px;margin:0 0 14px}
 .tag.info{border-color:var(--mute);color:var(--mute)}
+.finding{padding:10px 0;border-bottom:1px solid var(--line)}
+.finding:last-child{border-bottom:0}
+.finding p{margin:4px 0 8px}
+.finding .meta{margin:0 0 2px}
+.stat .tag{display:block;width:max-content;margin:4px 0 0}

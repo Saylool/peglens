@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, loadFindings } from './lib';
 
 nav('board');
 const app = $('#app');
@@ -29,15 +29,15 @@ const app = $('#app');
       el('td', { class: 'hm' }, num(t.fairRate, 6)),
       el('td', {}, num(t.marketRateInSol, 6)),
       el('td', {}, usd(top?.reserveUsd ?? null)),
-      el('td', { class: 'hm' }, top?.dex ?? 'n/a'),
-      el('td', { class: 'hm' }, t.marketMethod === 'pool-sol-quote' ? 'pool quote' : t.marketMethod === 'usd-ratio' ? 'USD ratio' : 'n/a'),
+      el('td', { class: 'hm' }, top?.dex ?? 'n/a', t.marketMethod === 'usd-ratio' ? el('span', { class: 'tag info', title: 'The market rate is an LST/wSOL USD ratio. This is the deepest pool, shown for liquidity context only.' }, 'liquidity context') : null),
+      el('td', { class: 'hm' }, methodLabel(t.marketMethod)),
       el('td', { class: 'go' }, '→'),
     );
     tr.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a')) location.href = href; });
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') location.href = href; });
     return tr;
   });
-  const heads: [string, string][] = [['Token', ''], ['Discount', ''], ['Fair rate (SOL)', 'hm'], ['Market rate (SOL)', ''], ['Pricing pool liquidity', ''], ['Pricing venue', 'hm'], ['Method', 'hm'], ['', '']];
+  const heads: [string, string][] = [['Token', ''], ['Discount', ''], ['Fair rate (SOL)', 'hm'], ['Market rate (SOL)', ''], ['Pool liquidity', ''], ['Pool', 'hm'], ['Method', 'hm'], ['', '']];
   const table = el('table', { id: 'board' },
     el('thead', {}, el('tr', {}, ...heads.map(([h, c]) => el('th', { class: c }, h)))),
     el('tbody', {}, ...rows),
@@ -47,10 +47,28 @@ const app = $('#app');
 
   app.append(el('h2', {}, 'Reading the board'), el('ul', { class: 'plain meta' },
     el('li', {}, 'Discount = market LST/SOL ÷ fair rate − 1. Negative means the market pays less than the on-chain value.'),
+    el('li', {}, el('b', {}, 'Method'), ': "pool LST/SOL quote" means a SOL-quoted pool set the market rate; "LST/wSOL USD ratio" means the LST and wSOL USD prices were divided, and the pool shown is only the deepest one (liquidity context).'),
     el('li', {}, el('b', {}, 'thin liquidity'), ': the pool that sets the price holds under $50k, so a large gap may be a thin-pool artifact.'),
     el('li', {}, el('b', {}, 'stale'), ': the stake pool has not updated this epoch, or the snapshot is older than 90 minutes.'),
     el('li', {}, 'Click a row for its chart, venues and an embeddable card.'),
   ));
+
+  const findings = await loadFindings();
+  if (findings.length) {
+    const list = el('div', { id: 'findings' });
+    for (const f of findings) {
+      list.append(el('div', { class: 'finding' },
+        el('div', { class: 'meta' }, f.date ?? '', f.sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null),
+        el('b', {}, f.title ?? 'Finding'),
+        f.summary ? el('p', {}, f.summary) : null,
+        el('div', { class: 'links2' },
+          ...f.inputs.map((x) => el('a', { class: 'attr', href: x.href, target: '_blank', rel: 'noopener', title: 'Exact input file behind this finding' }, `Input: ${x.label}`)),
+          f.report ? el('a', { class: 'attr', href: f.report, target: '_blank', rel: 'noopener' }, 'Finding memo (text)') : null,
+          f.memo ? el('a', { class: 'attr', href: f.memo, target: '_blank', rel: 'noopener' }, 'Devnet attestation') : null))
+      );
+    }
+    app.append(el('h2', {}, 'Findings'), el('div', { class: 'card' }, list, el('div', { class: 'cardfoot' }, attribution())));
+  }
 
   const rep = await loadReport(latest.generatedAt);
   if (rep) {

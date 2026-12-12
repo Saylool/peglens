@@ -1,6 +1,6 @@
 import type { Chart } from 'chart.js';
 import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge, sampleBadge, sampleBanner, pricingPool } from './lib';
-import { devChart } from './chart';
+import { devChart, isAggregate, fmtDay, type Pt } from './chart';
 
 nav('stables');
 const app = $('#app');
@@ -27,7 +27,7 @@ const charts: Chart[] = [];
     el('thead', {}, el('tr', {}, ...['Token', 'Price', 'Deviation', 'Pricing pool liquidity', 'Venue'].map((h) => el('th', {}, h)))),
     el('tbody', {}, ...rows))), el('div', { class: 'cardfoot' }, attribution())));
 
-  app.append(el('h2', {}, '30-day deviation'));
+  app.append(el('h2', {}, 'Deviation from $1.00'), el('p', { class: 'meta' }, 'Dashed = aggregate CoinGecko history; solid = Solana pool observations. The two are separate markets and their maxima are reported apart.'));
   const colors = ['--accent', '--neg', '--warn', '--mute'];
   const draws: (() => void)[] = [];
   const grid = el('div', { class: 'grid2' });
@@ -37,8 +37,15 @@ const charts: Chart[] = [];
     const wobble = el('span', { class: 'meta' }, '');
     grid.append(el('div', { class: 'card' }, el('div', { class: 'emb-head' }, el('b', {}, t.symbol), wobble), el('div', { class: 'chart sm' }, canvas), el('div', { class: 'cardfoot' }, attribution())));
     loadHistory(t.symbol).then((h) => {
-      const w = Math.max(0, ...h.points.map((p) => Math.abs(p.discountPct ?? 0)));
-      wobble.textContent = `30d max wobble ${w.toFixed(3)}%`;
+      const pts = h.points as Pt[];
+      const max = (xs: Pt[]) => Math.max(0, ...xs.map((p) => Math.abs(p.discountPct ?? 0)));
+      const labeled = pts.some((p) => p.marketSource);
+      if (!labeled) wobble.textContent = `max wobble ${max(pts).toFixed(3)}% (source not labeled)`;
+      else {
+        const agg = pts.filter(isAggregate), sol = pts.filter((p) => !isAggregate(p));
+        const since = sol.length ? fmtDay(Date.parse(sol[0].t)) : '';
+        wobble.textContent = [agg.length ? `aggregate ${max(agg).toFixed(3)}%` : '', sol.length ? `Solana pools ${max(sol).toFixed(3)}% (since ${since})` : ''].filter(Boolean).join(' \u00B7 ') + ' max wobble';
+      }
       const draw = () => { charts[i]?.destroy(); charts[i] = devChart(canvas, h, cssVar(colors[i % 4])); };
       draws.push(draw); draw();
     }).catch((e) => showError(`History unavailable for ${t.symbol}: ${e.message}`));

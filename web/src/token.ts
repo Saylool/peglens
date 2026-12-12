@@ -1,7 +1,7 @@
 import type { Chart } from 'chart.js';
 import type { VenueQuote } from '../../src/core/types';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool } from './lib';
-import { heroChart } from './chart';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool, methodLabel } from './lib';
+import { heroChart, prepareHistory } from './chart';
 
 nav('board');
 const app = $('#app');
@@ -41,8 +41,8 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
   const stats = [
     stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct), latest.sample),
     stat(num(tok.fairRate, 6), 'Fair rate (SOL)'),
-    stat(num(tok.marketRateInSol, 6), 'Market rate (SOL)', '', latest.sample),
-    stat(usd(pricingPool(tok)?.reserveUsd ?? null), 'Pricing pool reserve'),
+    stat(num(tok.marketRateInSol, 6), `Market rate (SOL), ${methodLabel(tok.marketMethod)}`, '', latest.sample),
+    stat(usd(pricingPool(tok)?.reserveUsd ?? null), tok.marketMethod === 'usd-ratio' ? 'Deepest pool reserve (liquidity context)' : 'Pricing pool reserve'),
   ];
   // CoinGecko /simple/price (CEX+DEX aggregate) vs the on-chain pool price, when both exist.
   if (tok.aggregatedPriceUsd !== null && tok.marketPriceUsd !== null && tok.marketPriceUsd > 0) {
@@ -57,10 +57,15 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
     el('span', {}, el('i', { class: 'sw dash', style: 'color:var(--accent)' }), 'Fair value, dashed = modeled (backfilled)'),
     el('span', {}, el('i', { class: 'sw', style: 'color:var(--neg)' }), 'Market (CoinGecko); shading: red = discount, green = premium'),
   );
-  app.append(el('h2', {}, 'Fair value vs market, 31 days'), el('div', { class: 'card' }, el('div', { class: 'chart' }, canvas), legend,
+  const title = el('h2', { id: 'chart-title' }, 'Fair value vs market');
+  const note = el('p', { class: 'meta', id: 'chart-note' }, '');
+  app.append(title, el('div', { class: 'card' }, el('div', { class: 'chart' }, canvas), note, legend,
     el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: './method.html' }, 'Modeled vs sampled?'))));
   loadHistory(tok.symbol).then((h) => {
-    const draw = () => { chart?.destroy(); chart = heroChart(canvas, h); };
+    const prep = prepareHistory(h);
+    title.textContent = `Fair value vs market, ${prep.range}`;
+    note.textContent = prep.hidden ? `${prep.hidden} modeled point${prep.hidden > 1 ? 's' : ''} hidden: their error band is wider than the gap they would show.` : '';
+    const draw = () => { chart?.destroy(); chart = heroChart(canvas, prep); };
     draw();
     document.addEventListener('themechange', draw);
   }).catch((e) => showError(`History unavailable: ${e.message}`));
@@ -72,7 +77,7 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
   const rows = tok.topVenues.map((v) => {
     const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
     return el('tr', {},
-      el('td', {}, v.dex, pp && v.poolAddress === pp.poolAddress ? el('span', { class: 'tag info', title: 'Pool behind the discount' }, 'pricing pool') : null, best && v.poolAddress === best.poolAddress
+      el('td', {}, v.dex, pp && v.poolAddress === pp.poolAddress ? (tok.marketMethod === 'usd-ratio' ? el('span', { class: 'tag info', title: 'The market rate is an LST/wSOL USD ratio, not this pool\'s quote. This is the deepest pool, shown for liquidity context.' }, 'liquidity context') : el('span', { class: 'tag info', title: 'Pool behind the discount' }, 'pricing pool')) : null, best && v.poolAddress === best.poolAddress
         ? (!bestThin
           ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy')
           : el('span', { class: 'tag', title: 'The pool behind this discount is below $50k reserve: not a reliable buy venue' }, 'cheapest (thin)'))

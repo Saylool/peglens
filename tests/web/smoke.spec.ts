@@ -73,6 +73,37 @@ await step('token page: chart canvas, venues, attribution', async () => {
   await shot(d.page, 'token-hSOL-dark');
   await d.page.context().close();
 });
+await step('chart: date-range title, hidden unresolved modeled points', async () => {
+  const b = await open('light', '/token.html?t=BNSOL');
+  await b.page.waitForSelector('.chart canvas');
+  await b.page.waitForFunction(() => !/31 days/.test(document.querySelector('#chart-title')?.textContent ?? '') && /, \w{3} \d+/.test(document.querySelector('#chart-title')?.textContent ?? ''));
+  const title = await b.page.locator('#chart-title').innerText();
+  assert.match(title, /Fair value vs market, \w{3} \d+ to \w{3} \d+/);
+  assert.ok(!title.includes('31'));
+  const hist = (await (await fetch(`${url}/data/history/BNSOL.json`)).json()) as { points: { kind: string; errorBandPct: number | null; discountPct: number | null }[] };
+  const expectHidden = hist.points.filter((p) => p.kind === 'modeled' && (p.errorBandPct ?? 0) > Math.abs(p.discountPct ?? 0)).length;
+  const note = await b.page.locator('#chart-note').innerText();
+  if (expectHidden > 0) assert.ok(note.startsWith(`${expectHidden} modeled point`), `note: ${note}`); else assert.equal(note, '');
+  assert.equal(b.errors.length, 0, b.errors.join('; '));
+  await shot(b.page, 'token-BNSOL-hidden-modeled');
+  await b.page.context().close();
+  const m = await open('light', '/token.html?t=mSOL');
+  await m.page.waitForFunction(() => /observation|to /.test(document.querySelector('#chart-title')?.textContent ?? ''));
+  assert.ok(!(await m.page.locator('#chart-title').innerText()).includes('31'));
+  await shot(m.page, 'token-mSOL-range');
+  await m.page.context().close();
+});
+await step('board: pricing-basis labels + findings section', async () => {
+  const { page, errors } = await open('light', '/index.html');
+  await page.waitForSelector('#board tbody tr');
+  const txt = await page.locator('#board').innerText();
+  assert.ok(!/USD ratio\b/.test(txt.replace(/LST\/wSOL USD ratio/g, '')), 'fallback is labeled LST/wSOL USD ratio');
+  await page.waitForSelector('#findings');
+  assert.ok((await page.locator('#findings a:has-text("Input")').count()) >= 1);
+  assert.equal(errors.filter((e) => !e.includes('404')).length, 0, errors.join('; '));
+  await shot(page, 'board-findings');
+  await page.context().close();
+});
 await step('share: copy embed code + copy report, stable embed works', async () => {
   const { page, errors } = await open('light', '/token.html?t=jitoSOL');
   await page.waitForSelector('#embed-code');
