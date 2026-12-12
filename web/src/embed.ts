@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, pct, num, tone, thin, attribution, applyThemeFromUrl, ageText, staleAge, cssVar, sym as enc } from './lib';
+import { $, el, loadLatest, loadHistory, pct, num, tone, stableTone, thin, attribution, applyThemeFromUrl, ageText, staleAge, cssVar, sym as enc } from './lib';
 import { heroChart, devChart } from './chart';
 
 applyThemeFromUrl();
@@ -23,7 +23,7 @@ let chart: Chart | null = null;
   if (sd) flags.append(sd);
   flags.append(el('span', { class: 'meta' }, `data ${ageText(latest.generatedAt).text}`));
   app.replaceChildren(el('div', { class: 'card' },
-    el('div', { class: 'emb-head' }, el('b', {}, tok.symbol), el('span', { class: `big ${tone(tok.discountPct)}` }, pct(tok.discountPct, lst ? 2 : 3))),
+    el('div', { class: 'emb-head' }, el('b', {}, tok.symbol), el('span', { class: `big ${lst ? tone(tok.discountPct) : stableTone(tok.discountPct)}` }, pct(tok.discountPct, lst ? 2 : 3))),
     el('div', { class: 'emb-sub' }, sub),
     flags,
     el('div', { class: 'chart sm' }, canvas),

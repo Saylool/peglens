@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, thin, ageText, staleAge } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge } from './lib';
 import { devChart } from './chart';
 
 nav('stables');
@@ -15,8 +15,6 @@ const charts: Chart[] = [];
     el('p', { class: 'lede' }, 'Deviation from $1.00, from CoinGecko pool prices. Sorted by the current gap.'),
     el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text} `, staleAge(latest.generatedAt)),
   );
-  // Stablecoin tone: beyond +/-0.02% from $1 is colored.
-  const stableTone = (v: number | null) => (v === null ? 'flat' : v <= -0.02 ? 'neg' : v >= 0.02 ? 'pos' : 'flat');
   const rows = st.map((t) => el('tr', {},
     el('td', {}, t.symbol, t.stale ? el('span', { class: 'tag stale' }, 'stale') : null, thin(t) ? el('span', { class: 'tag' }, 'thin liquidity') : null),
     el('td', {}, t.marketPriceUsd === null ? 'n/a' : `$${num(t.marketPriceUsd, 4)}`),

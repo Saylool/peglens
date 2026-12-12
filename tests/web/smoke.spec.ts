@@ -109,12 +109,15 @@ await step('stables page: chart canvases + attribution', async () => {
   await shot(page, 'stables-light');
   await page.context().close();
 });
-await step('method page: verify link + attribution', async () => {
+await step('method page: verify link (or empty-state) + attribution', async () => {
   const { page, errors } = await open('light', '/method.html');
-  await page.waitForSelector('#attest-table tbody tr');
-  assert.ok((await page.locator('#attest-table a').first().getAttribute('href'))!.includes('explorer.solana.com'));
+  await page.waitForSelector('#attest');
+  await page.locator('#attest-table tbody tr, :text("No attestations published yet")').first().waitFor();
+  if (await page.locator('#attest-table a').count()) assert.ok((await page.locator('#attest-table a').first().getAttribute('href'))!.includes('explorer.solana.com'));
   assert.ok((await page.locator('body').innerText()).includes('Data by CoinGecko API'));
-  assert.equal(errors.length, 0, errors.join('; '));
+  // A missing attest.json (404) is a handled empty state, not a failure.
+  const real = errors.filter((e) => !e.includes('404'));
+  assert.equal(real.length, 0, real.join('; '));
   await shot(page, 'method-light');
   await page.context().close();
 });

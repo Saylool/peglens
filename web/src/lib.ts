@@ -120,3 +120,6 @@ export function applyThemeFromUrl(): void {
   const t = q === 'dark' || q === 'light' ? q : saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = t;
 }
+
+/** Stablecoin tone: beyond +/-0.02% from $1 is colored. */
+export const stableTone = (v: number | null): string => (v === null ? 'flat' : v <= -0.02 ? 'neg' : v >= 0.02 ? 'pos' : 'flat');

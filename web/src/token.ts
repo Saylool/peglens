@@ -67,7 +67,11 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
   const rows = tok.topVenues.map((v) => {
     const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
     return el('tr', {},
-      el('td', {}, v.dex, best && v.poolAddress === best.poolAddress ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy') : null),
+      el('td', {}, v.dex, best && v.poolAddress === best.poolAddress
+        ? ((best.reserveUsd ?? 0) >= MIN_RESERVE_USD
+          ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy')
+          : el('span', { class: 'tag', title: 'Every pool is below $50k reserve: not a reliable buy venue' }, 'cheapest (thin)'))
+        : null),
       el('td', {}, num(v.priceInSol, 6)),
       el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? el('span', { class: 'tag' }, 'thin') : null),
       el('td', {}, usd(v.volume24hUsd)),
@@ -87,10 +91,11 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
 function shareCard(symbol: string): HTMLElement {
   let theme: 'auto' | 'light' | 'dark' = 'auto';
   const url = () => { const u = new URL(`./embed/index.html?t=${enc(symbol)}${theme === 'auto' ? '' : `&theme=${theme}`}`, location.href); return u.href; };
-  const snippet = () => `<iframe src="${url()}" width="420" height="360" loading="lazy" style="border:0" title="PegLens ${symbol}"></iframe>`;
+  const snippet = () => `<iframe src="${url()}" width="420" height="390" loading="lazy" style="border:0" title="PegLens ${symbol}"></iframe>`;
   const code = el('textarea', { id: 'embed-code', class: 'code', readonly: '', rows: '3', 'aria-label': 'Embed code' }) as HTMLTextAreaElement;
-  const preview = el('iframe', { id: 'embed-preview', width: '420', height: '360', style: 'border:0;max-width:100%', title: `PegLens ${symbol} preview` }) as HTMLIFrameElement;
-  const refresh = () => { code.value = snippet(); preview.src = url(); };
+  const preview = el('iframe', { id: 'embed-preview', width: '420', height: '390', style: 'border:0;max-width:100%', title: `PegLens ${symbol} preview` }) as HTMLIFrameElement;
+  const open = el('a', { class: 'attr', href: url(), id: 'embed-open', target: '_blank', rel: 'noopener' }, 'Open card') as HTMLAnchorElement;
+  const refresh = () => { code.value = snippet(); preview.src = url(); open.href = url(); };
   const seg = el('div', { class: 'seg' });
   for (const t of ['auto', 'light', 'dark'] as const) {
     const b = el('button', { type: 'button', class: 'btn sm', ...(t === theme ? { 'aria-pressed': 'true' } : { 'aria-pressed': 'false' }) }, t);
@@ -104,7 +109,7 @@ function shareCard(symbol: string): HTMLElement {
       el('div', { class: 'row' }, el('span', { class: 'meta' }, 'Theme'), seg),
       code,
       el('div', { class: 'row' }, copyButton('Copy iframe', () => code.value), copyButton('Copy link', () => url()),
-        el('a', { class: 'attr', href: url(), id: 'embed-open', target: '_blank', rel: 'noopener' }, 'Open card')),
+        open),
     ),
     el('div', { class: 'sharecol' }, preview),
   );

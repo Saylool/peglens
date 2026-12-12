@@ -86,3 +86,4 @@ tr.click:focus-visible{outline-offset:-2px}
 .emb-flags .meta{margin:0}
 .legend.sm{margin-top:6px;gap:12px}
 @media(max-width:700px){.share{grid-template-columns:1fr}.hm{display:none}.brand{font-size:16px}}
+body.embed .chart.sm{height:175px}
