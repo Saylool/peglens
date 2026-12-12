@@ -286,7 +286,10 @@ describe('snapshot pipeline on fixtures', () => {
   });
 
   it('every fixture JSON carries the machine-readable SAMPLE flag; the report says SAMPLE (fix 2)', () => {
-    expect(isSampleJson(JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8')))).toBe(true);
+    const latestFix = JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8'));
+    expect(isSampleJson(latestFix)).toBe(true);
+    // The web banner prefixes "SAMPLE DATA." itself, so the note must not repeat it.
+    expect(latestFix.sampleNote).not.toMatch(/SAMPLE DATA/i);
     for (const f of readdirSync(join(FIX, 'history'))) expect(isSampleJson(JSON.parse(readFileSync(join(FIX, 'history', f), 'utf8')))).toBe(true);
     for (const f of readdirSync(join(FIX, 'report'))) expect(readFileSync(join(FIX, 'report', f), 'utf8')).toContain('SAMPLE DATA');
   });
@@ -303,6 +306,24 @@ describe('snapshot pipeline on fixtures', () => {
     expect(removed.length).toBeGreaterThan(10);
     expect(existsSync(join(data, 'latest.json'))).toBe(false);
     expect(readdirSync(join(data, 'history'))).toEqual([]);
+
+    // Round 2 fix 1: a stale .demo marker next to a sample daily (12-12) and an unflagged live daily (12-13):
+    // only the flagged file goes, the live file and its report survive byte-for-byte.
+    const rootM = mkdtempSync(join(tmpdir(), 'peglens-root-'));
+    mkdirSync(join(rootM, 'data/history'), { recursive: true }); mkdirSync(join(rootM, 'data/report'), { recursive: true });
+    writeFileSync(join(rootM, 'data/.demo'), 'demo');
+    cpSync(join(FIX, 'history', '2026-12-12.json'), join(rootM, 'data/history/2026-12-12.json'));
+    cpSync(join(FIX, 'report', '2026-12-12.md'), join(rootM, 'data/report/2026-12-12.md'));
+    const liveDaily = JSON.stringify({ version: 1, generatedAt: '2026-12-13T00:30:00.000Z', tokens: [] }, null, 1) + '\n';
+    const liveReport = buildReport({ ...(await run()).latest, generatedAt: '2026-12-13T00:30:00.000Z' });
+    writeFileSync(join(rootM, 'data/history/2026-12-13.json'), liveDaily);
+    writeFileSync(join(rootM, 'data/report/2026-12-13.md'), liveReport);
+    writeFileSync(join(rootM, 'data/latest.json'), liveDaily);
+    const gone = purgeSampleData(rootM).map((p) => p.split('/').slice(-2).join('/'));
+    expect(gone.sort()).toEqual(['data/.demo', 'history/2026-12-12.json', 'report/2026-12-12.md']);
+    expect(readFileSync(join(rootM, 'data/history/2026-12-13.json'), 'utf8')).toBe(liveDaily);
+    expect(readFileSync(join(rootM, 'data/report/2026-12-13.md'), 'utf8')).toBe(liveReport);
+    expect(readFileSync(join(rootM, 'data/latest.json'), 'utf8')).toBe(liveDaily);
 
     // Flag-based purge without the marker keeps live files.
     const out = await run();

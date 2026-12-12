@@ -43,13 +43,27 @@ function fresh(now: Date, limit: number): BudgetFile {
   return { version: 1, day: iso.slice(0, 10), callsToday: 0, month: iso.slice(0, 7), callsMonth: 0, limit };
 }
 
+const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+/** A real UTC calendar day (YYYY-MM-DD that round-trips through Date). */
+export function isUtcDay(v: unknown): v is string {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+}
+/** Every field must be valid: an invalid day or month would otherwise look like a new period and reset the quota. */
+function isValidRecord(j: Partial<BudgetFile> | null): j is BudgetFile {
+  if (!j || j.version !== 1 || !isUtcDay(j.day)) return false;
+  if (typeof j.month !== 'string' || j.month !== j.day.slice(0, 7)) return false;
+  return count(j.callsToday) && count(j.callsMonth);
+}
+
 /** Missing file -> fresh counter. Present but invalid -> BudgetCorruptError (never a free reset). */
 function load(file: string, now: Date, limit: number): BudgetFile {
   if (!existsSync(file)) return fresh(now, limit);
   let j: Partial<BudgetFile>;
   try { j = JSON.parse(readFileSync(file, 'utf8')) as Partial<BudgetFile>; } catch { throw new BudgetCorruptError(file); }
-  if (j?.version !== 1 || typeof j.day !== 'string' || typeof j.callsToday !== 'number' || !Number.isFinite(j.callsToday) || j.callsToday < 0) throw new BudgetCorruptError(file);
-  return { ...fresh(now, limit), ...j, limit } as BudgetFile;
+  if (!isValidRecord(j)) throw new BudgetCorruptError(file);
+  // A counter dated in the future would be 'rolled over' to a fresh day; treat it as unreadable instead.
+  if (j.day > now.toISOString().slice(0, 10)) throw new BudgetCorruptError(file);
+  return { ...j, limit };
 }
 
 function rollover(s: BudgetFile, now: Date): BudgetFile {

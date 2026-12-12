@@ -66,17 +66,25 @@ describe('top venues keep the contract reserve order (fix 6)', () => {
     expect(s.topVenues.map((v) => v.poolAddress)).toEqual(['U', 'B', 'C']);
     expect(s.marketRateInSol).toBe(1.311); // deepest SOL pool B, not the USDC pool
   });
-  it('pricing pool outside the top 3 replaces the third so its reserve is visible', () => {
+  it('pricing pool outside the top 3: topVenues keeps the 3 real reserves, pricingVenue is carried separately (round 2 fix 3)', () => {
     const pools = [
       pool({ address: 'U1', quoteMint: USDC.mint, reserveUsd: 9e6 }),
-      pool({ address: 'U2', quoteMint: USDC.mint, reserveUsd: 8e6 }),
-      pool({ address: 'U3', quoteMint: USDC.mint, reserveUsd: 7e6 }),
-      pool({ address: 'S', basePriceInQuote: 1.312, reserveUsd: 6e5 }),
+      pool({ address: 'U2', quoteMint: USDC.mint, reserveUsd: 6e6 }),
+      pool({ address: 'U3', quoteMint: USDC.mint, reserveUsd: 3e6 }),
+      pool({ address: 'S', basePriceInQuote: 1.312, reserveUsd: 6e4 }),
     ];
     const r = buildToken(inputs({ pools }));
     expect(r.pricingPool).toBe('S');
-    expect(r.snapshot.topVenues.map((v) => v.poolAddress)).toEqual(['U1', 'U2', 'S']);
+    expect(r.snapshot.topVenues.map((v) => v.reserveUsd)).toEqual([9e6, 6e6, 3e6]);
+    expect(r.snapshot.pricingVenue).toMatchObject({ poolAddress: 'S', reserveUsd: 6e4, priceInSol: 1.312 });
+    expect(r.snapshot.marketRateInSol).toBe(1.312);
     expect(topVenues(allVenues(pools, JITO.mint)).map((v) => v.poolAddress)).toEqual(['U1', 'U2', 'U3']);
+    const md = buildReport({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens: [{ ...r.snapshot, fairRate: 1.32, discountPct: -0.6 }], budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
+    expect(md).toContain('orca SOL pool, reserve $60k');
+  });
+  it('usd-ratio and stablecoin rows have pricingVenue null', () => {
+    expect(buildToken(inputs({ price: { mint: JITO.mint, priceUsd: 186, reserveUsd: null, volume24hUsd: null } })).snapshot.pricingVenue).toBeNull();
+    expect(buildToken(inputs({ token: USDC })).snapshot.pricingVenue).toBeNull();
   });
   it('pools/multi selection includes the pricing pool and the top reserves', () => {
     expect(selectPoolsForMulti(new Map([[JITO.mint, mixed]]), [JITO], 2)).toEqual(['B', 'U']);

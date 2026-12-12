@@ -58,19 +58,9 @@ export function allVenues(pools: Pool[], mint: string): VenueQuote[] {
   return dedup.map((p) => toVenue(p, mint)).sort(byReserveDesc);
 }
 
-/**
- * Contract topVenues: the (at most) 3 highest-reserve pools, sorted by reserve desc. If the pool that
- * priced the discount is not among them, it replaces the third one so the reserve behind the price is
- * always visible next to it (list stays reserve-sorted).
- */
-export function topVenues(venues: VenueQuote[], pricingPool: string | null = null): VenueQuote[] {
-  const sorted = [...venues].sort(byReserveDesc);
-  const top = sorted.slice(0, MAX_VENUES);
-  if (pricingPool && !top.some((v) => v.poolAddress === pricingPool)) {
-    const used = sorted.find((v) => v.poolAddress === pricingPool);
-    if (used) { top.splice(Math.min(top.length, MAX_VENUES) - 1, 1, used); top.sort(byReserveDesc); }
-  }
-  return top;
+/** Contract topVenues: the (at most) 3 highest-reserve pools containing the token, sorted by reserve desc. */
+export function topVenues(venues: VenueQuote[]): VenueQuote[] {
+  return [...venues].sort(byReserveDesc).slice(0, MAX_VENUES);
 }
 
 export interface MarketRate { rate: number | null; method: TokenSnapshot['marketMethod']; thin: boolean; poolAddress: string | null; }
@@ -101,7 +91,14 @@ export interface SnapshotInputs {
   poolStale: (address: string) => boolean; // pool quote is older than its refresh cadence or from stale cache
 }
 
-export interface TokenResult { snapshot: TokenSnapshot; pricingPool: string | null; marketStale: boolean; }
+/**
+ * Contract row plus `pricingVenue`: the pool whose SOL quote priced the discount (null for usd-ratio,
+ * stables and ref), carried separately from the reserve-ranked topVenues so both stay complete.
+ * Extra JSON field until the shared contract adds it (see out file, CHANGES NEEDED).
+ */
+export type TokenRow = TokenSnapshot & { pricingVenue: VenueQuote | null };
+
+export interface TokenResult { snapshot: TokenRow; pricingPool: string | null; marketStale: boolean; }
 
 /** Build one contract row. `marketStale` tells the caller the market side must not be recorded as a new sample. */
 export function buildToken(i: SnapshotInputs): TokenResult {
@@ -116,7 +113,8 @@ export function buildToken(i: SnapshotInputs): TokenResult {
     return {
       snapshot: {
         ...base,
-        topVenues: topVenues(venues, m.poolAddress),
+        topVenues: topVenues(venues),
+        pricingVenue: m.poolAddress ? venues.find((v) => v.poolAddress === m.poolAddress) ?? null : null,
         fairRate,
         marketRateInSol: m.rate,
         marketMethod: m.method,
@@ -129,12 +127,12 @@ export function buildToken(i: SnapshotInputs): TokenResult {
   }
   const tv = topVenues(venues);
   if (token.kind === 'stable') {
-    return { snapshot: { ...base, topVenues: tv, fairRate: 1, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: stableDeviationPct(marketPriceUsd), stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
+    return { snapshot: { ...base, topVenues: tv, pricingVenue: null, fairRate: 1, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: stableDeviationPct(marketPriceUsd), stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
   }
-  return { snapshot: { ...base, topVenues: tv, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
+  return { snapshot: { ...base, topVenues: tv, pricingVenue: null, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
 }
 
-export function buildTokenSnapshot(i: SnapshotInputs): TokenSnapshot { return buildToken(i).snapshot; }
+export function buildTokenSnapshot(i: SnapshotInputs): TokenRow { return buildToken(i).snapshot; }
 
 /** Pick pools for pools/multi: per token its top `perToken` pools by reserve plus, for LSTs, the pool that would price it. Max 30. */
 export function selectPoolsForMulti(poolsByMint: Map<string, Pool[]>, tokens: TokenMeta[], perToken = 2): string[] {

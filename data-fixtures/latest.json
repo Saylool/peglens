@@ -1,6 +1,6 @@
 {
  "sample": true,
- "sampleNote": "SAMPLE DATA: CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.",
+ "sampleNote": "CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.",
  "version": 1,
  "generatedAt": "2026-12-12T13:27:52.376Z",
  "currentEpoch": 1112,
@@ -38,6 +38,14 @@
      "volume24hUsd": 668184.06
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "4TyngaB5Hf7AiKo4HuaMguzVj8a6Lb1AMMmHu1wiHGBo",
+    "dex": "orca",
+    "priceInSol": 1.311739108648,
+    "priceUsd": 186.752296898259,
+    "reserveUsd": 4200000,
+    "volume24hUsd": 2185427.75
+   },
    "fairRate": 1.316346320771,
    "marketRateInSol": 1.311739108648,
    "marketMethod": "pool-sol-quote",
@@ -68,6 +76,14 @@
      "volume24hUsd": 297345.82
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "JBWp5tNPPkBRVHne2DRTPRkzHw8JXHef29KA4SgFDxkW",
+    "dex": "orca",
+    "priceInSol": 1.144045958796,
+    "priceUsd": 162.877823153822,
+    "reserveUsd": 910000,
+    "volume24hUsd": 249394.41
+   },
    "fairRate": 1.144274813759,
    "marketRateInSol": 1.144045958796,
    "marketMethod": "pool-sol-quote",
@@ -98,6 +114,14 @@
      "volume24hUsd": 83841.23
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "7t3EtqcXgBCCeMjDfnaVUsYEM1pWEbe6VBYgXkwgV2JU",
+    "dex": "orca",
+    "priceInSol": 1.32659243333,
+    "priceUsd": 188.86696473319,
+    "reserveUsd": 1310000,
+    "volume24hUsd": 488575.61
+   },
    "fairRate": 1.33071765807,
    "marketRateInSol": 1.32659243333,
    "marketMethod": "pool-sol-quote",
@@ -128,6 +152,14 @@
      "volume24hUsd": 36461.9
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "EofmMVq1JAyfvFp4ABpvZbkMG2Wo2nRpd8WG3dsTqGjR",
+    "dex": "orca",
+    "priceInSol": 1.186316754095,
+    "priceUsd": 168.8959162805,
+    "reserveUsd": 233000,
+    "volume24hUsd": 164710.46
+   },
    "fairRate": 1.184776544587,
    "marketRateInSol": 1.186316754095,
    "marketMethod": "pool-sol-quote",
@@ -158,6 +190,14 @@
      "volume24hUsd": 286970.13
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "E58hLJqWdvwoerTJ2zCv9beZQHA8eA7Ky5e2ff4HDjnV",
+    "dex": "meteora",
+    "priceInSol": 1.220344642074,
+    "priceUsd": 173.740466692019,
+    "reserveUsd": 2870000,
+    "volume24hUsd": 2024659.92
+   },
    "fairRate": 1.224262281374,
    "marketRateInSol": 1.220344642074,
    "marketMethod": "pool-sol-quote",
@@ -188,6 +228,7 @@
      "volume24hUsd": 6779.18
     }
    ],
+   "pricingVenue": null,
    "fairRate": 1.200660583767,
    "marketRateInSol": 1.1730453903403595,
    "marketMethod": "usd-ratio",
@@ -218,6 +259,14 @@
      "volume24hUsd": 90720.42
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "6q3JkFmL65wCsaePWjeExFaGMi39rJkbtrhAKu7Sgg3B",
+    "dex": "orca",
+    "priceInSol": 1.179090110289,
+    "priceUsd": 167.867059001881,
+    "reserveUsd": 520000,
+    "volume24hUsd": 257320.74
+   },
    "fairRate": 1.183825411937,
    "marketRateInSol": 1.179090110289,
    "marketMethod": "pool-sol-quote",
@@ -256,6 +305,14 @@
      "volume24hUsd": 305320.08
     }
    ],
+   "pricingVenue": {
+    "poolAddress": "G27meSq29EU2SwmQZQfjEDPdMJRsFHwJKZh3JtTpK9Lp",
+    "dex": "orca",
+    "priceInSol": 1.417089240046,
+    "priceUsd": 201.750995105307,
+    "reserveUsd": 3050000,
+    "volume24hUsd": 1680672.11
+   },
    "fairRate": 1.423494967399,
    "marketRateInSol": 1.417089240046,
    "marketMethod": "pool-sol-quote",
@@ -286,6 +343,7 @@
      "volume24hUsd": 12949707.27
     }
    ],
+   "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "usd",
@@ -316,6 +374,7 @@
      "volume24hUsd": 2277677.66
     }
    ],
+   "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "usd",
@@ -346,6 +405,7 @@
      "volume24hUsd": 368602.2
     }
    ],
+   "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "usd",
@@ -376,6 +436,7 @@
      "volume24hUsd": 218885.23
     }
    ],
+   "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "usd",
@@ -389,6 +450,7 @@
    "marketPriceUsd": 142.37,
    "aggregatedPriceUsd": 142.4,
    "topVenues": [],
+   "pricingVenue": null,
    "fairRate": null,
    "marketRateInSol": null,
    "marketMethod": "usd",

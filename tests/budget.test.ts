@@ -65,4 +65,33 @@ describe('budget guard', () => {
     writeFileSync(file, '{"version":1,"day":"2026-12-12","callsToday":-3}');
     expect(b.tryConsume()).toBe(false);
   });
+
+  const at = (rec: unknown, now = '2026-12-12T10:00:00Z') => {
+    const file = join(mkdtempSync(join(tmpdir(), 'peglens-budget-')), 'budget.json');
+    writeFileSync(file, JSON.stringify(rec));
+    return { file, b: createBudget({ file, now: () => new Date(now) }) };
+  };
+  const full = { version: 1, day: '2026-12-12', callsToday: 250, month: '2026-12', callsMonth: 250, limit: 250 };
+
+  it('an invalid day, month or counter is treated as exhausted, not as a new day (round 2 fix 2)', () => {
+    for (const bad of [
+      { ...full, day: 'invalid' }, { ...full, day: '2026-02-30', month: '2026-02' }, { ...full, day: '2026-12-12T00:00' },
+      { ...full, month: '2026-13' }, { ...full, month: '2026-11' }, { ...full, month: undefined },
+      { ...full, callsToday: 1.5 }, { ...full, callsMonth: -1 }, { ...full, callsToday: '250' },
+      { ...full, day: '2026-12-13', month: '2026-12' }, // dated in the future
+    ]) {
+      const { file, b } = at(bad);
+      expect(b.tryConsume()).toBe(false);
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(bad)));
+    }
+  });
+
+  it('a valid previous UTC day still rolls over to a fresh day', () => {
+    const { file, b } = at({ ...full, day: '2026-12-11' });
+    expect(b.tryConsume()).toBe(true);
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ day: '2026-12-12', callsToday: 1, callsMonth: 251 });
+    const m = at({ ...full, day: '2026-11-30', month: '2026-11' }, '2026-12-01T00:00:01Z');
+    expect(m.b.tryConsume()).toBe(true);
+    expect(JSON.parse(readFileSync(m.file, 'utf8'))).toMatchObject({ day: '2026-12-01', month: '2026-12', callsToday: 1, callsMonth: 1 });
+  });
 });

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { createBudget } from '../src/core/budget';
 import { createCoinGeckoClient, TTL, WSOL_MINT, type CoinGeckoClient, type Candle, type Pool } from '../src/core/coingecko';
 import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4 } from '../src/core/compute';
-import { buildReport } from '../src/core/report';
+import { buildReport, SAMPLE_REPORT_LINE } from '../src/core/report';
 import { getFairRatesWithContext } from '../src/core/fairvalue';
 import { backfillFairValue, loadBackfillTiming, type EpochTiming } from '../src/core/backfill';
 import { TOKENS } from '../src/core/tokens';
@@ -49,29 +49,30 @@ export function isSampleJson(j: unknown): boolean {
   return !!j && typeof j === 'object' && (j as { sample?: unknown }).sample === true;
 }
 function isSampleFile(path: string): boolean {
-  if (path.endsWith('.md')) { try { return readFileSync(path, 'utf8').includes('SAMPLE DATA'); } catch { return false; } }
+  if (path.endsWith('.md')) { try { return readFileSync(path, 'utf8').split('\n').includes(SAMPLE_REPORT_LINE); } catch { return false; } }
   return isSampleJson(readJson<unknown>(path));
 }
 
 /**
  * Remove synthetic demo leftovers from root/data before a live run, so sample points never enter the
- * real history and a sample daily file is never attested. Covers the legacy demo layout (data/.demo
- * marker, fixtures copied into data/) and any file flagged sample. Returns the removed paths.
+ * real history and a sample daily file is never attested. Only files whose own content proves they are
+ * samples are removed (JSON with `"sample": true`, or a report with the SAMPLE banner line). A legacy
+ * data/.demo marker is only dropped itself: files without the flag are kept byte-for-byte, because a
+ * stale marker may sit next to real snapshots taken after the demo. Returns the removed paths.
  */
 export function purgeSampleData(root: string): string[] {
   const data = resolve(root, 'data');
   const removed: string[] = [];
-  const legacyDemo = existsSync(resolve(data, '.demo'));
   const drop = (p: string) => { rmSync(p, { force: true }); removed.push(p); };
-  if (legacyDemo) drop(resolve(data, '.demo'));
+  if (existsSync(resolve(data, '.demo'))) drop(resolve(data, '.demo'));
   for (const f of ['latest.json', 'attest.json']) {
     const p = resolve(data, f);
-    if (existsSync(p) && ((legacyDemo && f === 'latest.json') || isSampleFile(p))) drop(p);
+    if (existsSync(p) && isSampleFile(p)) drop(p);
   }
   for (const dir of ['history', 'report']) {
     const d = resolve(data, dir);
     if (!existsSync(d)) continue;
-    for (const f of readdirSync(d)) { const p = resolve(d, f); if (legacyDemo || isSampleFile(p)) drop(p); }
+    for (const f of readdirSync(d)) { const p = resolve(d, f); if (isSampleFile(p)) drop(p); }
   }
   return removed;
 }
@@ -280,10 +281,11 @@ async function main(): Promise<void> {
   catch (e) { log(`epoch timing RPC failed, using slot-time estimate: ${(e as Error).message}`); timing = { epoch: fr.epochInfo.epoch, slotIndex: fr.epochInfo.slotIndex, slotsInEpoch: fr.epochInfo.slotsInEpoch, nowMs: now.getTime() }; }
   log(`fair rates: ${fairRates.length}/${TOKENS.filter((t) => t.kind === 'lst').length} LSTs, epoch ${fr.epoch}`);
 
-  const purged = purgeSampleData(ROOT);
-  if (purged.length) log(`removed ${purged.length} SAMPLE/demo files from data/ before the live run`);
   const budget = createBudget({ file: resolve(ROOT, 'data/budget.json') });
   const cg = createCoinGeckoClient({ budget, cacheDir: resolve(ROOT, 'data/cache') });
+  // Only after the client exists (key present): a run that cannot fetch never touches data/.
+  const purged = purgeSampleData(ROOT);
+  if (purged.length) log(`removed ${purged.length} SAMPLE-flagged files from data/ before the live run`);
   const coinIds = coinIdMap(TOKENS, readJson<CoinIdsFile>(resolve(ROOT, COIN_IDS_FILE)));
 
   const out = await collect({

@@ -173,7 +173,8 @@ mkdirSync(join(FIX, 'history'), { recursive: true }); mkdirSync(join(FIX, 'repor
 // Machine-readable SAMPLE flag on every published JSON (snapshot.ts and the demo key off `sample: true`).
 const SAMPLE = {
   sample: true,
-  sampleNote: 'SAMPLE DATA: CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.',
+  // No 'SAMPLE DATA' prefix: the web banner adds it.
+  sampleNote: 'CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.',
 };
 const dump = (x: object) => JSON.stringify({ ...SAMPLE, ...x }, null, 1) + '\n';
 writeFileSync(join(FIX, 'latest.json'), dump(out.latest));
