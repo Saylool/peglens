@@ -32,6 +32,8 @@ export const SPL_OFFSETS = { poolMint: 162, totalLamports: 258, poolTokenSupply:
  * available_reserve_balance u64 @496, msol_supply u64 @504, msol_price u64 @512.
  */
 export const MARINADE_MSOL_MINT_OFFSET = 8;
+/** Anchor account discriminator: sha256("account:State")[0..8]. */
+export const MARINADE_STATE_DISCRIMINATOR = Uint8Array.from([0xd8, 0x92, 0x6b, 0x5e, 0x68, 0x4b, 0xb6, 0xb1]);
 export const MARINADE_MSOL_SUPPLY_OFFSET = 504;
 export const MARINADE_MSOL_PRICE_OFFSET = 512;
 /** State::PRICE_DENOMINATOR = 0x1_0000_0000 */
@@ -89,6 +91,7 @@ export function decodeStakePool(data: Uint8Array): DecodedStakePool {
 
 export function decodeMarinadeState(data: Uint8Array): DecodedMarinadeState {
   if (data.length < MARINADE_MSOL_PRICE_OFFSET + 8) throw new Error('marinade decode: account too short');
+  if (!MARINADE_STATE_DISCRIMINATOR.every((b, i) => data[i] === b)) throw new Error('marinade decode: not a Marinade State account (discriminator mismatch)');
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   return {
     msolMint: new PublicKey(data.subarray(MARINADE_MSOL_MINT_OFFSET, MARINADE_MSOL_MINT_OFFSET + 32)).toBase58(),

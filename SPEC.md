@@ -81,7 +81,7 @@ Local judge: `npm run demo` (fixtures in data-fixtures/) or `npm run snapshot` (
 - Marinade: `msol_price / 2^32` (see §3 caveat).
 - **30-day historical fair-value line (jury fix 2), method decided:**
   1. Anchors on-chain: current rate R0 (epoch E) and previous-epoch rate R1 = `lastEpochTotalLamports / lastEpochPoolTokenSupply` (epoch E−1) → per-epoch growth g = R0/R1 − 1.
-  2. Backfill: for epoch E−k, R(E−k) = R0 / (1+g)^k, k = 1..16 (~30 days at ~2 days/epoch; epoch boundaries from `getEpochSchedule` + slot times). Drawn as a **dashed "modeled" line** with an error band of ±k·0.01 % (bound to be re-derived at M1 from 2 forward epochs; if the band exceeds the median discount, show only the market-side history + sampled points).
+  2. Backfill: for epoch E−k, R(E−k) = R0 / (1+g)^k, k = 1..16 (~17 days: live epochs measured ~25.8 h on 12-12, decision 12-12: keep 16 so the band stays ≤0.16 %, below typical discounts; the market line still shows 30 days; epoch boundaries from `getEpochSchedule` + slot times). Drawn as a **dashed "modeled" line** with an error band of ±k·0.01 % (bound to be re-derived at M1 from 2 forward epochs; if the band exceeds the median discount, show only the market-side history + sampled points).
   3. Forward sampling: every run records the real on-chain rate; from 12-13 onward the line is **solid "sampled"**. Committed seed file `data/history/seed-2026-12-13.json`.
   4. Rejected: rebuilding from past transactions (tx meta holds no stake-pool account data or mint supply); historical `getAccountInfo` (RPC has no historical state).
   Method page in the site + README states this plainly (guards against "fabricated results", [K] Q1).
