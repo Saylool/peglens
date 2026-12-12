@@ -43,7 +43,8 @@ await step('sample badge shows iff latest.json has sample:true', async () => {
     const { page } = await open('light', pth);
     await page.waitForSelector('h1, .card');
     await page.waitForTimeout(300);
-    assert.equal((await page.locator('.tag.sample, .sample-banner').count()) > 0, isSample, `${pth} sample badge`);
+    // Findings carry their own sample flag independently of the snapshot.
+    assert.equal((await page.locator('.tag.sample:not(#findings .tag.sample), .sample-banner').count()) > 0, isSample, `${pth} sample badge`);
     if (pth === '/index.html') {
       const banners = await page.locator('.sample-banner').allTextContents();
       assert.equal(banners.length, isSample ? 1 : 0, 'board sample banner count');

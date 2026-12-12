@@ -4,8 +4,8 @@ Every Solana liquid staking token (LST) has a value you can read from the chain.
 
 Built for the Long Tail Hackathon (Superteam x CoinGecko), track Analytics, Data & Media.
 
-- Repository: TODO-SAMET (public repo URL)
-- Live site: TODO-SAMET (GitHub Pages URL)
+- Repository: [github.com/Saylool/peglens](https://github.com/Saylool/peglens)
+- Live site: [saylool.github.io/peglens](https://saylool.github.io/peglens/)
 - Demo video (3 min): TODO-SAMET (video URL)
 - Team X handle: TODO-SAMET
 - Data: refreshed every 30 minutes by GitHub Actions, history in the `data` branch of this repo.
@@ -21,8 +21,6 @@ PegLens is a new project. The first commit was made during the hackathon window 
 | ![Board](docs/img/board.png) | ![Token page](docs/img/token.png) |
 | **Embed in a blank page** | **Devnet memo on Explorer** |
 | ![Embed](docs/img/embed.png) | ![Memo on Explorer](docs/img/memo.png) |
-
-(The four images in `docs/img/` are captured from the live site before submission: TODO-SAMET until they are committed.)
 
 ## Finding
 
@@ -127,6 +125,10 @@ Call budget: about 129 calls per day, about 3,900 per month, which stays well be
 - The CoinGecko cache lifetime per endpoint was not confirmed in the docs; the 30-minute cadence assumes at least a 30 second cache.
 - Token names come from the mint addresses in `src/core/tokens.ts`. mSOL is read from the Marinade state account, whose price field uses a different layout from the SPL pools and is covered by tests.
 - Not built, needs a paid plan: holder distribution (`top_holders`), megafilter pool discovery, WebSocket streaming, history over 365 days.
+
+## Known issues
+
+The frozen 2026-12-12 daily data file and its devnet memo record the original BNSOL (−5.52%) and hSOL (−2.06%) discounts. The old selection logic accepted a zero-volume pool quote for BNSOL and an outlier trade price for hSOL. The fix applies to later snapshots. The memo still verifies against the frozen file because it records that file's SHA-256 hash. [Fix venue selection](https://github.com/Saylool/peglens/commit/10f2ab41dde038c361209f2eb0aa6a68c90ca3a4)
 
 ## Attribution
 

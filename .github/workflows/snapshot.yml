@@ -23,13 +23,13 @@ jobs:
     steps:
       # No hard-coded branch: scheduled runs always execute on the repository default branch,
       # and workflow_dispatch uses the branch it was started on.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # `runner` context is not available in job-level env, so the path is set in a step.
       - name: Set data worktree path
         run: echo "DATA_WT=$RUNNER_TEMP/data-branch" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -116,7 +116,7 @@ jobs:
       - name: Secret scan (dist, before deploy)
         run: bash scripts/secret-scan.sh dist
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -131,4 +131,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -31,6 +31,10 @@ const app = $('#app');
   app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Token', 'Fair-value account (mainnet)', 'Program'].map((h) => el('th', {}, h)))), el('tbody', {}, ...rows)))));
 
   app.append(el('h2', { id: 'attest' }, 'Verify (devnet attestations)'), el('p', {}, 'Once per UTC day the SHA-256 of the daily data file is written to Solana devnet as an SPL Memo. Recompute it with npm run verify <date> and compare.'));
+  app.append(
+    el('h3', {}, 'Known issues'),
+    el('p', {}, 'The frozen 2026-12-12 daily data file and its devnet memo record the original BNSOL (−5.52%) and hSOL (−2.06%) discounts. The old selection logic accepted a zero-volume pool quote for BNSOL and an outlier trade price for hSOL. The “Fix venue selection” commit corrected the selection logic for later snapshots. The memo still verifies against the frozen file because it records that file’s SHA-256 hash.'),
+  );
   if (attest.items.length === 0) app.append(el('p', { class: 'meta' }, 'No attestations published yet.'));
   else {
     const arows = attest.items.slice().reverse().map((a) => el('tr', {},
