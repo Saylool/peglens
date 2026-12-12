@@ -4,10 +4,17 @@
     {
       "date": "2026-12-12",
       "sha256": "9a302ed295937f8351e33eedda9a729ce95d55d90f559e60cff7bf2795fac6e1",
-      "memo": "peglens:v1:2026-12-12:9a302ed295937f8351e33eedda9a729ce95d55d90f559e60cff7bf2795fac6e1:hSOL=-2.06,bbSOL=-0.19,mSOL=-0.17",
-      "signature": "4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb",
+      "memo": "peglens:v1:2026-12-12:9a302ed295937f8351e33eedda9a729ce95d55d90f559e60cff7bf2795fac6e1:BNSOL=-5.52,hSOL=-2.06,vSOL=0.3",
+      "signature": "4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd",
       "cluster": "devnet",
-      "explorerUrl": "https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet"
+      "explorerUrl": "https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd?cluster=devnet",
+      "previous": [
+        {
+          "signature": "4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb",
+          "memo": "peglens:v1:2026-12-12:9a302ed295937f8351e33eedda9a729ce95d55d90f559e60cff7bf2795fac6e1:hSOL=-2.06,bbSOL=-0.19,mSOL=-0.17",
+          "explorerUrl": "https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet"
+        }
+      ]
     }
   ]
 }
