@@ -1,5 +1,5 @@
 // Shared helpers for all PegLens pages. Reads only ./data/*.json (see docs/data-contract.md).
-import { LIVE_PRODUCER, type AttestFile, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenSnapshot } from '../../src/core/types';
+import { LIVE_PRODUCER, type AttestFile, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenMeta, type TokenSnapshot } from '../../src/core/types';
 
 export const CG_URL = 'https://www.coingecko.com/en/api';
 export const MIN_RESERVE_USD = 50_000;
@@ -29,6 +29,18 @@ export function el(tag: string, attrs: Record<string, string> = {}, ...kids: (No
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   for (const k of kids) if (k !== null) n.append(k);
   return n;
+}
+
+export function tokenLogo({ symbol, image }: Pick<TokenMeta, 'symbol' | 'image'>): HTMLElement {
+  const fallback = el('span', { class: 'token-initials' }, symbol.slice(0, 2).toUpperCase());
+  const badge = el('span', { class: 'token-logo', 'aria-hidden': 'true' }, fallback);
+  if (!image?.startsWith('https://')) return badge;
+  const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  img.addEventListener('load', () => { fallback.hidden = true; badge.dataset.imageReady = ''; }, { once: true });
+  img.addEventListener('error', () => img.remove(), { once: true });
+  img.setAttribute('src', image);
+  badge.append(img);
+  return badge;
 }
 
 export function pct(v: number | null, digits = 2): string {
@@ -92,10 +104,12 @@ export const sym = (s: string) => encodeURIComponent(s);
 
 export function snapshotMeta(latest: LatestFile): HTMLElement {
   return el('div', { class: 'snapshot-meta' },
-    el('time', { datetime: latest.generatedAt, title: ageText(latest.generatedAt).text },
-      `${latest.generatedAt.slice(0, 10)} · ${latest.generatedAt.slice(11, 16)} UTC`),
+    utcTime(latest.generatedAt),
     staleAge(latest.generatedAt));
 }
+
+export const timestamp = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
+export const utcTime = (iso: string) => el('time', { datetime: iso }, timestamp(iso));
 
 export function pageHeading(title: string, subtitle: string, aside: HTMLElement | null = null): HTMLElement {
   return el('div', { class: 'page-heading' },
@@ -103,7 +117,10 @@ export function pageHeading(title: string, subtitle: string, aside: HTMLElement 
 }
 
 export function nav(active: string): void {
-  const items: [string, string, string][] = [['board', './index.html', 'Board'], ['stables', './stables.html', 'Stablecoins'], ['method', './method.html', 'Method']];
+  const items = [
+    ['board', './index.html', 'Board'], ['stables', './stables.html', 'Stablecoins'],
+    ['reports', './reports.html', 'Reports'], ['method', './method.html', 'Method'],
+  ];
   const n = $('#nav');
   if (!n) return;
   n.append(el('a', { href: './index.html', class: 'brand' }, el('span', { class: 'mark' }), 'PegLens'));
@@ -142,6 +159,12 @@ export function showError(msg: string): void {
   m.prepend(el('p', { class: 'error', role: 'alert' }, msg));
 }
 
+export function snapshotUnavailable(): null {
+  $('#app').replaceChildren(el('p', { class: 'error', role: 'alert' },
+    'Snapshot unavailable. Reload the page to try again.'));
+  return null;
+}
+
 export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
@@ -178,7 +201,7 @@ export async function loadFindings() {
     const { basis, gapPct, window } = item;
     const summary = [
       item.verdict.replace(/-/g, ' '),
-      `gap ${gapPct.first.toFixed(2)}% to ${gapPct.last.toFixed(2)}%`,
+      `gap ${bps(gapPct.first)} to ${bps(gapPct.last)} bps`,
       `${item.samples} ${sample ? 'sample observations' : 'live samples'} over ${window.hours.toFixed(1)} h`,
       `basis: Solana pool SOL quote${basis.dex ? ` (${basis.dex})` : ''}`,
       `reserve ${usd(basis.reserveUsdMin)} min, ${usd(basis.reserveUsdLast)} last`,
@@ -189,11 +212,20 @@ export async function loadFindings() {
     });
     const attestation = item.attestations.find((attest) => attest.signature === item.memoSignature && attest.dailySha256Matches);
     return {
-      date: item.date, title: item.title, summary, inputs, sample,
+      date: item.date, symbol: item.symbol, meanGap: gapPct.mean, hours: window.hours, samples: item.samples,
+      id: `finding-${item.date}-${item.symbol}`,
+      title: item.title, summary, inputs, sample,
+      permalink: `./reports.html#${sym(`finding-${item.date}-${item.symbol}`)}`,
+      json: sample ? null : findingHref(item.json),
       report: sample ? null : findingHref(item.md),
       memo: attestation?.explorerUrl.startsWith('https://') ? attestation.explorerUrl : null,
     };
   });
+}
+
+export function followFragment(): void {
+  if (!location.hash) return;
+  try { document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); } catch { /* Invalid fragment. */ }
 }
 /** Resolve a finding link: absolute URLs only when https, otherwise relative to the data folder. */
 export function findingHref(v: string | undefined): string | null {

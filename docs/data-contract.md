@@ -5,7 +5,7 @@ All files are JSON, UTF-8, numbers as JSON numbers, timestamps ISO-8601 UTC. Wri
 ## TypeScript types (implemented once in `src/core/types.ts` by lane S0; others import, never redefine)
 ```ts
 export type TokenKind = 'lst' | 'stable' | 'ref';
-export interface TokenMeta { symbol: string; name: string; mint: string; kind: TokenKind; coingeckoId: string | null; fairValueAccount: string | null; program: 'spl' | 'sanctum-single' | 'sanctum-multi' | 'marinade' | null; }
+export interface TokenMeta { symbol: string; name: string; mint: string; kind: TokenKind; coingeckoId: string | null; fairValueAccount: string | null; program: 'spl' | 'sanctum-single' | 'sanctum-multi' | 'marinade' | null; image?: string | null; }
 
 // Lane A output (src/core/fairvalue.ts)
 export interface FairRate { mint: string; rate: number; prevEpochRate: number | null; lastUpdateEpoch: number; currentEpoch: number; stale: boolean; source: string; /* account address */ }
@@ -34,6 +34,7 @@ export interface VenueQuote { poolAddress: string; dex: string; priceInSol: numb
 
 export interface TokenSnapshot {
   mint: string; symbol: string; kind: TokenKind;
+  image?: string | null;               // optional TokenMeta field, published on latest.json tokens[]
   fairRate: number | null;              // LST: SOL per token from chain; stable: 1.0 (USD); ref: null
   marketPriceUsd: number | null;        // CoinGecko onchain token_price
   aggregatedPriceUsd: number | null;    // CoinGecko /simple/price (may be null if cut)
@@ -134,3 +135,5 @@ interface FindingIndexItem {
 }
 ```
 - Served paths: `npm run dev` and `vite build` expose the root `data/` folder at `/data/` (dist/data on build), excluding `cache/`, `budget.json*` and `.legacy-*`. `npm run demo` serves `data-fixtures/` there instead.
+
+`image` is the HTTPS token image URL from CoinGecko's included token resources, matched by exact mint. It reuses the cached `tokenPools` and `poolsMulti` results and adds zero calls. A new snapshot writes `null` when no image is available. Older or sample files may omit the field. The web UI falls back to initials when the URL is unavailable or fails to load.

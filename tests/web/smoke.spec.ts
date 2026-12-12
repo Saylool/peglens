@@ -1,11 +1,12 @@
 // Headless smoke test. Run after `npx vite build`:  npx tsx tests/web/smoke.spec.ts
 // Serves dist/ with ./data mapped to data/, data-fixtures/ or web/dev-sample/ (first with latest.json).
-// Set SHOTS=<dir> for smoke screenshots or DESIGN_SHOTS=<dir> for the five-page theme and viewport matrix.
+// Set SHOTS=<dir> for smoke screenshots or DESIGN_SHOTS=<dir> for the six-page theme and viewport matrix.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import type { HistoryFile, LatestFile } from '../../src/core/types';
+import type { AttestFile, FindingIndex, HistoryFile, LatestFile } from '../../src/core/types';
 import { serve } from './serve';
 
 const shots = process.env.SHOTS;
@@ -26,7 +27,12 @@ async function open(theme: 'light' | 'dark', p: string, viewport = { width: 1200
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const resource = m.location().url;
+    if (m.text().includes('404') && /\/data\/(attest|findings\/index)\.json$/.test(resource)) return;
+    errors.push(m.text());
+  });
   await page.goto(`${origin}${p}`);
   return { page, errors };
 }
@@ -48,7 +54,7 @@ await step('board: >=8 rows, attribution, no console errors', async () => {
 });
 await step('sample banner shows iff latest.json has sample:true', async () => {
   const isSample = (await (await fetch(`${url}/data/latest.json`)).json()).sample === true;
-  for (const pth of ['/index.html', '/stables.html', '/token.html?t=jitoSOL', '/embed/index.html?t=jitoSOL', '/method.html']) {
+  for (const pth of ['/index.html', '/stables.html', '/token.html?t=jitoSOL', '/embed/index.html?t=jitoSOL', '/method.html', '/reports.html']) {
     const { page } = await open('light', pth);
     await page.waitForSelector('h1');
     // Findings carry their own sample flag independently of the snapshot.
@@ -86,7 +92,7 @@ await step('peg strips: zero-centered bps, one dot per quoted token, sampled 24h
     assert.equal(await strip.locator('.peg-lane').count(), tokens.length);
     assert.equal(await strip.locator('.peg-dot').count(), tokens.filter((t) => t.discountPct !== null).length);
     for (const token of tokens) {
-      const lane = strip.locator('.peg-lane').filter({ has: page.locator('.peg-name').filter({ hasText: new RegExp(`^${token.symbol}$`) }) });
+      const lane = strip.locator(`.peg-lane[data-symbol="${token.symbol}"]`);
       const history = await (await fetch(`${url}/data/history/${token.symbol}.json`)).json() as HistoryFile;
       const end = Date.parse(latest.generatedAt);
       const samples = history.points.filter((p) => p.kind === 'sampled' && p.discountPct !== null &&
@@ -173,7 +179,7 @@ await step('chart: date-range title, hidden unresolved modeled points', async ()
   await shot(m.page, 'token-mSOL-range');
   await m.page.context().close();
 });
-await step('board: pricing-basis labels + findings section', async () => {
+await step('board: pricing-basis labels + 24 h finding permalink', async () => {
   const { page, errors } = await open('light', '/index.html');
   await page.waitForSelector('#board tbody tr');
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
@@ -185,11 +191,26 @@ await step('board: pricing-basis labels + findings section', async () => {
     if (basis === 'aggregate-usd-ratio') assert.equal(await row.locator('sup a').getAttribute('aria-label'), 'aggregate LST/SOL USD ratio');
   }
   assert.match(await page.locator('#basis-ratio').innerText(), /LST\/wSOL/);
-  await page.waitForSelector('#findings');
-  assert.ok((await page.locator('#findings a:has-text("Input")').count()) >= 1);
-  const index = await (await fetch(`${url}/data/findings/index.json`)).json();
-  assert.equal(await page.locator('#findings .finding').count(), index.items.length);
-  assert.equal(await page.locator('#findings .finding b').first().textContent(), index.items[0].title);
+  const indexResponse = await fetch(`${url}/data/findings/index.json`);
+  const index = indexResponse.ok ? await indexResponse.json() as FindingIndex : null;
+  const indexIsSample = index && 'sample' in index;
+  const item = index && Boolean(indexIsSample) === Boolean(latest.sample) ? index.items[0] : undefined;
+  if (item) {
+    const finding = page.locator('.insight-finding');
+    await finding.waitFor();
+    assert.match(await finding.innerText(), /24 h finding/);
+    const headline = (await finding.locator('p').textContent()) ?? '';
+    assert.ok(headline.startsWith(`${item.symbol} averaged `));
+    assert.ok(headline.endsWith(` over ${item.window.hours.toFixed(1)} h.`));
+    await finding.getByRole('link', { name: 'Open finding' }).click();
+    await page.waitForURL(/reports.html#finding-/);
+    await page.locator('.finding[data-linked]').waitFor();
+    assert.equal(await page.locator('.finding[data-linked] b').textContent(), item.title);
+    assert.equal(await page.locator('#findings .finding').count(), index!.items.length);
+    assert.ok(await page.locator('.finding[data-linked] a:has-text("Input")').count() >= 1);
+  } else {
+    assert.equal(await page.locator('.insight-finding').isVisible(), false);
+  }
   assert.equal(errors.filter((e) => !e.includes('404')).length, 0, errors.join('; '));
   await shot(page, 'board-findings');
   await page.context().close();
@@ -207,7 +228,7 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await page.frameLocator('#embed-preview').locator('.chart canvas').waitFor();
   await shot(page, 'token-share-light');
   await page.context().close();
-  const b = await open('light', '/index.html');
+  const b = await open('light', '/reports.html');
   await b.page.waitForSelector('#report', { state: 'attached' });
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
   const snapshotLink = b.page.getByRole('link', { name: 'Snapshot report (text)', exact: true });
@@ -258,12 +279,11 @@ await step('dated errata: affected token charts and method', async () => {
   assert.deepEqual(correction.tokens, ['BNSOL', 'hSOL']);
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
   for (const symbol of [...correction.tokens, 'jitoSOL']) {
-    const history = await (await fetch(`${url}/data/history/${symbol}.json`)).json() as HistoryFile;
-    const expected: boolean = !latest.sample && !history.sample && correction.tokens.includes(symbol) &&
-      history.points.some((point) => point.kind === 'sampled' && point.t.startsWith(correction.date));
+    const expected: boolean = !latest.sample && correction.tokens.includes(symbol);
     const { page } = await open('light', `/token.html?t=${symbol}`);
     await page.waitForSelector('[data-deviation-chart][data-ready]');
     const badge = page.locator('.erratum-note .tag.erratum');
+    if (expected) await badge.waitFor();
     assert.equal(await badge.isVisible(), expected, `${symbol} erratum badge`);
     if (expected) {
       await page.locator('.erratum-note summary').click();
@@ -273,9 +293,7 @@ await step('dated errata: affected token charts and method', async () => {
   }
   const method = await open('light', '/method.html');
   await method.page.waitForSelector('#attest');
-  const row = method.page.locator('#attest-table tbody tr').filter({ hasText: correction.date });
-  const expected = !latest.sample && ((await row.count()) > 0 || latest.reports.daily === `report/${correction.date}.md`);
-  assert.equal(await method.page.locator('.erratum-note time').filter({ hasText: correction.date }).isVisible(), expected);
+  assert.equal(await method.page.locator('.erratum-note time').filter({ hasText: correction.date }).isVisible(), !latest.sample);
   await method.page.context().close();
 });
 await step('board: row click + mobile shows deviation', async () => {
@@ -325,8 +343,169 @@ await step('embed: card with chart + attribution (light + dark)', async () => {
   await d.page.context().close();
 });
 
+await step('insight: timestamp, source, raw data and the near-fair-value wording', async () => {
+  const { page } = await open('dark', '/index.html');
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  const insight = page.locator('[data-insight]');
+  await insight.waitFor();
+  assert.equal(await insight.locator('time').first().getAttribute('datetime'), latest.generatedAt);
+  assert.equal(await insight.getByRole('link', { name: 'Raw JSON' }).getAttribute('href'), './data/latest.json');
+  const observed = latest.tokens.filter((t) => t.kind === 'lst' && !t.stale && t.discountPct !== null);
+  const outliers = observed.filter((t) => Math.abs(t.discountPct!) >= .1).sort((a, b) => Math.abs(b.discountPct!) - Math.abs(a.discountPct!));
+  const lead = outliers.find((t) => t.marketMethod === 'pool-sol-quote' && t.pricingVenue) ?? outliers[0];
+  if (lead) {
+    const headline = await insight.locator('h2').innerText();
+    assert.ok(headline.startsWith(lead.symbol + ' was '));
+    assert.ok(headline.includes(Math.abs(lead.discountPct! * 100).toFixed(1) + ' bps'));
+    assert.ok(headline.includes(lead.discountPct! < 0 ? 'below' : 'above'));
+    assert.equal(await insight.getByRole('link', { name: lead.symbol + ' details' }).getAttribute('href'), `./token.html?t=${lead.symbol}`);
+  }
+  const within = latest.tokens.map((t) => t.kind === 'lst' ? { ...t, discountPct: .05, stale: false } : t);
+  await page.route('**/data/latest.json', (route) => route.fulfill({ json: { ...latest, tokens: within } }));
+  await page.reload();
+  await insight.waitFor();
+  assert.equal(await insight.locator('h2').innerText(), `All ${within.filter((t) => t.kind === 'lst').length} LSTs within ±10 bps of fair value.`);
+  assert.equal(await page.getByRole('heading', { name: 'Daily archive' }).count(), 0);
+  await page.getByRole('link', { name: /Reports and daily archive/ }).click();
+  await page.getByRole('heading', { name: 'Daily archive' }).waitFor();
+  await checkSources(page);
+  await page.context().close();
+});
+
+await step('heatmap, peg and chart: exact values, mouse and keyboard inspection', async () => {
+  const { page } = await open('dark', '/index.html');
+  const map = page.locator('[data-heatmap]');
+  await map.waitFor();
+  assert.equal(await map.locator('thead th').count(), 31);
+  assert.equal(await map.locator('tbody tr').count(), await page.locator('.peg-lane').count());
+  assert.ok(await map.locator('.heat-cell.modeled').count() > 0);
+  assert.ok(await map.locator('.heat-cell.sampled').count() > 0);
+  assert.ok(await map.locator('td.heat-missing:empty').count() > 0);
+  const tooltip = page.locator('[data-observation-tooltip]');
+  const dot = page.locator('.peg-dot').first();
+  await dot.hover();
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), /Fair rate[\s\S]*Market rate[\s\S]*Deviation[\s\S]*Pricing pool/);
+  await dot.focus();
+  await dot.press('Escape');
+  await tooltip.waitFor({ state: 'hidden' });
+
+  const cell = map.locator('.heat-cell[tabindex="0"]');
+  await cell.focus();
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), /bps[\s\S]*Basis/);
+  const first = await cell.getAttribute('aria-label');
+  await cell.press('ArrowRight');
+  assert.notEqual(await map.locator('button:focus').getAttribute('aria-label'), first);
+  await page.goto(`${url}/token.html?t=jitoSOL`);
+  const chart = page.locator('[data-deviation-chart][data-ready] canvas');
+  await chart.waitFor();
+  const baseline = await chart.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await chart.focus();
+  await chart.press('End');
+  await tooltip.waitFor();
+  assert.match(await tooltip.innerText(), /UTC[\s\S]*SOL[\s\S]*bps[\s\S]*Pool reserve/);
+  assert.notEqual(await chart.evaluate((c: HTMLCanvasElement) => c.toDataURL()), baseline, 'canvas draws an active crosshair');
+  await chart.press('Escape');
+  await tooltip.waitFor({ state: 'hidden' });
+  assert.equal(await chart.evaluate((c: HTMLCanvasElement) => c.toDataURL()), baseline);
+  const box = await chart.boundingBox();
+  assert.ok(box);
+  await chart.hover({ position: { x: box.width / 2, y: box.height / 2 } });
+  await tooltip.waitFor();
+  await page.context().close();
+});
+
+await step('token identity: board, peg labels, tabs and embed handle real or missing logos', async () => {
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  for (const [where, selector] of [
+    ['/index.html', '#board .token-logo'],
+    ['/index.html', '.peg-name .token-logo'],
+    ['/token.html?t=jitoSOL', '.pick .token-logo'],
+    ['/embed/index.html?t=jitoSOL', '.embed-heading .token-logo'],
+  ]) {
+    const { page } = await open('light', where);
+    const logos = page.locator(selector);
+    await logos.first().waitFor();
+    assert.ok(await logos.count());
+    for (const logo of await logos.all()) {
+      const image = logo.locator('img');
+      if (await image.count()) {
+        assert.equal(await image.getAttribute('loading'), 'lazy');
+        assert.equal(await image.getAttribute('alt'), '');
+        const src = await image.getAttribute('src');
+        assert.ok(latest.tokens.some((t) => t.image === src), `source ${src} came from latest.json`);
+      } else assert.ok(await logo.locator('.token-initials').isVisible());
+    }
+    await page.context().close();
+  }
+  const { page } = await open('dark', '/embed/index.html?t=jitoSOL');
+  const image = 'https://logo-test.invalid/jito.png';
+  await page.route('**/data/latest.json', (route) => route.fulfill({ json: {
+    ...latest, tokens: latest.tokens.map((t) => t.symbol === 'jitoSOL' ? { ...t, image } : t),
+  } }));
+  await page.route(image, (route) => route.abort());
+  await page.reload();
+  const logo = page.locator('.embed-heading .token-logo');
+  await logo.waitFor();
+  await logo.locator('img').waitFor({ state: 'detached' });
+  assert.equal(await logo.locator('.token-initials').innerText(), 'JI');
+  await page.context().close();
+});
+
+await step('proof badge: only a hash-matched daily file, with explorer and verify links', async () => {
+  const { page } = await open('dark', '/index.html');
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  const response = await fetch(`${url}/data/attest.json`);
+  const attest = response.ok ? await response.json() as AttestFile : null;
+  const candidates = [...(attest?.items ?? [])].sort((a, b) => b.date.localeCompare(a.date));
+  const valid = [];
+  if (!latest.sample) for (const item of candidates) {
+    const daily = await fetch(`${url}/data/history/${item.date}.json`);
+    if (daily.ok && createHash('sha256').update(Buffer.from(await daily.arrayBuffer())).digest('hex') === item.sha256) valid.push(item);
+  }
+  const badge = page.locator('[data-proof-badge]');
+  await page.locator('#board').waitFor();
+  if (valid.length) {
+    const [item] = valid;
+    await badge.waitFor();
+    assert.match(await badge.innerText(), /Verified on Solana devnet ✓/);
+    assert.equal(await badge.locator('a').first().getAttribute('href'), item.explorerUrl);
+    assert.equal(await badge.locator('a').last().getAttribute('href'), './method.html#attest');
+    assert.equal(await page.locator('[data-insight] a').filter({ hasText: /Daily memo/ }).getAttribute('href'), item.explorerUrl);
+    await page.route('**/data/attest.json', (route) => route.fulfill({ json: { version: 1, items: [item] } }));
+    await page.route(`**/data/history/${item.date}.json`, async (route) => {
+      const original = await route.fetch();
+      await route.fulfill({ response: original, body: (await original.text()) + ' ' });
+    });
+    const tampered = page.waitForResponse(`**/data/history/${item.date}.json`);
+    await page.reload();
+    await tampered;
+    await page.locator('#board').waitFor();
+    assert.equal(await badge.count(), 0);
+  } else assert.equal(await badge.count(), 0);
+  await page.context().close();
+});
+
+await step('sharing metadata and fetchable icons on all six pages', async () => {
+  for (const where of ['/index.html', '/token.html', '/stables.html', '/reports.html', '/method.html', '/embed/index.html']) {
+    const { page } = await open('dark', where);
+    assert.match((await page.locator('meta[property="og:image"]').getAttribute('content')) ?? '', /^https:\/\/.+\/og-image\.png$/);
+    assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute('content'), '1200');
+    assert.equal(await page.locator('meta[property="og:image:height"]').getAttribute('content'), '630');
+    assert.equal(await page.locator('meta[name="twitter:card"]').getAttribute('content'), 'summary_large_image');
+    for (const href of await page.locator('link[rel=icon]').evaluateAll((links: HTMLLinkElement[]) => links.map((link) => link.href))) {
+      assert.ok((await fetch(href)).ok, href);
+    }
+    await page.context().close();
+  }
+});
+const og = Buffer.from(await (await fetch(`${url}/og-image.png`)).arrayBuffer());
+assert.equal(og.readUInt32BE(16), 1200);
+assert.equal(og.readUInt32BE(20), 630);
+
 await step('responsive pages: no page overflow at 360px', async () => {
-  for (const p of ['/index.html', '/token.html?t=jitoSOL', '/stables.html', '/method.html']) {
+  for (const p of ['/index.html', '/token.html?t=jitoSOL', '/stables.html', '/method.html', '/reports.html']) {
     const { page } = await open('dark', p, { width: 360, height: 800 });
     await page.waitForSelector('h1');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, p);
@@ -335,7 +514,7 @@ await step('responsive pages: no page overflow at 360px', async () => {
 });
 
 if (designShots) {
-  await step('design screenshots: five pages, both themes, 1280px and 390px', async () => {
+  await step('design screenshots: six pages, both themes, 1280px and 390px', async () => {
     fs.mkdirSync(designShots, { recursive: true });
     const staticSite = await serve(0, { data: path.resolve('dist/data'), devFindings: false });
     const pages = [
@@ -343,6 +522,7 @@ if (designShots) {
       ['token', '/token.html?t=jitoSOL', '[data-deviation-chart][data-ready] canvas', 960],
       ['stables', '/stables.html', '.history-grid[data-ready]', 960],
       ['method', '/method.html', '#attest', 960],
+      ['reports', '/reports.html', '#archive-title', 780],
       ['embed', '/embed/index.html?t=jitoSOL', '.chart-embed[data-ready] canvas', 325],
     ] as const;
     try {
@@ -353,7 +533,15 @@ if (designShots) {
             const { page, errors } = await open(theme, p, { width, height }, staticSite.url);
             await page.waitForSelector(ready);
             await checkSources(page);
-            if (name === 'board') await page.getByRole('heading', { name: 'Daily archive' }).waitFor();
+            if (name === 'board') await page.locator('[data-heatmap]').waitFor();
+            if (name !== 'embed' && fs.existsSync('dist/data/attest.json')) await page.locator('[data-proof-badge]').waitFor();
+            if (fs.existsSync('dist/data/findings/index.json') && (name === 'board' || name === 'reports'))
+              await page.locator(name === 'board' ? '.insight-finding' : '#findings').waitFor();
+            await page.evaluate(async () => {
+              const images = [...document.querySelectorAll<HTMLImageElement>('.token-logo img')];
+              for (const img of images) img.loading = 'eager';
+              await Promise.allSettled(images.map((img) => img.decode()));
+            });
             if (name === 'token') await page.frameLocator('#embed-preview').locator('.chart-embed[data-ready]').waitFor();
             assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${name} page overflows`);

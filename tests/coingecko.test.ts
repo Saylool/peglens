@@ -200,7 +200,7 @@ describe('snapshot pipeline on fixtures', () => {
     const cg = client();
     const out = await run(cg);
     const committed = JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8')) as LatestFile;
-    expect(out.latest.tokens).toEqual(committed.tokens);
+    expect(out.latest.tokens).toEqual(committed.tokens.map((t) => ({ ...t, image: t.image ?? null })));
     expect(cg.stats.httpCalls).toBe(36);
     expect(out.histories.map((h) => h.symbol).sort()).toEqual(TOKENS.filter((t) => t.kind !== 'ref').map((t) => t.symbol).sort());
     const hsol = out.latest.tokens.find((t) => t.symbol === 'hSOL')!;
@@ -208,6 +208,29 @@ describe('snapshot pipeline on fixtures', () => {
     const jitoH = out.histories.find((h) => h.symbol === 'jitoSOL')!;
     expect(jitoH.points.filter((p) => p.kind === 'modeled').length).toBeGreaterThan(10);
     expect(jitoH.points.at(-1)).toMatchObject({ kind: 'sampled', t: NOW.toISOString() });
+  });
+
+  it('publishes HTTPS token images from the existing pool requests without consuming another call', async () => {
+    const logo = 'https://coin-images.coingecko.com/jitosol.png';
+    const wsolLogo = 'https://coin-images.coingecko.com/solana.png';
+    const cg = client({ fetchFn: fixtureFetch([], (url) => {
+      if (!url.includes(`/tokens/${jito.mint}/pools?`)) return null;
+      const reply = fixtureReply(url, readFixture);
+      const poolList = reply.body as { data: unknown[] };
+      const included = [
+        { type: 'token', id: `solana_${jito.mint}`, attributes: { image_url: logo } },
+        { type: 'token', id: `solana_${WSOL_MINT}`, attributes: { image_url: wsolLogo } },
+        { type: 'token', id: `solana_${jito.mint}`, attributes: { image_url: 'http://invalid.example/logo.png' } },
+      ];
+      return { status: reply.status, body: { ...poolList, included } };
+    }) });
+    const out = await run(cg);
+    const root = mkdtempSync(join(tmpdir(), 'peglens-logos-'));
+    writeOutputs(root, out);
+    const latest = JSON.parse(readFileSync(join(root, 'data/latest.json'), 'utf8')) as LatestFile;
+    expect(latest.tokens.find((t) => t.mint === jito.mint)?.image).toBe(logo);
+    expect(latest.tokens.find((t) => t.mint === WSOL_MINT)?.image).toBe(wsolLogo);
+    expect(cg.stats.httpCalls).toBe(36);
   });
 
   it('writes outputs; the daily file is written once per UTC day; report has attribution', async () => {

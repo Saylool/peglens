@@ -1,5 +1,5 @@
 export type TokenKind = 'lst' | 'stable' | 'ref';
-export interface TokenMeta { symbol: string; name: string; mint: string; kind: TokenKind; coingeckoId: string | null; fairValueAccount: string | null; program: 'spl' | 'sanctum-single' | 'sanctum-multi' | 'marinade' | null; }
+export interface TokenMeta { symbol: string; name: string; mint: string; kind: TokenKind; coingeckoId: string | null; fairValueAccount: string | null; program: 'spl' | 'sanctum-single' | 'sanctum-multi' | 'marinade' | null; image?: string | null; }
 
 export const LIVE_PRODUCER = 'peglens-snapshot/v1';
 
@@ -14,7 +14,7 @@ export interface FairRate { mint: string; rate: number; prevEpochRate: number | 
 
 export interface VenueQuote { poolAddress: string; dex: string; priceInSol: number | null; priceUsd: number | null; reserveUsd: number | null; volume24hUsd: number | null; }
 
-export interface TokenSnapshot {
+export interface TokenSnapshot extends Pick<TokenMeta, 'image'> {
   mint: string; symbol: string; kind: TokenKind;
   fairRate: number | null;              // LST: SOL per token from chain; stable: 1.0 (USD); ref: null
   marketPriceUsd: number | null;        // CoinGecko onchain token_price

@@ -85,7 +85,23 @@ const PoolSchema = z.object({
   relationships: z.object({ base_token: relId, quote_token: relId, dex: relId }),
 });
 /** #3 /onchain/networks/{network}/tokens/{token_address}/pools and #4 /onchain/networks/{network}/pools/multi/{addresses} */
-export const PoolListSchema = z.object({ data: z.array(PoolSchema) });
+export const PoolListSchema = z.object({ data: z.array(PoolSchema), included: z.unknown().optional() });
+const IncludedToken = z.object({
+  id: z.string().startsWith(`${NETWORK}_`),
+  type: z.literal('token'),
+  attributes: z.object({ image_url: z.url({ protocol: /^https$/ }) }),
+});
+
+/** Logos are optional enrichment from the same included token records as the pool response. */
+export function poolTokenImages(raw: z.infer<typeof PoolListSchema>): Map<string, string> {
+  const images = new Map<string, string>();
+  const included = Array.isArray(raw.included) ? raw.included : [];
+  for (const resource of included) {
+    const token = IncludedToken.safeParse(resource);
+    if (token.success) images.set(token.data.id.slice(NETWORK.length + 1), token.data.attributes.image_url);
+  }
+  return images;
+}
 
 /** #5 /onchain/networks/{network}/pools/{pool_address}/ohlcv/{timeframe} */
 export const OhlcvSchema = z.object({
@@ -120,6 +136,7 @@ export interface Pool {
   basePriceInQuote: number | null; quotePriceInBase: number | null;
   reserveUsd: number | null; volume24hUsd: number | null;
 }
+type PoolResult = CgResult<Pool[]> & { images: Map<string, string> };
 export interface Candle { t: number; open: number; high: number; low: number; close: number; volume: number; }
 
 export function toNum(v: unknown): number | null {
@@ -288,18 +305,18 @@ export function createCoinGeckoClient(opts: ClientOpts = {}) {
     },
 
     /** #3 top pools for a token (page 1 = top 20). */
-    async tokenPools(mint: string): Promise<CgResult<Pool[]>> {
+    async tokenPools(mint: string): Promise<PoolResult> {
       const path = `/onchain/networks/${NETWORK}/tokens/${mint}/pools?include=base_token,quote_token,dex&page=1`;
       const r = await request(path, PoolListSchema, TTL.tokenPools);
-      return { ...r, data: normalizePools(r.data) };
+      return { ...r, data: normalizePools(r.data), images: poolTokenImages(r.data) };
     },
 
     /** #4 several pools in one call (max 30 addresses). */
-    async poolsMulti(addresses: string[]): Promise<CgResult<Pool[]>> {
+    async poolsMulti(addresses: string[]): Promise<PoolResult> {
       if (addresses.length === 0 || addresses.length > 30) throw new Error('pools/multi takes 1..30 addresses');
       const path = `/onchain/networks/${NETWORK}/pools/multi/${addresses.join(',')}?include=base_token,quote_token,dex`;
       const r = await request(path, PoolListSchema, TTL.poolsMulti);
-      return { ...r, data: normalizePools(r.data) };
+      return { ...r, data: normalizePools(r.data), images: poolTokenImages(r.data) };
     },
 
     /** #5 daily OHLCV of a pool, priced in the quote token (currency=token) for the given token side. */

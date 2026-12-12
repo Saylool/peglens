@@ -1,25 +1,43 @@
-import { $, el, loadLatest, loadReport, nav, footer, bps, num, usd, ageText, deviationTone, thin, showError, copyButton, sym, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, findingHref, footnote, pageHeading, snapshotMeta, scrollTable, tableHead, STALE_AGE_MIN } from './lib';
-import { erratumBadge, erratumNote, erratumReport, loadErrata } from './errata';
-import { microBar, pegStrip, recentHistory, sparkline } from './peg';
+import { $, el, loadLatest, nav, footer, bps, num, usd, ageText, deviationTone, thin, sym, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, footnote, pageHeading, scrollTable, tableHead, STALE_AGE_MIN, snapshotUnavailable, tokenLogo } from './lib';
+import { microBar, pegStrip, recentHistory, tokenHistories, sparkline } from './peg';
+import { heatmap } from './heatmap';
+import { addInsightFinding, addInsightProof, currentInsight } from './insight';
+import { headerProof, loadProof } from './proof';
 
 nav('board');
 footer(null);
 const app = $('#app');
 
 (async () => {
-  const latest = await loadLatest().catch((e) => { showError(`Could not load data: ${e.message}`); return null; });
+  const latestPromise = loadLatest().catch(snapshotUnavailable);
+  const findings = loadFindings();
+  const latest = await latestPromise;
   if (!latest) return;
   const lsts = latest.tokens.filter((t) => t.kind === 'lst').sort((a, b) => (a.discountPct ?? Infinity) - (b.discountPct ?? Infinity));
   const age = ageText(latest.generatedAt);
+  const { card, links, finding } = currentInsight(latest, lsts);
+  const overview = el('div', { class: 'board-overview' },
+    el('p', { id: 'peg', class: 'meta', role: 'status' }, 'Loading deviation history…'));
   app.replaceChildren(
     sampleBanner(latest) ?? '',
-    pageHeading('Solana LST board', 'Market deviation from each stake pool’s on-chain fair value.', snapshotMeta(latest)),
-    el('div', { id: 'peg', class: 'meta', role: 'status' }, 'Loading peg strip…'),
-  );
+    pageHeading('Solana LST board', 'Solana liquid staking tokens measured against on-chain redemption value.'),
+    card, overview);
   footer(latest);
+  const proof = loadProof(latest);
+  void headerProof(latest, proof);
+  void proof.then((item) => addInsightProof(links, item));
+  void findings.then((items) => addInsightFinding(finding, latest, items));
+  if (!lsts.length) {
+    overview.replaceChildren(el('p', { class: 'chart-empty meta' }, 'No liquid staking tokens in this snapshot.'));
+    return;
+  }
 
-  const history = await recentHistory(lsts, latest.generatedAt);
-  const limit = pegStrip(lsts, history);
+  const histories = await tokenHistories(lsts);
+  const history = recentHistory(histories, latest.generatedAt);
+  const limit = pegStrip(lsts, history, latest.generatedAt);
+  overview.append(heatmap(lsts, histories, latest.generatedAt));
+  const heatScroll = overview.querySelector('.heat-scroll');
+  if (heatScroll) heatScroll.scrollLeft = heatScroll.scrollWidth;
   const rows = lsts.map((t, index) => {
     const top = pricingPool(t);
     const ratio = isUsdRatio(t.marketMethod);
@@ -29,7 +47,7 @@ const app = $('#app');
     const stale = t.stale || age.minutes > STALE_AGE_MIN;
     const tr = el('tr', { class: 'click' },
       el('td', { class: 'rank' }, String(index + 1)),
-      el('th', { scope: 'row' }, el('a', { href, class: 'token-link' }, t.symbol)),
+      el('th', { scope: 'row' }, el('a', { href, class: 'token-link token-identity' }, tokenLogo(t), t.symbol)),
       el('td', {}, el('div', { class: 'deviation-cell' }, microBar(t.discountPct, limit),
         el('span', { class: `disc ${deviationTone(t.discountPct)}`, title: `${t.symbol} deviation in basis points` }, bps(t.discountPct)))),
       el('td', { class: 'trend' }, sparkline(history.get(t.symbol) ?? [])),
@@ -55,56 +73,6 @@ const app = $('#app');
       el('span', { id: 'basis-ratio' }, el('sup', {}, '2'), ' USD ratio (on-chain LST/wSOL or aggregate LST/SOL). Reserve shows the deepest pool for context.'),
       el('span', {}, 'Thin: pool reserve below $50k. Freshness shows snapshot age or a source flagged stale.')),
     el('div', { class: 'cardfoot' }, el('a', { class: 'attr', href: './method.html' }, 'How this is computed'),
-      el('a', { class: 'attr', href: './method.html#attest' }, 'Verify on devnet')));
+      el('a', { class: 'attr', href: './reports.html' }, 'Reports and daily archive →')));
 
-  const dailyPath = latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`;
-  const [findings, report, frozen, errata] = await Promise.all([
-    loadFindings(),
-    loadReport(latest.reports?.latest),
-    loadReport(dailyPath),
-    latest.sample ? [] : loadErrata(),
-  ]);
-  const frozenErratum = errata.find((entry) => entry.affected.includes(`data/${dailyPath}`));
-  const findingErrata = new Set<(typeof errata)[number]>();
-  if (findings.length) {
-    const list = el('div', { id: 'findings' });
-    for (const f of findings) {
-      const inputs = f.inputs.map((x) => {
-        const correction = f.sample ? undefined : errata.find((entry) => entry.affected.some((affected) => {
-          const path = affected.startsWith('daily ') ? `data/history/${affected.slice(6)}.json` : affected;
-          return findingHref(path) === x.href;
-        }));
-        if (correction) findingErrata.add(correction);
-        return el('a', { class: 'attr', href: x.href, target: '_blank', rel: 'noopener', title: 'Exact input file behind this finding' },
-          `Input: ${x.label}`, correction ? erratumBadge() : null);
-      });
-      list.append(el('div', { class: 'finding' },
-        el('div', { class: 'meta' }, f.date, f.sample ? el('span', { class: 'status' }, 'Sample finding') : null),
-        el('b', {}, f.title),
-        el('p', {}, f.summary),
-        el('div', { class: 'links2' },
-          ...inputs,
-          f.report ? el('a', { class: 'attr', href: f.report, target: '_blank', rel: 'noopener' }, 'Finding memo (text)') : null,
-          f.memo ? el('a', { class: 'attr', href: f.memo, target: '_blank', rel: 'noopener' }, 'Devnet attestation') : null))
-      );
-    }
-    app.append(el('h2', {}, 'Findings'), el('div', { class: 'section-body' }, list, ...Array.from(findingErrata, erratumNote)));
-  }
-
-  if (report) {
-    app.append(el('h2', {}, 'Snapshot report'), el('details', { class: 'report-detail' }, el('summary', {}, 'Read the snapshot report'), el('pre', { class: 'report', id: 'report' }, report.text)),
-      el('div', { class: 'cardfoot' },
-        el('a', { class: 'attr', href: report.href, target: '_blank', rel: 'noopener' }, 'Snapshot report (text)'),
-        copyButton('Copy report', () => report.text)));
-  } else {
-    app.append(el('p', { class: 'meta' }, 'The report for this snapshot is unavailable.'));
-  }
-  if (frozen || frozenErratum) {
-    app.append(el('h2', {}, 'Daily archive'), el('div', { class: 'section-body' },
-      frozenErratum ? erratumNote(frozenErratum) : null,
-      frozen ? el('div', { class: 'cardfoot' },
-        el('a', { class: 'attr', href: frozen.href, target: '_blank', rel: 'noopener' }, 'Frozen daily report (text)', frozenErratum ? erratumBadge() : null),
-        frozenErratum ? copyButton('Copy frozen report', () => erratumReport(frozenErratum, frozen.text)) : null,
-      ) : null));
-  }
 })();

@@ -150,6 +150,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
   // #3 pool discovery per LST/stable, then #4 one pools/multi refresh for the chosen venues.
   const tracked = tokens.filter((t) => t.kind !== 'ref');
   const poolsByMint = new Map<string, Pool[]>();
+  const images = new Map<string, string>();
   // Provenance of every pool quote: a quote is stale if its response came from stale cache or is older
   // than the pools/multi refresh cadence (daily discovery data must not pass as a current price).
   const poolAge = new Map<string, { stale: boolean; fetchedAt: string }>();
@@ -158,6 +159,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     try {
       const r = note(await cg.tokenPools(t.mint));
       poolsByMint.set(t.mint, r.data);
+      for (const [mint, image] of r.images) images.set(mint, image);
       for (const p of r.data) poolAge.set(p.address, { stale: quoteIsStale(r), fetchedAt: r.fetchedAt });
     } catch (e) { log(`pools for ${t.symbol} skipped: ${(e as Error).message}`); poolsByMint.set(t.mint, []); }
   }
@@ -167,6 +169,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     try {
       const r = note(await cg.poolsMulti(chosen));
       fresh = r.data.filter((p) => chosen.includes(p.address));
+      for (const [mint, image] of r.images) images.set(mint, image);
       for (const p of fresh) poolAge.set(p.address, { stale: quoteIsStale(r), fetchedAt: r.fetchedAt });
     } catch (e) { log(`pools/multi skipped: ${(e as Error).message}`); }
   }
@@ -189,7 +192,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       poolStale,
     });
   });
-  const snaps = results.map((r) => r.snapshot);
+  const snaps = results.map(({ snapshot }) => ({ ...snapshot, image: images.get(snapshot.mint) ?? null }));
   const marketStale = new Map(results.map((r) => [r.snapshot.mint, r.marketStale]));
 
   // History: #6 market_chart per coin id (USD), #5 pool OHLCV per LST top SOL pool (in SOL).

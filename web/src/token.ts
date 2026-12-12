@@ -1,9 +1,10 @@
 import type { Chart } from 'chart.js';
 import type { VenueQuote } from '../../src/core/types';
 import { isUsableSolQuote } from '../../src/core/compute';
-import { $, el, loadLatest, loadHistory, nav, footer, bps, pct, num, usd, deviationTone, tone, thin, showError, MIN_RESERVE_USD, copyButton, sym as enc, sampleBanner, pricingPool, methodLabel, isUsdRatio, footnote, pageHeading, snapshotMeta, scrollTable, tableHead, chartKey } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, bps, pct, num, usd, deviationTone, tone, thin, showError, MIN_RESERVE_USD, copyButton, sym as enc, sampleBanner, pricingPool, methodLabel, isUsdRatio, footnote, pageHeading, snapshotMeta, scrollTable, tableHead, chartKey, tokenLogo, snapshotUnavailable } from './lib';
 import { deviationChart, rateChart, prepareHistory } from './chart';
 import { erratumNote, loadErrata } from './errata';
+import { headerProof } from './proof';
 
 nav('board');
 footer(null);
@@ -19,14 +20,15 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
 }
 
 (async () => {
-  const latest = await loadLatest().catch((e) => { showError(`Could not load data: ${e.message}`); return null; });
+  const latest = await loadLatest().catch(snapshotUnavailable);
   if (!latest) return;
   footer(latest);
+  void headerProof(latest);
   const tokens = latest.tokens.filter((t) => t.kind === 'lst');
   const tok = tokens.find((t) => t.symbol.toLowerCase() === sym.toLowerCase());
   const pick = el('nav', { class: 'pick', 'aria-label': 'Liquid staking tokens' });
-  for (const t of tokens) pick.append(el('a', { href: `./token.html?t=${enc(t.symbol)}`,
-    ...(t.symbol === tok?.symbol ? { 'aria-current': 'page' } : {}) }, t.symbol));
+  for (const t of tokens) pick.append(el('a', { href: `./token.html?t=${enc(t.symbol)}`, class: 'token-identity',
+    ...(t.symbol === tok?.symbol ? { 'aria-current': 'page' } : {}) }, tokenLogo(t), t.symbol));
   app.replaceChildren(sampleBanner(latest) ?? '', pick);
   if (!tok) { showError(`Unknown token "${sym}".`); return; }
   document.title = `PegLens | ${tok.symbol}`;
@@ -59,20 +61,23 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
   const chartHolder = el('div', { class: 'chart chart-primary', 'data-deviation-chart': '' }, canvas);
   const legends = el('div', { class: 'legend' });
   const note = el('p', { class: 'meta chart-note', id: 'chart-note' });
-  const corrections = el('div', {});
+  const corrections = el('div', { class: 'token-corrections' });
+  if (!latest.sample) void loadErrata().then((entries) => corrections.append(
+    ...entries.filter((entry) => entry.tokens.includes(tok.symbol)).map(erratumNote)));
   const ratesRange = el('span', { class: 'meta', id: 'rates-range' });
   const rateHolder = el('div', { class: 'chart chart-secondary' }, rateCanvas);
   app.append(
+    corrections,
     el('section', { class: 'chart-panel', 'aria-labelledby': 'chart-title' },
       el('div', { class: 'chart-header' }, title, chartRange),
       el('span', { class: 'chart-unit meta' }, 'Basis points'), chartHolder,
-      legends, note, corrections),
+      legends, note),
     el('section', { class: 'chart-panel rate-panel', 'aria-labelledby': 'rates-title' },
       el('div', { class: 'chart-header' }, el('h2', { id: 'rates-title' }, 'Fair and market rates'), ratesRange),
       el('span', { class: 'chart-unit meta' }, 'SOL per token'),
       rateHolder,
       el('div', { class: 'legend' }, chartKey('Fair value', 'sampled'), chartKey('Market', 'market'))));
-  Promise.all([loadHistory(tok.symbol), latest.sample ? [] : loadErrata()]).then(([h, errata]) => {
+  loadHistory(tok.symbol).then((h) => {
     const prep = prepareHistory(h);
     chartRange.textContent = prep.gapRange;
     ratesRange.textContent = prep.range;
@@ -85,11 +90,6 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
     if (!prep.gaps.length) chartHolder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'No resolved deviation observations.'));
     if (!prep.pts.length) rateHolder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'No rate observations.'));
     note.textContent = prep.hidden ? `${prep.hidden} modeled point${prep.hidden > 1 ? 's' : ''} hidden because uncertainty exceeds the gap.` : '';
-    if (!h.sample) {
-      const affected = errata.filter((entry) => entry.tokens.includes(tok.symbol) && entry.affected.includes(`daily ${entry.date}`) &&
-        h.points.some((point) => point.kind === 'sampled' && point.t.slice(0, 10) === entry.date));
-      corrections.append(...affected.map(erratumNote));
-    }
     let gapChart: Chart | undefined, rates: Chart | undefined;
     const draw = () => {
       gapChart?.destroy();
@@ -100,7 +100,10 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
     draw();
     document.addEventListener('themechange', draw);
     chartHolder.dataset.ready = '';
-  }).catch((e) => showError(`History unavailable: ${e.message}`));
+  }).catch(() => {
+    chartHolder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'Deviation history unavailable.'));
+    rateHolder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'Rate history unavailable.'));
+  });
 
   const best = bestVenue(tok.topVenues, tok.marketRateInSol);
   const bestThin = (tok.pricingVenue ? (pp?.reserveUsd ?? 0) : (best?.reserveUsd ?? 0)) < MIN_RESERVE_USD;
@@ -113,12 +116,12 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
       el('td', {}, num(v.priceInSol, 6)),
       el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? footnote('venue-thin', '3', 'Reserve below $50,000') : null),
       el('td', {}, usd(v.volume24hUsd)),
-      el('td', { class: `disc ${tone(vs)}` }, pct(vs)),
+      el('td', { class: `disc ${tone(vs)}` }, bps(vs)),
     );
   });
   app.append(el('h2', {}, 'Top venues'), el('p', { class: 'table-hint meta' }, 'Scroll for volume and deviation →'),
     scrollTable(el('table', { id: 'venues' },
-      tableHead('Venue', 'Price (SOL)', 'Reserve', '24h volume', 'vs fair'), el('tbody', {}, ...rows)), 'Top venues'),
+      tableHead('Venue', 'Price (SOL)', 'Reserve', '24h volume', 'vs fair (bps)'), el('tbody', {}, ...rows)), 'Top venues'),
     el('div', { class: 'table-notes' },
       pp ? el('span', { id: 'venue-pricing' }, el('sup', {}, '1'), ratio ? ' Deepest pool for liquidity context.' : ' Pricing pool.') : null,
       best ? el('span', { id: 'venue-best' }, el('sup', {}, '2'), bestThin ? ' Cheapest quote with thin liquidity.' : ' Cheapest liquid quote.') : null,

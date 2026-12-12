@@ -1,11 +1,28 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{var q=new URLSearchParams(location.search).get("theme");document.documentElement.dataset.theme=(q==="dark"||q==="light")?q:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
-<title>PegLens embed</title>
+<title>PegLens | Embeddable peg chart</title>
+<meta name="description" content="An embeddable chart of a Solana token’s deviation from fair value. Data by CoinGecko API.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PegLens">
+<meta property="og:title" content="PegLens | Embeddable peg chart">
+<meta property="og:description" content="An embeddable chart of a Solana token’s deviation from fair value. Data by CoinGecko API.">
+<meta property="og:url" content="https://saylool.github.io/peglens/embed/index.html">
+<meta property="og:image" content="https://saylool.github.io/peglens/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PegLens. Solana liquid staking tokens, measured against on-chain fair value.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PegLens | Embeddable peg chart">
+<meta name="twitter:description" content="An embeddable chart of a Solana token’s deviation from fair value. Data by CoinGecko API.">
+<meta name="twitter:image" content="https://saylool.github.io/peglens/og-image.png">
+<meta name="twitter:image:alt" content="PegLens. Solana liquid staking tokens, measured against on-chain fair value.">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="../src/style.css">
 </head>
 <body data-data="../data/" class="embed">
-<main id="app"><p class="meta">Loading...</p></main>
+<main id="app"><p class="meta" role="status">Loading snapshot…</p></main>
 <footer id="foot"></footer>
 <script type="module" src="../src/embed.ts"></script>
 </body>

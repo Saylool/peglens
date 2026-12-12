@@ -1,18 +1,23 @@
 import type { HistoryFile, TokenSnapshot } from '../../src/core/types';
-import { bps, cssVar, deviationTone, el, inBps, loadHistory, pricingPool, sym, usd } from './lib';
+import { bps, cssVar, deviationTone, el, inBps, loadHistory, methodLabel, num, pricingPool, sym, timestamp, tokenLogo, usd } from './lib';
+import { inspectPoint } from './observation';
 
 interface RecentPoint { time: number; gap: number }
 
-export async function recentHistory(tokens: TokenSnapshot[], generatedAt: string): Promise<Map<string, RecentPoint[]>> {
+export async function tokenHistories(tokens: TokenSnapshot[]): Promise<Map<string, HistoryFile>> {
+  const entries = await Promise.all(tokens.map(({ symbol }) =>
+    loadHistory(symbol).then((history) => [[symbol, history] as const]).catch(() => [])));
+  return new Map(entries.flat());
+}
+
+export function recentHistory(histories: Map<string, HistoryFile>, generatedAt: string): Map<string, RecentPoint[]> {
   const end = Date.parse(generatedAt);
   const recent = (h: HistoryFile): RecentPoint[] => h.points
     .flatMap((p) => p.kind === 'sampled' && p.discountPct !== null && Number.isFinite(p.discountPct)
       ? [{ time: Date.parse(p.t), gap: p.discountPct }] : [])
     .filter((p) => p.time > end - 24 * 3600_000 && p.time <= end)
     .sort((a, b) => a.time - b.time);
-  const histories = await Promise.all(tokens.map(async ({ symbol }) =>
-    [symbol, await loadHistory(symbol).then(recent).catch(() => [])] as const));
-  return new Map(histories);
+  return new Map(Array.from(histories, ([symbol, history]) => [symbol, recent(history)]));
 }
 
 function domain(values: number[]): number {
@@ -27,7 +32,7 @@ function bounds(points: RecentPoint[]): [number, number] {
   return [Math.min(...gaps), Math.max(...gaps)];
 }
 
-export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoint[]>, stable = false): number {
+export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoint[]>, generatedAt: string, stable = false): number {
   const plottedGaps = tokens.flatMap((token) => {
     const points = history.get(token.symbol) ?? [];
     return [...(token.discountPct === null ? [] : [token.discountPct]), ...(points.length > 1 ? bounds(points) : [])];
@@ -48,8 +53,8 @@ export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoi
   const maxReserve = Math.max(1, ...sizes.map((v) => v ?? 0));
   const rangePresent = tokens.some((t) => (history.get(t.symbol)?.length ?? 0) >= 2);
   const rows = tokens.map((t, index) => {
-    const name = stable ? el('span', { class: 'peg-name' }, t.symbol)
-      : el('a', { class: 'peg-name', href: `./token.html?t=${sym(t.symbol)}` }, t.symbol);
+    const name = stable ? el('span', { class: 'peg-name token-identity' }, tokenLogo(t), t.symbol)
+      : el('a', { class: 'peg-name token-identity', href: `./token.html?t=${sym(t.symbol)}` }, tokenLogo(t), t.symbol);
     const gap = t.discountPct;
     const tone = deviationTone(gap);
     const track = el('div', { class: 'peg-track' });
@@ -63,12 +68,20 @@ export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoi
     if (gap !== null) {
       const reserve = sizes[index];
       const diameter = 6 + 11 * Math.sqrt((reserve ?? 0) / maxReserve);
-      track.append(el('span', { class: `peg-dot ${tone}${reserve === null ? ' hollow' : ''}`,
-        style: `left:${position(gap)}%;--diameter:${diameter}px`,
-        title: `${t.symbol}: ${bps(gap)} bps · ${reserve === null ? 'no pricing pool reserve' : usd(reserve) + ' pool reserve'}`,
-        'aria-hidden': 'true' }));
+      const dot = el('button', { class: `peg-dot ${tone}${reserve === null ? ' hollow' : ''}`,
+        type: 'button', style: `left:${position(gap)}%;--diameter:${diameter}px` });
+      const pool = reserve !== null ? pricingPool(t) : null;
+      inspectPoint(dot, t.symbol, [
+        ['Time', timestamp(generatedAt)],
+        ['Fair rate', stable ? '$1.00' : `${num(t.fairRate, 6)} SOL`],
+        ['Market rate', stable ? `$${num(t.marketPriceUsd, 6)}` : `${num(t.marketRateInSol, 6)} SOL`],
+        ['Deviation', `${bps(gap)} bps`],
+        [stable ? 'Deepest pool' : 'Pricing pool', pool ? `${pool.dex} · ${usd(reserve)}` : 'Unavailable'],
+        ['Basis', methodLabel(t.marketMethod)],
+      ]);
+      track.append(dot);
     }
-    return el('li', { class: 'peg-lane' }, name, track, el('span', { class: `peg-value ${tone}` }, bps(gap)));
+    return el('li', { class: 'peg-lane', 'data-symbol': t.symbol }, name, track, el('span', { class: `peg-value ${tone}` }, bps(gap)));
   });
   const strip = el('section', { class: 'peg-strip', 'data-peg-strip': '', 'aria-labelledby': 'peg-title' },
     el('div', { class: 'peg-heading' }, el('h2', { id: 'peg-title' }, stable ? 'Distance from $1.00' : 'Distance from fair value'),

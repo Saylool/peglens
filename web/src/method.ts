@@ -1,13 +1,15 @@
-import { $, el, loadLatest, loadAttest, nav, footer, sampleBanner, pageHeading, scrollTable, tableHead } from './lib';
+import { $, el, loadLatest, loadAttest, nav, footer, sampleBanner, pageHeading, scrollTable, tableHead, followFragment } from './lib';
 import { TOKENS } from '../../src/core/tokens';
 import { erratumBadge, erratumNote, loadErrata } from './errata';
+import { headerProof, loadProof } from './proof';
 
 nav('method');
 footer(null);
 const app = $('#app');
 
 (async () => {
-  const [latest, attest, errata] = await Promise.all([loadLatest().catch(() => null), loadAttest(), loadErrata()]);
+  const attestations = loadAttest();
+  const [latest, attest, errata] = await Promise.all([loadLatest().catch(() => null), attestations, loadErrata()]);
   const sections = [
     ['fair', 'Fair value'], ['market', 'Market rate and discount'], ['history', 'Modeled vs sampled history'],
     ['budget', 'CoinGecko call budget'], ['accounts', 'Accounts read'], ['attest', 'Devnet attestations'],
@@ -30,6 +32,7 @@ const app = $('#app');
     el('p', {}, 'PegLens prefers the highest-reserve SOL pool above the $50k cutoff. It skips pools with zero 24-hour volume and checks pool quotes against CoinGecko’s aggregate LST/SOL rate when available. If the pool quote or on-chain USD ratio differs from the aggregate by over 1%, PegLens uses the next available pricing source. The board labels the source. Stablecoin deviation is price − 1. A basis point is 0.01 percentage points.'),
     el('h2', { id: 'history' }, 'Modeled vs sampled history'),
     el('p', {}, 'PegLens models earlier fair rates using the current and previous epoch rates, assuming constant growth per epoch. A dashed line and band show modeled deviations and their uncertainty. The chart hides modeled gaps smaller than their uncertainty. Solid lines show rates sampled on-chain by PegLens. The secondary rate chart also includes market closes from dates with no fair rate. ' + (latest?.sample ? 'In the sample build, market history uses illustrative prices. With live snapshots, market history comes from CoinGecko.' : 'Market-side history is always real CoinGecko data.')),
+    el('p', {}, 'The heatmap uses the latest matched observation each UTC day, followed by a market close paired with a modeled fair rate when available. Hatched cells mark modeled rates and expose their uncertainty. Days with either rate missing have empty cells.'),
     el('h2', { id: 'budget' }, 'CoinGecko call budget'),
     el('p', {}, latest ? `Today ${latest.budget.callsToday} of ${latest.budget.limit} calls used (Demo plan, 10,000 calls per month). A guard stops calls at the daily limit and serves the last cached value, flagged stale.` : 'A guard keeps usage under 250 calls per day and serves cached values, flagged stale, when exhausted.'),
     el('h2', { id: 'accounts' }, 'Accounts read'),
@@ -42,8 +45,7 @@ const app = $('#app');
   article.append(scrollTable(el('table', { class: 'accounts' }, tableHead('Token', 'Fair-value account (mainnet)', 'Program'), el('tbody', {}, ...rows)), 'Mainnet accounts'));
 
   article.append(el('h2', { id: 'attest' }, 'Verify (devnet attestations)'), el('p', {}, 'Once per UTC day, PegLens writes the SHA-256 hash of the daily data file to Solana devnet as an SPL Memo. Recompute it with ', el('code', {}, 'npm run verify <date>'), ' and compare.'));
-  const affected = latest?.sample ? [] : errata.filter((entry) => entry.affected.includes(`daily ${entry.date}`) &&
-    (attest.items.some((item) => item.date === entry.date) || latest?.reports?.daily === `report/${entry.date}.md`));
+  const affected = latest?.sample ? [] : errata.filter((entry) => entry.affected.includes(`daily ${entry.date}`));
   article.append(...affected.map(erratumNote));
   if (attest.items.length === 0) article.append(el('p', { class: 'meta' }, 'No attestations published yet.'));
   else {
@@ -55,6 +57,8 @@ const app = $('#app');
     article.append(scrollTable(el('table', { id: 'attest-table' }, tableHead('Date', 'SHA-256', 'Memo'), el('tbody', {}, ...arows)), 'Devnet attestations'));
   }
   footer(latest);
+  followFragment();
+  if (latest) void headerProof(latest, loadProof(latest, attestations)).then(followFragment);
 })();
 
 function formula(label: string, numerator: string, denominator: Node | string, tail = ''): HTMLElement {

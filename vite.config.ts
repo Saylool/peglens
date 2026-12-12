@@ -10,8 +10,10 @@ const MIME: Record<string, string> = { '.json': 'application/json', '.md': 'text
 
 /** Dev: serve <dataDir>/ at /data/ (also /embed/../data/). Build: copy it into dist/data when it has latest.json. */
 export function peglensData(): Plugin {
+  let building = false;
   return {
     name: 'peglens-data',
+    configResolved(config) { building = config.command === 'build'; },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = decodeURIComponent((req.url ?? '').split('?')[0]);
@@ -28,7 +30,7 @@ export function peglensData(): Plugin {
     },
     closeBundle() {
       const dir = dataDir();
-      if (!existsSync(resolve(dir, 'latest.json'))) return; // no snapshot yet: the site shows its empty state
+      if (!building || !existsSync(resolve(dir, 'latest.json'))) return;
       cpSync(dir, resolve(__dirname, 'dist/data'), { recursive: true, filter: (src) => !HIDDEN.test(src.slice(dir.length + 1).split(sep)[0] ?? '') });
     },
   };
@@ -47,6 +49,7 @@ export default defineConfig({
         token: resolve(__dirname, 'web/token.html'),
         stables: resolve(__dirname, 'web/stables.html'),
         method: resolve(__dirname, 'web/method.html'),
+        reports: resolve(__dirname, 'web/reports.html'),
         embed: resolve(__dirname, 'web/embed/index.html'),
       },
     },

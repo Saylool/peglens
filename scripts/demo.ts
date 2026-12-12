@@ -29,7 +29,7 @@ async function main(): Promise<void> {
   const base = `http://127.0.0.1:${port}`;
   if (!check) { server.printUrls(); return; }
   try {
-    for (const p of ['/', '/token.html?t=jitoSOL', '/stables.html', '/embed/?t=jitoSOL', '/data/latest.json', '/data/history/jitoSOL.json', '/embed/../data/latest.json']) {
+    for (const p of ['/', '/token.html?t=jitoSOL', '/stables.html', '/reports.html', '/method.html', '/embed/?t=jitoSOL', '/data/latest.json', '/data/history/jitoSOL.json', '/embed/../data/latest.json']) {
       const r = await fetch(base + p);
       if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
     }
