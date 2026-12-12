@@ -194,7 +194,7 @@ describe('snapshot pipeline on fixtures', () => {
   const epoch = JSON.parse(readFileSync(join(FIX, 'accounts/epoch-info.json'), 'utf8')).epochInfo;
   const fairRates = TOKENS.filter((t) => t.kind === 'lst').map((t) => decodeFairRate(t, Buffer.from(JSON.parse(readFileSync(join(FIX, 'accounts', `${t.symbol}.json`), 'utf8')).dataBase64, 'base64'), epoch.epoch));
   const coinIds = coinIdMap(TOKENS, JSON.parse(readFileSync(join(CG, 'coin-ids.json'), 'utf8')) as CoinIdsFile);
-  const run = (cg = client()) => collect({ cg, tokens: TOKENS, coinIds, fairRates, now: NOW, currentEpoch: epoch.epoch, timing: { slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: NOW.getTime() }, previousHistory: () => null });
+  const run = (cg = client()) => collect({ cg, tokens: TOKENS, coinIds, fairRates, now: NOW, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: NOW.getTime() }, previousHistory: () => null });
 
   it('reproduces the committed data-fixtures/latest.json token rows (36 calls from an empty cache)', async () => {
     const cg = client();
@@ -227,7 +227,7 @@ describe('snapshot pipeline on fixtures', () => {
     const first = await run();
     const prev = new Map(first.histories.map((h) => [h.symbol, h]));
     const later = new Date(NOW.getTime() + 30 * 60_000);
-    const out = await collect({ cg: client({ now: () => later }), tokens: TOKENS, coinIds, fairRates, now: later, currentEpoch: epoch.epoch, timing: { slotIndex: epoch.slotIndex + 4500, slotsInEpoch: epoch.slotsInEpoch, nowMs: later.getTime() }, previousHistory: (s) => prev.get(s) ?? null });
+    const out = await collect({ cg: client({ now: () => later }), tokens: TOKENS, coinIds, fairRates, now: later, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex + 4500, slotsInEpoch: epoch.slotsInEpoch, nowMs: later.getTime() }, previousHistory: (s) => prev.get(s) ?? null });
     const j0 = first.histories.find((h) => h.symbol === 'jitoSOL')!;
     const j1 = out.histories.find((h) => h.symbol === 'jitoSOL')!;
     expect(j1.points.filter((p) => p.kind === 'sampled').length).toBe(2);
@@ -248,6 +248,90 @@ describe('snapshot pipeline on fixtures', () => {
     await maybeAttest('2026-12-12', mkdtempSync(join(tmpdir(), 'peglens-')), (m) => logs.push(m));
     expect(logs[0]).toMatch(/skipped/);
     if (saved !== undefined) process.env.DEVNET_ATTESTER_KEY = saved;
-    writeFileSync(join(tmpdir(), 'peglens-noop'), '');
+  });
+
+  it('a full pipeline run sends no request the strict mock rejects', async () => {
+    rejected.length = 0;
+    await run();
+    expect(rejected).toEqual([]);
+  });
+
+  it('stale pools/multi (429 + expired cache): rows stale, no market value recorded as a new sample (fix 3)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'peglens-cache-'));
+    let now = NOW;
+    await run(client({ cacheDir: dir, now: () => now }));
+    now = new Date(NOW.getTime() + 2 * 3600_000); // token_price, simple/price and pools/multi expired; daily ones fresh
+    const cg = client({ cacheDir: dir, now: () => now, fetchFn: fixtureFetch([], (u) => (u.includes('/pools/multi/') || u.includes('/simple/price') ? { status: 429 } : null)) });
+    const out = await collect({ cg, tokens: TOKENS, coinIds, fairRates, now, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: now.getTime() }, previousHistory: () => null });
+    const jitoRow = out.latest.tokens.find((t) => t.symbol === 'jitoSOL')!;
+    expect(jitoRow.marketMethod).toBe('pool-sol-quote');
+    expect(jitoRow.stale).toBe(true);
+    expect(jitoRow.aggregatedPriceUsd).toBeNull();
+    const last = out.histories.find((h) => h.symbol === 'jitoSOL')!.points.at(-1)!;
+    expect(last).toMatchObject({ kind: 'sampled', marketRate: null, discountPct: null });
+    expect(last.fairRate).toBeCloseTo(1.316346, 6);
+    // Stablecoins priced from the fresh token_price response stay current.
+    expect(out.latest.tokens.find((t) => t.symbol === 'USDC')!.stale).toBe(false);
+  });
+
+  it('pools/multi failing entirely: daily discovery quotes are flagged stale, not current', async () => {
+    const later = new Date(NOW.getTime() + 2 * 3600_000);
+    // Discovery responses fetched 2 h before "now" are older than the 55-min pools/multi cadence.
+    const dir = mkdtempSync(join(tmpdir(), 'peglens-cache-'));
+    await client({ cacheDir: dir }).tokenPools(jito.mint);
+    const cg2 = client({ cacheDir: dir, now: () => later, fetchFn: fixtureFetch([], (u) => (u.includes('/pools/multi/') ? { status: 500 } : null)) });
+    const out = await collect({ cg: cg2, tokens: [jito, TOKENS.find((t) => t.symbol === 'wSOL')!], coinIds, fairRates, now: later, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: later.getTime() }, previousHistory: () => null });
+    expect(out.latest.tokens[0].marketMethod).toBe('pool-sol-quote');
+    expect(out.latest.tokens[0].stale).toBe(true);
+  });
+
+  it('every fixture JSON carries the machine-readable SAMPLE flag; the report says SAMPLE (fix 2)', () => {
+    expect(isSampleJson(JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8')))).toBe(true);
+    for (const f of readdirSync(join(FIX, 'history'))) expect(isSampleJson(JSON.parse(readFileSync(join(FIX, 'history', f), 'utf8')))).toBe(true);
+    for (const f of readdirSync(join(FIX, 'report'))) expect(readFileSync(join(FIX, 'report', f), 'utf8')).toContain('SAMPLE DATA');
+  });
+
+  it('demo -> live transition: sample files are purged, live samples kept, the attested daily file is live (fix 1)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'peglens-root-'));
+    const data = join(root, 'data');
+    // Legacy demo layout: fixtures copied into data/ plus the .demo marker, and one real earlier sample file.
+    mkdirSync(data, { recursive: true });
+    for (const d of ['history', 'report']) cpSync(join(FIX, d), join(data, d), { recursive: true });
+    cpSync(join(FIX, 'latest.json'), join(data, 'latest.json'));
+    writeFileSync(join(data, '.demo'), 'demo');
+    const removed = purgeSampleData(root);
+    expect(removed.length).toBeGreaterThan(10);
+    expect(existsSync(join(data, 'latest.json'))).toBe(false);
+    expect(readdirSync(join(data, 'history'))).toEqual([]);
+
+    // Flag-based purge without the marker keeps live files.
+    const out = await run();
+    writeOutputs(root, out);
+    cpSync(join(FIX, 'history', 'USDC.json'), join(data, 'history', 'PYUSD.json')); // a stray sample file
+    const purged = purgeSampleData(root);
+    expect(purged.map((p) => p.split('/').pop())).toEqual(['PYUSD.json']);
+    expect(existsSync(join(data, 'history', 'jitoSOL.json'))).toBe(true);
+
+    // A sample daily file for today is replaced by the live one (and only that one is attestable).
+    const root2 = mkdtempSync(join(tmpdir(), 'peglens-root-'));
+    mkdirSync(join(root2, 'data/history'), { recursive: true });
+    cpSync(join(FIX, 'history', '2026-12-12.json'), join(root2, 'data/history/2026-12-12.json'));
+    const live = { ...out, latest: { ...out.latest, solUsd: 999 } };
+    const w = writeOutputs(root2, live);
+    expect(w.dailyCreated).toBe(true);
+    const daily = JSON.parse(readFileSync(w.dailyPath, 'utf8'));
+    expect(daily.solUsd).toBe(999);
+    expect(isSampleJson(daily)).toBe(false);
+
+    // maybeAttest refuses a sample daily file even with a key set.
+    const root3 = mkdtempSync(join(tmpdir(), 'peglens-root-'));
+    mkdirSync(join(root3, 'data/history'), { recursive: true });
+    cpSync(join(FIX, 'history', '2026-12-12.json'), join(root3, 'data/history/2026-12-12.json'));
+    const saved = process.env.DEVNET_ATTESTER_KEY;
+    process.env.DEVNET_ATTESTER_KEY = '[1,2,3]';
+    const logs: string[] = [];
+    await maybeAttest('2026-12-12', root3, (m) => logs.push(m));
+    if (saved === undefined) delete process.env.DEVNET_ATTESTER_KEY; else process.env.DEVNET_ATTESTER_KEY = saved;
+    expect(logs[0]).toMatch(/SAMPLE data, skipped/);
   });
 });

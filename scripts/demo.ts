@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const server = await createServer({
     configFile: resolve(ROOT, 'vite.config.ts'),
     plugins: [dataPlugin()],
-    server: { port: check ? 0 : 5173, host: '127.0.0.1', strictPort: !check },
+    server: { port: check ? 0 : 5173, host: '127.0.0.1', strictPort: !check, watch: check ? null : undefined },
     logLevel: check ? 'error' : 'info',
   });
   await server.listen();
