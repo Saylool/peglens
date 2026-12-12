@@ -115,4 +115,19 @@ interface FindingFile {
   headline: string;                                      // one plain sentence, same text as the .md title line
 }
 ```
+```ts
+// --- data/findings/index.json (written/updated by `npm run finding`; newest date first, one entry per date+symbol)
+interface FindingIndex { version: 1; producer: 'peglens-snapshot/v1'; items: FindingIndexItem[]; }
+interface FindingIndexItem {
+  date: string;                 // UTC day of the last sample (window.to)
+  symbol: string;
+  title: string;                // = headline
+  json: string; md: string;     // paths relative to data/: 'findings/<date>-<symbol>.json' / '.md'
+  memoSignature: string | null; // devnet memo signature whose daily-file hash matches, else null
+  // summary copied from the FindingFile (same field names as web/dev-sample/findings/index.json items):
+  generatedAt: string; verdict: 'discount' | 'premium' | 'near-fair-value'; samples: number;
+  window: FindingFile['window']; gapPct: FindingFile['gapPct']; basis: FindingFile['basis'];
+  inputs: FindingFile['inputs']; attestations: FindingFile['attestations']; headline: string;
+}
+```
 - Served paths: `npm run dev` and `vite build` expose the root `data/` folder at `/data/` (dist/data on build), excluding `cache/`, `budget.json*` and `.legacy-*`. `npm run demo` serves `data-fixtures/` there instead.
