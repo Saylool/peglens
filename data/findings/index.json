@@ -5,17 +5,17 @@
   {
    "date": "2026-12-12",
    "symbol": "bbSOL",
-   "title": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T18:58Z (3.7 h, 6 snapshots).",
+   "title": "bbSOL averaged -0.19% versus its on-chain fair value over 2026-12-12T15:17Z to 2026-12-12T19:34Z (4.3 h, 7 snapshots).",
    "json": "findings/2026-12-12-bbSOL.json",
    "md": "findings/2026-12-12-bbSOL.md",
-   "memoSignature": "4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd",
-   "generatedAt": "2026-12-12T18:59:38.179Z",
+   "memoSignature": "4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb",
+   "generatedAt": "2026-12-12T19:36:00.025Z",
    "verdict": "discount",
-   "samples": 6,
+   "samples": 7,
    "window": {
     "from": "2026-12-12T15:17:59.490Z",
-    "to": "2026-12-12T18:58:25.684Z",
-    "hours": 3.6739
+    "to": "2026-12-12T19:34:48.096Z",
+    "hours": 4.2802
    },
    "gapPct": {
     "first": -0.1859,
@@ -35,11 +35,11 @@
    "inputs": [
     {
      "path": "data/history/bbSOL.json",
-     "sha256": "2c82b65bc4986c467707fb203f91d999ebdf11ee85d8f9159267d1125703008c"
+     "sha256": "9dd3b9529666c003c6cd77475481cfac350ba1b168073110d3561d0fa7f31805"
     },
     {
      "path": "data/latest.json",
-     "sha256": "42e8648fa50e537fde4642c4a15ab04fbf31928bbc730b24019772d24375ed2d"
+     "sha256": "dd12014ee7750da17361f22e27501c8d39ca97c3aecdaf8f7f6c48084016a7f0"
     },
     {
      "path": "data/history/2026-12-12.json",
@@ -53,12 +53,12 @@
    "attestations": [
     {
      "date": "2026-12-12",
-     "signature": "4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd",
-     "explorerUrl": "https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd?cluster=devnet",
+     "signature": "4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb",
+     "explorerUrl": "https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet",
      "dailySha256Matches": true
     }
    ],
-   "headline": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T18:58Z (3.7 h, 6 snapshots)."
+   "headline": "bbSOL averaged -0.19% versus its on-chain fair value over 2026-12-12T15:17Z to 2026-12-12T19:34Z (4.3 h, 7 snapshots)."
   }
  ]
 }
