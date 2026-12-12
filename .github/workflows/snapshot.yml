@@ -10,27 +10,22 @@ concurrency:
   group: snapshot
   cancel-in-progress: false
 
+# Least privilege by default; each job asks for what it needs.
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write   # push to branch `data`
+    env:
+      DATA_WT: ${{ runner.temp }}/data-branch
     steps:
+      # No hard-coded branch: scheduled runs always execute on the repository default branch,
+      # and workflow_dispatch uses the branch it was started on.
       - uses: actions/checkout@v4
-        with:
-          ref: master
-
-      # Restore previously committed data (history, budget counter, attestations) from the data branch.
-      - name: Restore data branch
-        run: |
-          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-            git fetch origin data --depth=1
-            git checkout FETCH_HEAD -- data
-          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -38,37 +33,50 @@ jobs:
           cache: npm
       - run: npm ci
 
+      # Branch `data` lives in its own git worktree, so the main checkout (and its data/ folder)
+      # is never switched away. First run creates the branch as an orphan.
+      - name: Open data branch worktree and restore history
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --no-tags origin data:refs/remotes/origin/data
+            git worktree add --detach "$DATA_WT" refs/remotes/origin/data
+          else
+            git worktree add --detach "$DATA_WT" HEAD
+            git -C "$DATA_WT" checkout --orphan data
+            git -C "$DATA_WT" rm -rf -q . || true
+          fi
+          if [ -d "$DATA_WT/data" ]; then
+            mkdir -p data
+            cp -r "$DATA_WT/data/." data/
+          fi
+
       - name: Run snapshot
         env:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           DEVNET_ATTESTER_KEY: ${{ secrets.DEVNET_ATTESTER_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           CG_PLAN: demo
         run: npm run snapshot
 
+      # The scan must pass before anything is committed, pushed or deployed.
+      - name: Secret scan (data, before commit)
+        run: bash scripts/secret-scan.sh data
+
       - name: Commit data to branch data
         run: |
-          set -e
-          tmp="$(mktemp -d)"
-          cp -r data "$tmp/data"
-          git config user.name "peglens-bot"
-          git config user.email "peglens-bot@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
-            git fetch origin data
-            git checkout -B data FETCH_HEAD
-          else
-            git checkout --orphan data
-            git rm -rf --quiet . || true
-          fi
-          rm -rf data
-          cp -r "$tmp/data" data
-          git add data
-          if git diff --cached --quiet; then
+          set -euo pipefail
+          git config --global user.name "peglens-bot"
+          git config --global user.email "peglens-bot@users.noreply.github.com"
+          rm -rf "$DATA_WT/data"
+          cp -r data "$DATA_WT/data"
+          git -C "$DATA_WT" add data
+          if git -C "$DATA_WT" diff --cached --quiet; then
             echo "no data change"
           else
-            git commit -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push origin data
+            git -C "$DATA_WT" commit -q -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+            git -C "$DATA_WT" push origin HEAD:refs/heads/data
           fi
-          git checkout -f master
 
       - name: Build site
         run: |
@@ -76,10 +84,9 @@ jobs:
           mkdir -p dist/data
           cp -r data/. dist/data/
 
-      - name: Secret scan (dist)
+      - name: Secret scan (dist, before deploy)
         run: bash scripts/secret-scan.sh dist
 
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -87,6 +94,9 @@ jobs:
   deploy:
     needs: snapshot
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -22,5 +22,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # End-to-end smoke test from SPEC section 9 (runs once an `e2e` script exists in package.json).
+      - run: npm run e2e --if-present
       - name: Secret scan (repo and dist)
         run: bash scripts/secret-scan.sh

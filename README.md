@@ -28,16 +28,38 @@ Requires Node 22 or newer.
 npm ci && npm run demo
 ```
 
-`npm run demo` serves the site on localhost from committed fixtures in `data-fixtures/`. It makes zero CoinGecko calls and needs no key.
+`npm run demo` serves the site from committed fixtures in `data-fixtures/`. It makes zero CoinGecko calls and needs no key. The command prints the local address; with the default Vite settings it is http://localhost:5173/. Pages to open:
+
+| Route | What it shows |
+|---|---|
+| `/` | Board of LSTs ranked by discount to fair value |
+| `/token.html?t=jitosol` | Fair value vs market line, best-venue table (any LST symbol works) |
+| `/stables.html` | Stablecoin deviation from $1 |
+| `/embed/?t=jitosol` | Embeddable chart widget |
+| `/method.html` | Method, modeled vs sampled history, limits |
 
 ## Run with your own key
 
+Get a free CoinGecko Demo key at https://www.coingecko.com/en/api, then:
+
 ```bash
-cp .env.example .env      # then set COINGECKO_API_KEY (a free Demo key works)
-npm run snapshot          # one full run, about 40 CoinGecko calls
-npm run dev               # view the site with the fresh data
-npm run verify <YYYY-MM-DD>   # recompute a daily hash and compare it with the devnet memo
+cp .env.example .env      # set COINGECKO_API_KEY
+npm run snapshot          # one full run, about 40 CoinGecko calls, writes data/
+npm run dev               # view the site with the fresh data (http://localhost:5173/)
 ```
+
+`npm run attest` writes the devnet memo for a daily data file. It needs `DEVNET_ATTESTER_KEY` (a funded devnet keypair); `npm run snapshot` calls it once per UTC day when that variable is set.
+
+## Verify a devnet attestation (no CoinGecko key needed)
+
+Published data lives on the `data` branch of this repo. Fetch it, pick a date listed in `data/attest.json`, and verify:
+
+```bash
+git fetch origin data && git checkout origin/data -- data
+npm run verify <YYYY-MM-DD>     # use any date listed in data/attest.json
+```
+
+The command recomputes the sha256 of that day's data file and compares it with the memo stored on devnet. It needs network access to devnet RPC only.
 
 Environment variables (see `.env.example`, all values empty by default):
 
@@ -48,7 +70,15 @@ Environment variables (see `.env.example`, all values empty by default):
 | `SOLANA_RPC_URL` | Mainnet RPC. Empty means the public endpoint. |
 | `DEVNET_ATTESTER_KEY` | Devnet-only keypair that signs the daily memo. Optional locally. |
 
-Other scripts: `npm test`, `npm run typecheck`, `npm run build`, `npm run attest`.
+Other scripts: `npm test`, `npm run typecheck`, `npm run build`.
+
+## Tracked tokens (13 addresses, one batched price call)
+
+- 8 liquid staking tokens: jitoSOL, BNSOL, bSOL, vSOL, JupSOL, hSOL, bbSOL, mSOL
+- 4 stablecoins: USDC, USDT, PYUSD, USDS
+- 1 reference: wSOL
+
+Mints and fair-value accounts are in `src/core/tokens.ts`.
 
 ## How CoinGecko API is used
 
@@ -56,7 +86,7 @@ CoinGecko is the source of every market number. The browser never calls CoinGeck
 
 | Endpoint | Used for | Cadence |
 |---|---|---|
-| `/onchain/simple/networks/solana/token_price/{addresses}` | Live USD price of all 13 tokens in one batched call | 30 min |
+| `/onchain/simple/networks/solana/token_price/{addresses}` | Live USD price of all 13 tracked tokens in one batched call | 30 min |
 | `/simple/price` | Aggregated (CEX and DEX) price to compare with the onchain price | 60 min |
 | `/onchain/networks/solana/tokens/{mint}/pools` | Find the top SOL-quoted pools per token | daily |
 | `/onchain/networks/solana/pools/multi/{pools}` | Per-venue price, reserve and 24 h volume, used for the best-venue table | 60 min |
@@ -64,7 +94,7 @@ CoinGecko is the source of every market number. The browser never calls CoinGeck
 | `/coins/{id}/market_chart` | 30-day aggregated history | daily |
 | `/coins/list?include_platform=true` | Map mint to coin id (cached in the repo) | once |
 
-Call budget: about 129 calls per day, about 3,900 per month, against the Demo plan limit of 10,000 per month. A budget guard (`data/budget.json`) counts calls, refuses to pass 250 per day and serves the last cached value, marked stale in the UI.
+Call budget: about 129 calls per day, about 3,900 per month, which stays well below the 10,000 per month figure we planned against. CoinGecko documents 100 calls per minute for the Demo plan; the monthly cap could not be confirmed from the pricing page, so the guard is the safety net. A budget guard (`data/budget.json`) counts calls, refuses to pass 250 per day and serves the last cached value, marked stale in the UI.
 
 ## How Solana is used
 
@@ -80,12 +110,12 @@ Call budget: about 129 calls per day, about 3,900 per month, against the Demo pl
 - Thin pools can show large apparent discounts. Every discount is shown next to the pool liquidity; pools under $50k reserve are flagged.
 - The GitHub Actions scheduler can delay or skip runs, so the page shows the data age.
 - The CoinGecko cache lifetime per endpoint was not confirmed in the docs; the 30-minute cadence assumes at least a 30 second cache.
-- Token names are matched from mint addresses. mSOL uses a different state layout from the SPL pools; if its price field cannot be confirmed against the Marinade layout, mSOL is left out.
+- Token names come from the mint addresses in `src/core/tokens.ts`. mSOL is read from the Marinade state account, whose price field uses a different layout from the SPL pools and is covered by tests.
 - Not built, needs a paid plan: holder distribution (`top_holders`), megafilter pool discovery, WebSocket streaming, history over 365 days.
 
 ## Attribution
 
-Data by CoinGecko API (https://www.coingecko.com/en/api). The wording "Data by CoinGecko API", linked to the API page, appears on the board, every chart and table, the token and stablecoin pages, the method page and the embed widget.
+[Data by CoinGecko API](https://www.coingecko.com/en/api). The wording "Data by CoinGecko API", linked to the API page, appears on the board, every chart and table, the token and stablecoin pages, the method page and the embed widget.
 
 ## Repository layout
 
@@ -105,4 +135,4 @@ tests/           unit and mock tests
 
 ## License
 
-`<LICENSE placeholder>`
+MIT. See the `LICENSE` file.
