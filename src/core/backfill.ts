@@ -1,4 +1,5 @@
-// Modeled 30-day fair-value history (SPEC section 6, step 2).
+// Modeled fair-value history over DEFAULT_EPOCHS_BACK = 16 epochs (SPEC section 6, step 2).
+// Note: live epochs are ~25.8 h (12-12), so 16 epochs cover ~17 days, not the SPEC's '~30 days'.
 // Anchors: R0 = rate stored in the pool account, valid for its own last_update_epoch U (which may be
 // older than the current epoch if the pool is stale), R1 = rate of epoch U-1 -> g = R0/R1 - 1.
 // For epoch U-k: R = R0 / (1+g)^k, error band = k * 0.01 %. Points are 'modeled', oldest first.
@@ -14,6 +15,19 @@ export const DEFAULT_MS_PER_SLOT = 400;
 /** Extra slots tried after a boundary slot that was skipped by its leader. */
 const SKIPPED_SLOT_RETRIES = 3;
 const BLOCKTIME_CONCURRENCY = 4;
+/** Plausible average slot time; observed durations outside this range are rejected. */
+export const MIN_MS_PER_SLOT = 50;
+export const MAX_MS_PER_SLOT = 2000;
+/** Minimum slot separation for a slot-time measurement to be trusted. */
+const MIN_SLOTS_FOR_RATE = 1000;
+
+/** Return ms/slot from two (slot, ms) observations, or null if the separation or result is unusable. */
+export function validSlotDuration(a: { slot: number; ms: number }, b: { slot: number; ms: number }): number | null {
+  const slots = b.slot - a.slot;
+  if (!(Math.abs(slots) >= MIN_SLOTS_FOR_RATE)) return null;
+  const d = (b.ms - a.ms) / slots;
+  return Number.isFinite(d) && d >= MIN_MS_PER_SLOT && d <= MAX_MS_PER_SLOT ? d : null;
+}
 
 export interface EpochTiming {
   /** Epoch that index 0 of epochStartsMs refers to (defaults to the FairRate's currentEpoch). */
@@ -61,8 +75,20 @@ export async function loadBackfillTiming(
 ): Promise<EpochTiming> {
   if (!Number.isSafeInteger(epochsBack) || epochsBack < 0) throw new RangeError('epochsBack must be a nonnegative integer');
   const { epoch, slotIndex, slotsInEpoch } = epochInfo;
-  const schedule = await conn.getEpochSchedule();
-  const startSlots = Array.from({ length: Math.min(epochsBack, epoch) + 1 }, (_, k) => schedule.getFirstSlotInEpoch(epoch - k));
+  const depth = Math.min(epochsBack, epoch) + 1;
+  let startSlots: number[];
+  try {
+    const schedule = await conn.getEpochSchedule();
+    startSlots = Array.from({ length: depth }, (_, k) => schedule.getFirstSlotInEpoch(epoch - k));
+  } catch {
+    // Schedule RPC failed: mainnet has no warmup, so boundaries follow from the epoch-info reading.
+    // Without absoluteSlot there is no slot anchor: return an estimate that still carries the epoch.
+    if (epochInfo.absoluteSlot === undefined) {
+      return { epoch, slotIndex, slotsInEpoch, nowMs, epochStartEstimated: [] };
+    }
+    const first = epochInfo.absoluteSlot - slotIndex;
+    startSlots = Array.from({ length: depth }, (_, k) => first - k * slotsInEpoch);
+  }
   const observed: (number | null)[] = new Array(startSlots.length).fill(null);
   for (let i = 0; i < startSlots.length; i += BLOCKTIME_CONCURRENCY) {
     const batch = startSlots.slice(i, i + BLOCKTIME_CONCURRENCY);
@@ -71,19 +97,19 @@ export async function loadBackfillTiming(
   }
   const known = startSlots.map((slot, k) => ({ slot, ms: observed[k] })).filter((o): o is { slot: number; ms: number } => o.ms !== null);
   const currentSlot = epochInfo.absoluteSlot ?? startSlots[0] + slotIndex;
-  let msPerSlot = DEFAULT_MS_PER_SLOT;
-  if (known.length >= 2) {
-    const a = known[known.length - 1], b = known[0]; // oldest, newest
-    msPerSlot = (b.ms - a.ms) / (b.slot - a.slot);
-  } else if (known.length === 1 && currentSlot > known[0].slot) {
-    msPerSlot = (nowMs - known[0].ms) / (currentSlot - known[0].slot);
-  }
+  // Average slot time: oldest vs newest observation, else one observation vs the local clock;
+  // a non-positive or implausible result (clock skew, too few slots) falls back to the default.
+  let msPerSlot: number | null = null;
+  if (known.length >= 2) msPerSlot = validSlotDuration(known[known.length - 1], known[0]);
+  if (msPerSlot === null && known.length >= 1) msPerSlot = validSlotDuration(known[0], { slot: currentSlot, ms: nowMs });
+  if (msPerSlot === null) msPerSlot = DEFAULT_MS_PER_SLOT;
+  const rate = msPerSlot;
   const epochStartsMs = startSlots.map((slot, k) => {
     const o = observed[k];
     if (o !== null) return o;
-    if (known.length === 0) return nowMs - (currentSlot - slot) * msPerSlot;
+    if (known.length === 0) return nowMs - (currentSlot - slot) * rate;
     const near = known.reduce((best, x) => (Math.abs(x.slot - slot) < Math.abs(best.slot - slot) ? x : best));
-    return near.ms + (slot - near.slot) * msPerSlot;
+    return near.ms + (slot - near.slot) * rate;
   });
   return { epoch, slotIndex, slotsInEpoch, nowMs, msPerSlot, epochStartsMs, epochStartEstimated: observed.map((o) => o === null) };
 }

@@ -169,3 +169,79 @@ test('epochGrowth and epochStartMs fallback', () => {
   expect(epochStartMs(t, 1)).toBe(1e12 - (216000 + 432000) * 250);
   expect(epochStartMs(timing, 3)).toBe(starts[3]);
 });
+
+describe('R2 fallback dating', () => {
+  const schedule = new EpochSchedule(432000, 432000, false, 0, 0);
+  const first = (e: number) => schedule.getFirstSlotInEpoch(e);
+  const isChronological = (ms: readonly number[]) => ms.every((t, k) => k === 0 || t < ms[k - 1]); // index k = older
+
+  test('single observation ahead of the local clock (negative duration) is rejected, dates stay chronological', async () => {
+    // jury case: slot index 1, boundary slot skipped, next slot's block time 1 s ahead of the clock, older times missing
+    const nowMs = Date.parse('2026-12-12T12:00:00Z');
+    const conn: BackfillConnection = {
+      getEpochSchedule: async () => schedule,
+      getBlockTime: async (slot: number) => {
+        if (slot === first(1112)) throw new Error('Slot was skipped');
+        if (slot === first(1112) + 1) return (nowMs + 1000) / 1000;
+        return null;
+      },
+    };
+    const tm = await loadBackfillTiming(conn, { epoch: 1112, slotIndex: 1, slotsInEpoch: 432000, absoluteSlot: first(1112) + 1 }, nowMs, 2);
+    expect(tm.msPerSlot).toBeGreaterThan(0);
+    expect(tm.epochStartsMs![0]).toBe(nowMs + 1000);
+    expect(isChronological(tm.epochStartsMs!)).toBe(true);
+    for (const t of tm.epochStartsMs!.slice(1)) expect(t).toBeLessThan(nowMs);
+    expect(tm.epochStartEstimated).toEqual([false, true, true]);
+  });
+
+  test('implausible two-point slot time is rejected', async () => {
+    const T = Date.parse('2026-12-12T00:00:00Z');
+    const conn: BackfillConnection = {
+      getEpochSchedule: async () => schedule,
+      getBlockTime: async (slot: number) => (slot === first(1112) ? T / 1000 : slot === first(1110) ? (T + 5000) / 1000 : null),
+    };
+    const tm = await loadBackfillTiming(conn, { epoch: 1112, slotIndex: 0, slotsInEpoch: 432000, absoluteSlot: first(1112) }, T, 2);
+    expect(tm.msPerSlot).toBeGreaterThan(0);
+    expect(tm.epochStartsMs![1]).toBeLessThan(tm.epochStartsMs![0]);
+  });
+
+  describe('schedule RPC failure keeps the epoch-info epoch (both straddle directions)', () => {
+    const token = TOKENS.find((t) => t.symbol === 'jitoSOL')!;
+    const f = JSON.parse(readFileSync(join(__dirname, '..', 'data-fixtures', 'accounts', 'jitoSOL.json'), 'utf8'));
+    const data = Buffer.from(f.dataBase64, 'base64'); // last_update_epoch 1112
+    const T1113 = Date.parse('2026-12-12T00:00:00Z');
+    const EP = 25 * 3_600_000;
+    // block time for any boundary slot: 25 h epochs, epoch 1113 starts at T1113
+    const failing = (withTimes: boolean): BackfillConnection => ({
+      getEpochSchedule: async () => { throw new Error('rpc down'); },
+      getBlockTime: async (slot: number) => (withTimes ? (T1113 + ((slot - first(1113)) / 432000) * EP) / 1000 : null),
+    });
+
+    test('accounts read in 1112, epoch info at slot index 0 of 1113 -> R0 at the start of 1112', async () => {
+      const fr = decodeFairRate(token, data, 1112);
+      const info = { epoch: 1113, slotIndex: 0, slotsInEpoch: 432000, absoluteSlot: first(1113) };
+      const tm = await loadBackfillTiming(failing(true), info, T1113);
+      expect(tm.epoch).toBe(1113);
+      const pts = backfillFairValue(fr, tm);
+      expect(pts).toHaveLength(17);
+      expect(pts[16].t).toBe(new Date(T1113 - EP).toISOString());
+      // no block times and no absoluteSlot either: estimate still anchored one epoch back, not at "now"
+      const bare = await loadBackfillTiming(failing(false), { epoch: 1113, slotIndex: 0, slotsInEpoch: 432000 }, T1113);
+      expect(bare.epoch).toBe(1113);
+      const est = backfillFairValue(fr, bare);
+      expect(Date.parse(est[16].t)).toBe(T1113 - 432000 * 400);
+    });
+
+    test('accounts read in 1113, epoch info still in 1112', async () => {
+      const info = { epoch: 1112, slotIndex: 431999, slotsInEpoch: 432000, absoluteSlot: first(1113) - 1 };
+      const tm = await loadBackfillTiming(failing(true), info, T1113);
+      expect(tm.epoch).toBe(1112);
+      // pool not yet updated in 1113 (stale, anchor 1112) -> R0 at the start of 1112
+      const stale = decodeFairRate(token, data, 1113);
+      expect(stale.stale).toBe(true);
+      expect(backfillFairValue(stale, tm)[16].t).toBe(new Date(T1113 - EP).toISOString());
+      // pool already updated in 1113 -> its start is not in this timing: empty, no throw
+      expect(backfillFairValue({ ...stale, lastUpdateEpoch: 1113 }, tm)).toEqual([]);
+    });
+  });
+});

@@ -9,6 +9,26 @@ export interface TokenMeta { symbol: string; name: string; mint: string; kind: T
 
 // Lane A output (src/core/fairvalue.ts)
 export interface FairRate { mint: string; rate: number; prevEpochRate: number | null; lastUpdateEpoch: number; currentEpoch: number; stale: boolean; source: string; /* account address */ }
+// FairRate notes:
+// - currentEpoch = epoch of the getMultipleAccounts context slot (not of the separate getEpochInfo bank).
+// - SPL / Sanctum: lastUpdateEpoch = pool last_update_epoch; stale = lastUpdateEpoch < currentEpoch.
+// - mSOL (Marinade): the State account stores no epoch for its msol_price update, so freshness is UNKNOWN:
+//   lastUpdateEpoch = -1 (FRESHNESS_UNKNOWN_EPOCH) and stale = false. stale=false here means "not known to be
+//   stale", not "verified fresh"; use isFreshnessKnown(fr) before claiming freshness. prevEpochRate = null,
+//   so mSOL has no modeled history line (sampled points only). TokenSnapshot.stale carries only the boolean.
+// Lane A functions (signatures):
+//   getFairRatesWithContext(conn: Pick<Connection,'getMultipleAccountsInfoAndContext'|'getEpochInfo'>, tokens: TokenMeta[])
+//     : Promise<{ rates: FairRate[]; slot: number; epoch: number; epochInfo: EpochInfo }>
+//   getFairRates(conn, tokens): Promise<FairRate[]>
+//   isFreshnessKnown(fr: Pick<FairRate,'lastUpdateEpoch'>): boolean
+// Lane A backfill (src/core/backfill.ts):
+//   loadBackfillTiming(conn: Pick<Connection,'getEpochSchedule'|'getBlockTime'>, epochInfo: {epoch, slotIndex, slotsInEpoch, absoluteSlot?},
+//     nowMs: number, epochsBack = 17): Promise<EpochTiming>   // never throws on RPC failure; keeps epochInfo.epoch
+//   backfillFairValue(fr: Pick<FairRate,'rate'|'prevEpochRate'|'lastUpdateEpoch'|'currentEpoch'>, timing: EpochTiming, epochsBack = 16)
+//     : HistoryPoint[]   // kind 'modeled', oldest first, 16 epochs (~17 days at ~25.8 h/epoch), band k*0.01 %;
+//                        // [] for mSOL, missing R1, or an anchor newer than timing.epoch.
+//   Modeled point timestamps are epoch start times from observed block times; when unavailable they are
+//   ESTIMATED (EpochTiming.epochStartEstimated, not serialized into HistoryPoint).
 
 export interface VenueQuote { poolAddress: string; dex: string; priceInSol: number | null; priceUsd: number | null; reserveUsd: number | null; volume24hUsd: number | null; }
 
