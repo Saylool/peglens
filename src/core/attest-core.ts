@@ -20,8 +20,9 @@ export function assertDevnetUrl(url: string): string {
   } catch {
     throw new Error(`refusing non-URL cluster endpoint: ${url}`);
   }
-  if (host !== 'api.devnet.solana.com') {
-    throw new Error(`refusing cluster endpoint ${host}: only api.devnet.solana.com is allowed`);
+  const protocol = new URL(url).protocol;
+  if (protocol !== 'https:' || host !== 'api.devnet.solana.com') {
+    throw new Error(`refusing cluster endpoint ${protocol}//${host}: only https://api.devnet.solana.com is allowed`);
   }
   return url;
 }
@@ -33,7 +34,7 @@ export function topDiscounts(fileJson: unknown, n = 3): string {
   const tokens = (fileJson as { tokens?: unknown })?.tokens;
   if (!Array.isArray(tokens)) return 'none';
   const rows = (tokens as DiscountRow[])
-    .filter((t) => typeof t.symbol === 'string' && typeof t.discountPct === 'number' && Number.isFinite(t.discountPct))
+    .filter((t) => t && typeof t === 'object' && typeof t.symbol === 'string' && typeof t.discountPct === 'number' && Number.isFinite(t.discountPct))
     .map((t) => ({ s: (t.symbol as string).replace(/[^A-Za-z0-9]/g, ''), d: t.discountPct as number }))
     .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
     .slice(0, n);

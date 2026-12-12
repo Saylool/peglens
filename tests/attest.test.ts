@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync, statSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,8 @@ import { readdirSync } from 'node:fs';
 import { verifyDate } from '../scripts/verify';
 
 const SHA = 'a'.repeat(64);
+afterEach(() => { vi.unstubAllEnvs(); });
+const stubKey = () => vi.stubEnv('DEVNET_ATTESTER_KEY', JSON.stringify(Array.from(Keypair.generate().secretKey)));
 
 describe('attest-core', () => {
   it('formats the memo', () => {
@@ -123,7 +125,7 @@ describe('fix 3: existing key protected', () => {
 });
 
 describe('fix 4: broken snapshot rejected before signing', () => {
-  const setKey = () => { process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey)); };
+  const setKey = stubKey;
   it('malformed JSON and missing tokens never reach funding or send', async () => {
     setKey();
     let called = 0;
@@ -143,7 +145,7 @@ describe('fix 4: broken snapshot rejected before signing', () => {
 
 describe('fix 5: verify exit classes (offline RPC stub)', () => {
   async function attested() {
-    process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey));
+    stubKey();
     const root = mkRoot(SNAP);
     const a = await attestDaily('2026-12-12', { root, conn: okConn, send: async () => 'SIG1' });
     return { root, a };
@@ -175,7 +177,7 @@ describe('fix 5: verify exit classes (offline RPC stub)', () => {
 
 describe('fix 6: safe retries', () => {
   it('invalid index fails before any send', async () => {
-    process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey));
+    stubKey();
     const root = mkRoot(SNAP);
     writeFileSync(join(root, 'data/attest.json'), '{broken');
     let sends = 0;
@@ -183,7 +185,7 @@ describe('fix 6: safe retries', () => {
     expect(sends).toBe(0);
   });
   it('rerun with same date and hash reuses the record and does not send', async () => {
-    process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey));
+    stubKey();
     const root = mkRoot(SNAP);
     let sends = 0;
     const send = async () => { sends++; return `S${sends}`; };
@@ -193,7 +195,7 @@ describe('fix 6: safe retries', () => {
     expect(a2).toEqual(a1);
   });
   it('changed file for the same date sends again and replaces the record; no tmp file left', async () => {
-    process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey));
+    stubKey();
     const root = mkRoot(SNAP);
     let n = 0;
     const send = async () => `S${++n}`;
@@ -207,14 +209,90 @@ describe('fix 6: safe retries', () => {
   });
 });
 
+describe('fix round 2', () => {
+  it('blank DEVNET_ATTESTER_KEY= placeholder (CRLF) is filled, other lines kept, 0600', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'peglens-env-'));
+    const env = join(dir, '.env');
+    writeFileSync(env, 'COINGECKO_API_KEY=\r\nDEVNET_ATTESTER_KEY=\r\nCG_PLAN=demo\r\n');
+    chmodSync(env, 0o644);
+    const r = newKey(env);
+    expect(r.created).toBe(true);
+    const txt = readFileSync(env, 'utf8');
+    expect(txt).toMatch(/^COINGECKO_API_KEY=\nDEVNET_ATTESTER_KEY=\[[\d,]+\]\nCG_PLAN=demo\n$/);
+    expect(txt.match(/DEVNET_ATTESTER_KEY=/g)).toHaveLength(1);
+    expect(statSync(env).mode & 0o777).toBe(0o600);
+  });
+  it('whitespace-only value counts as blank', () => {
+    const env = join(mkdtempSync(join(tmpdir(), 'peglens-env-')), '.env');
+    writeFileSync(env, 'DEVNET_ATTESTER_KEY=   \n');
+    expect(newKey(env).created).toBe(true);
+  });
+  it('malformed existing key still tightens permissions before throwing', () => {
+    const env = join(mkdtempSync(join(tmpdir(), 'peglens-env-')), '.env');
+    writeFileSync(env, 'DEVNET_ATTESTER_KEY=[1,2,SECRETMARKER\n');
+    chmodSync(env, 0o644);
+    expect(() => newKey(env)).toThrow(/malformed/);
+    expect(statSync(env).mode & 0o777).toBe(0o600);
+  });
+  it('parseKeypair accepts a base58 secret key', () => {
+    const kp = Keypair.generate();
+    const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    let n = BigInt('0x' + Buffer.from(kp.secretKey).toString('hex'));
+    let enc = '';
+    while (n > 0n) { enc = B58[Number(n % 58n)] + enc; n /= 58n; }
+    for (const b of kp.secretKey) { if (b === 0) enc = '1' + enc; else break; }
+    expect(parseKeypair(enc).publicKey.equals(kp.publicKey)).toBe(true);
+  });
+  it('assertDevnetUrl requires https', () => {
+    expect(() => assertDevnetUrl('http://api.devnet.solana.com')).toThrow(/refusing/);
+  });
+  it('topDiscounts ignores null/non-object entries', () => {
+    expect(topDiscounts({ tokens: [null, 5, 'x', { symbol: 'a', discountPct: -1 }] })).toBe('a=-1');
+  });
+  it('an index record with empty signature or wrong cluster is not reused', async () => {
+    stubKey();
+    const root = mkRoot(SNAP);
+    const memo = `peglens:v1:2026-12-12:${sha256Hex(SNAP)}:hSOL=-2.3`;
+    writeFileSync(join(root, 'data/attest.json'), JSON.stringify({ version: 1, items: [
+      { date: '2026-12-12', sha256: sha256Hex(SNAP), memo, signature: '', cluster: 'devnet', explorerUrl: 'x' }] }));
+    let sends = 0;
+    await attestDaily('2026-12-12', { root, conn: okConn, send: async () => { sends++; return 'NEW'; } });
+    expect(sends).toBe(1);
+  });
+  const attestedRoot = async () => {
+    stubKey();
+    const root = mkRoot(SNAP);
+    const a = await attestDaily('2026-12-12', { root, conn: okConn, send: async () => 'SIG1' });
+    return { root, a };
+  };
+  it('verify: RPC rejection -> error', async () => {
+    const { root } = await attestedRoot();
+    const r = await verifyDate('2026-12-12', root, { getParsedTransaction: async () => { throw new Error('boom'); } });
+    expect(r.status).toBe('error');
+  });
+  it('verify: failed tx (meta.err) -> error', async () => {
+    const { root } = await attestedRoot();
+    const tx = { meta: { err: { InstructionError: [0, 'x'] } }, transaction: { message: { instructions: [] } } } as never;
+    expect((await verifyDate('2026-12-12', root, { getParsedTransaction: async () => tx })).status).toBe('error');
+  });
+  it('verify: no memo instruction -> mismatch', async () => {
+    const { root } = await attestedRoot();
+    expect((await verifyDate('2026-12-12', root, { getParsedTransaction: async () => stubTx(null) })).status).toBe('mismatch');
+  });
+  it('verify: non-peglens memo -> mismatch', async () => {
+    const { root } = await attestedRoot();
+    expect((await verifyDate('2026-12-12', root, { getParsedTransaction: async () => stubTx('hello world') })).status).toBe('mismatch');
+  });
+});
+
 describe.skipIf(process.env.RUN_DEVNET !== '1')('live devnet (RUN_DEVNET=1)', () => {
-  it('attests and verifies with a throwaway key', async () => {
+  it('attests and verifies with the env key (throwaway if unset)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'peglens-live-'));
     mkdirSync(join(root, 'data/history'), { recursive: true });
     writeFileSync(join(root, 'data/history/2026-12-12.json'),
       JSON.stringify({ tokens: [{ symbol: 'hSOL', discountPct: -2.3 }] }));
     // Use the funded key from env when supplied; throwaway only if unset (an unfunded throwaway cannot airdrop now).
-    if (!process.env.DEVNET_ATTESTER_KEY) process.env.DEVNET_ATTESTER_KEY = JSON.stringify(Array.from(Keypair.generate().secretKey));
+    if (!process.env.DEVNET_ATTESTER_KEY) stubKey();
     const a = await attestDaily('2026-12-12', { root });
     expect(existsSync(join(root, 'data/attest.json'))).toBe(true);
     console.log('DEVNET_SIGNATURE', a.signature);

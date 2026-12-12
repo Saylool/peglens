@@ -73,7 +73,8 @@ export async function attestDaily(dateFile: string, opts: AttestOpts = {}): Prom
   const prev = readIndex(outPath);
 
   // Safe retry: an already recorded attestation for the same date and hash is reused, not re-sent.
-  const existing = prev?.items.find((i) => i.date === date && i.sha256 === sha && i.memo === memo);
+  const existing = prev?.items.find((i) => i.date === date && i.sha256 === sha && i.memo === memo
+    && typeof i.signature === 'string' && i.signature.length > 0 && i.cluster === 'devnet');
   if (existing) return existing;
 
   const conn = opts.conn ?? devnetConnection();
@@ -87,18 +88,19 @@ export async function attestDaily(dateFile: string, opts: AttestOpts = {}): Prom
   return item;
 }
 
-/** Generate a devnet keypair into .env (JSON array). An existing signer is kept; file is forced to 0600. Secret is never printed. */
+/** Generate a devnet keypair into .env (JSON array). A non-empty existing signer is kept; a blank placeholder is filled. File is 0600 before any secret is written. Secret is never printed. */
 export function newKey(envPath = resolve(ROOT, '.env')): { publicKey: string; created: boolean } {
-  const old = existsSync(envPath) ? readFileSync(envPath, 'utf8') : '';
-  const lines = old.split('\n').filter((l) => l.length > 0);
-  const existing = lines.find((l) => l.startsWith('DEVNET_ATTESTER_KEY='));
-  if (existing) {
-    const publicKey = parseKeypair(existing.slice('DEVNET_ATTESTER_KEY='.length)).publicKey.toBase58();
-    chmodSync(envPath, 0o600);
-    return { publicKey, created: false };
+  const exists = existsSync(envPath);
+  if (exists) chmodSync(envPath, 0o600); // tighten first, so no secret is ever written into a looser file
+  const lines = (exists ? readFileSync(envPath, 'utf8') : '').split(/\r?\n/).filter((l) => l.length > 0);
+  const idx = lines.findIndex((l) => l.startsWith('DEVNET_ATTESTER_KEY='));
+  if (idx >= 0) {
+    const value = lines[idx].slice('DEVNET_ATTESTER_KEY='.length).trim();
+    if (value !== '') return { publicKey: parseKeypair(value).publicKey.toBase58(), created: false };
   }
   const kp = Keypair.generate();
-  lines.push(`DEVNET_ATTESTER_KEY=${JSON.stringify(Array.from(kp.secretKey))}`);
+  const line = `DEVNET_ATTESTER_KEY=${JSON.stringify(Array.from(kp.secretKey))}`;
+  if (idx >= 0) lines[idx] = line; else lines.push(line);
   writeFileSync(envPath, lines.join('\n') + '\n', { mode: 0o600 });
   chmodSync(envPath, 0o600);
   return { publicKey: kp.publicKey.toBase58(), created: true };
