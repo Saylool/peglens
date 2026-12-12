@@ -1,0 +1,31 @@
+# PegLens demo video script v2
+
+**Screen recording** · 2:45 target · Calm, neutral English voice-over in the author’s cloned voice
+
+Record the deployed site with the browser wide enough to show every board column. Leave the site’s “Data by CoinGecko API” credit in frame. Prepare a terminal in the PegLens checkout with dependencies installed and the published `data/attest.json` and `data/history/2026-12-12.json` available. Capture the actual verifier output.
+
+## Screen and voice-over
+
+| Time | Exact voice-over | Screen action | Caption |
+| --- | --- | --- | --- |
+| 00:00–00:11 | Do Solana liquid staking tokens trade at fair value? PegLens compares market quotes with what each token redeems for. | Open `https://saylool.github.io/peglens/`. Hold on the headline and the first rows of the board. | Do Solana LSTs trade at fair value? |
+| 00:11–00:25 | We read the redemption rate from Solana mainnet, dividing a stake pool’s SOL balance by its token supply and reading Marinade’s rate directly. | Click **Method** to open `https://saylool.github.io/peglens/method.html`. Frame **Fair value**, its formula and the Marinade line. | On-chain redemption rate · SOL per token |
+| 00:25–00:46 | The live board ranks eight tokens by their gap to fair value, widest discount first. The CoinGecko API supplies the market data. Each row shows the market and fair rates in SOL, alongside pool liquidity and the pricing method. | Click **Board** to open `https://saylool.github.io/peglens/index.html`. Point to **data age**, then sweep across **Discount**, **Fair rate (SOL)**, **Market rate (SOL)**, **Pool liquidity** and **Method**. Scroll just far enough to show the attribution under the table. | Fair rate · Market rate · Pool liquidity |
+| 00:46–00:58 | On jitoSOL, the chart compares market history with fair value. Solid fair value marks come from on-chain samples. Dashed marks are estimates. | Click **jitoSOL** on the board to open `https://saylool.github.io/peglens/token.html?t=jitoSOL`. Scroll to **Fair value vs market** and hold with the legend and chart note in frame. | Fair value · Sampled on-chain or modeled |
+| 00:58–01:07 | The venue table puts each pool’s quote next to its reserve and reported trading volume. | On the same page, scroll to **Top venues** and point across **Price (SOL)**, **Reserve** and **24h volume**. | Reserve and 24h volume by pool |
+| 01:07–01:17 | The same chart fits inside an article. Copy the iframe here, or open the card by itself. | Scroll to **Share this card**, click **Copy iframe**, then click **Open card**. Hold on `https://saylool.github.io/peglens/embed/index.html?t=jitoSOL` in the new tab. | Embeddable jitoSOL chart |
+| 01:17–01:42 | An early quote made BNSOL look about five and a half percent below fair value. We traced it to a pool with zero reported volume and fixed the selection rule before making a claim. The Method page shows how those pools are filtered out. | Cut to `https://saylool.github.io/peglens/method.html`. Scroll to **Market rate and discount** and point to the zero-volume rule. Then open `https://saylool.github.io/peglens/method.html#attest` and frame **Known issues** if present. If the live page still lacks that section, cut to `https://github.com/Saylool/peglens#known-issues` and frame the incident note there. | BNSOL · Apparent 5.5% discount from a zero-volume pool |
+| 01:42–01:57 | [FINDING] | Click **Board** to open `https://saylool.github.io/peglens/index.html`. Scroll below **Reading the board** to **Findings**. Frame the verified 24-hour card with its UTC date, result, sample count, window and an **Input:** link visible. | Use the verified card’s UTC date and sample count. |
+| 01:57–02:21 | Each day PegLens records the data file’s hash in a Solana devnet memo. This command recomputes it and checks it against the memo. The match confirms the file still contains the exact data hashed that day. | Open `https://saylool.github.io/peglens/method.html#attest`. Click **Verify on Explorer (devnet)** in the **2026-12-12** row. Show the memo transaction, then cut to the terminal and run `npm run verify -- 2026-12-12`. Hold on `MATCH` and the two hashes. | Dec 12, 2026 · Solana devnet · SHA-256 match |
+| 02:21–02:31 | The Stablecoins page shows how far four Solana stablecoins trade from one dollar. | Switch back to PegLens. Click **Stablecoins** to open `https://saylool.github.io/peglens/stables.html`. Frame **Deviation**, then scroll to the charts. | Stablecoin deviation from $1 |
+| 02:31–02:45 | If you hold a staking token, check the gap and the liquidity behind it. If you write about Solana, embed the chart or cite the daily report. | Click **Board** to open `https://saylool.github.io/peglens/index.html`. Hold on the board for the first sentence, then scroll to **Daily peg report** and end with the site URL on screen. | saylool.github.io/peglens/ |
+
+Replace `[FINDING]` before recording that beat, once the board publishes a result backed by at least 24 hours of live observations. Use at most 26 spoken words for the UTC date, measured result, observation window and sample count. Give numbers as spoken words when checking the timing.
+
+## X post draft
+
+Do Solana liquid staking tokens trade at fair value? PegLens compares CoinGecko API prices with on-chain redemption rates. Check the liquidity behind each gap, embed a chart, or verify a daily snapshot on Solana devnet. https://saylool.github.io/peglens/ @coingecko_api @superteam
+
+## Submission description
+
+PegLens ranks eight Solana liquid staking tokens by the gap between CoinGecko API market prices and redemption rates read from Solana mainnet. The board shows the pricing source and pool liquidity alongside each gap. Token pages compare market history with sampled and modeled fair value, show pool quotes, reserves and volume, and provide embeddable charts. A separate page tracks four stablecoins against $1. A daily Solana devnet memo records the snapshot’s SHA-256 hash, which anyone can check with `npm run verify`. The live site includes a daily peg report, and the public repo provides a keyless fixture demo. [Live app](https://saylool.github.io/peglens/) · [Public repository](https://github.com/Saylool/peglens)
