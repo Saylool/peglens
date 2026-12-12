@@ -1,13 +1,6 @@
 // Pure math for PegLens (data contract v1). No I/O.
 // LST discount = market LST/SOL rate / fair rate - 1 (in %); stablecoin deviation = price - 1 (in %).
-import type { FairRate, HistoryPoint, LatestFile, TokenMeta, TokenSnapshot, VenueQuote } from './types';
-
-// Contract v1.1 additions (docs/data-contract.md). Kept here until src/core/types.ts adopts them.
-export type MarketSource = 'onchain-pool' | 'usd-ratio' | 'aggregate';
-export type HistoryPointV11 = Omit<HistoryPoint, 'kind'> & { kind: 'modeled' | 'sampled' | 'market'; marketSource: MarketSource | null; reserveUsd: number | null };
-export interface HistoryFileV11 { version: 1; mint: string; symbol: string; points: HistoryPointV11[]; }
-export interface ReportPaths { latest: string; daily: string; }
-export type LatestFileV11 = LatestFile & { reports?: ReportPaths };
+import type { FairRate, TokenMeta, TokenSnapshot, VenueQuote } from './types';
 import type { Pool, TokenPrice } from './coingecko';
 import { WSOL_MINT } from './coingecko';
 
@@ -98,14 +91,7 @@ export interface SnapshotInputs {
   poolStale: (address: string) => boolean; // pool quote is older than its refresh cadence or from stale cache
 }
 
-/**
- * Contract row plus `pricingVenue`: the pool whose SOL quote priced the discount (null for usd-ratio,
- * stables and ref), carried separately from the reserve-ranked topVenues so both stay complete.
- * Extra JSON field until the shared contract adds it (see out file, CHANGES NEEDED).
- */
-export type TokenRow = TokenSnapshot & { pricingVenue: VenueQuote | null };
-
-export interface TokenResult { snapshot: TokenRow; pricingPool: string | null; marketStale: boolean; }
+export interface TokenResult { snapshot: TokenSnapshot; pricingPool: string | null; marketStale: boolean; }
 
 /** Build one contract row. `marketStale` tells the caller the market side must not be recorded as a new sample. */
 export function buildToken(i: SnapshotInputs): TokenResult {
@@ -139,7 +125,7 @@ export function buildToken(i: SnapshotInputs): TokenResult {
   return { snapshot: { ...base, topVenues: tv, pricingVenue: null, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
 }
 
-export function buildTokenSnapshot(i: SnapshotInputs): TokenRow { return buildToken(i).snapshot; }
+export function buildTokenSnapshot(i: SnapshotInputs): TokenSnapshot { return buildToken(i).snapshot; }
 
 /** Pick pools for pools/multi: per token its top `perToken` pools by reserve plus, for LSTs, the pool that would price it. Max 30. */
 export function selectPoolsForMulti(poolsByMint: Map<string, Pool[]>, tokens: TokenMeta[], perToken = 2): string[] {

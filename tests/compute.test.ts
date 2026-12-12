@@ -124,8 +124,12 @@ describe('token snapshot staleness (fix 3)', () => {
 });
 
 describe('daily report discount sign (fix 9)', () => {
-  const row = (symbol: string, d: number, reserve = 1e6): TokenSnapshot => ({ mint: symbol, symbol, kind: 'lst', fairRate: 1.2, marketPriceUsd: null, aggregatedPriceUsd: null, marketRateInSol: 1.2 * (1 + d / 100), marketMethod: 'pool-sol-quote', discountPct: d, topVenues: [{ poolAddress: symbol, dex: 'orca', priceInSol: 1.2 * (1 + d / 100), priceUsd: null, reserveUsd: reserve, volume24hUsd: null }], stale: false });
-  const latest = (tokens: TokenSnapshot[]): LatestFile => ({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens, budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
+  const row = (symbol: string, d: number, reserve = 1e6): TokenSnapshot => {
+    const rate = 1.2 * (1 + d / 100);
+    const venue = { poolAddress: symbol, dex: 'orca', priceInSol: rate, priceUsd: null, reserveUsd: reserve, volume24hUsd: null };
+    return { mint: symbol, symbol, kind: 'lst', fairRate: 1.2, marketPriceUsd: null, aggregatedPriceUsd: null, marketRateInSol: rate, marketMethod: 'pool-sol-quote', discountPct: d, pricingVenue: venue, topVenues: [venue], stale: false };
+  };
+  const latest = (tokens: TokenSnapshot[]): Omit<LatestFile, 'reports'> => ({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens, budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
   it('mixed basket: widest discount is the most negative, premiums listed separately', () => {
     const md = buildReport(latest([row('A', 0.4), row('B', -0.3), row('C', -1.2, 2e4)]));
     expect(md).toContain('Widest LST discount: **C -1.20%**');

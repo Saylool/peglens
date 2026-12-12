@@ -7,7 +7,7 @@ const usd = (v: number | null) => v === null ? 'n/a' : v >= 1e6 ? `$${(v / 1e6).
 const methodLabel = (m: TokenSnapshot['marketMethod']) => m === 'pool-sol-quote' ? 'pool SOL quote' : m === 'usd-ratio' ? 'USD ratio' : m ?? 'n/a';
 
 /** The venue whose SOL quote priced the discount (pool-sol-quote only). */
-export function pricingVenue(t: TokenSnapshot & { pricingVenue?: VenueQuote | null }): VenueQuote | null {
+export function pricingVenue(t: TokenSnapshot): VenueQuote | null {
   if (t.marketMethod !== 'pool-sol-quote' || t.marketRateInSol === null) return null;
   return t.pricingVenue ?? t.topVenues.find((v) => v.priceInSol === t.marketRateInSol) ?? null;
 }
@@ -23,7 +23,7 @@ export interface ReportOpts { sample?: boolean; }
 /** Exact banner line of a sample report; snapshot.ts uses it to recognise sample reports. */
 export const SAMPLE_REPORT_LINE = '**SAMPLE DATA: market-side prices are synthetic, not a real reading. On-chain fair rates are real.**';
 
-export function buildReport(latest: LatestFile, opts: ReportOpts = {}): string {
+export function buildReport(latest: Omit<LatestFile, 'reports'>, opts: ReportOpts = {}): string {
   const date = latest.generatedAt.slice(0, 10);
   const lst = latest.tokens.filter((t) => t.kind === 'lst' && t.discountPct !== null).sort((a, b) => (a.discountPct as number) - (b.discountPct as number));
   const stables = latest.tokens.filter((t) => t.kind === 'stable' && t.discountPct !== null);

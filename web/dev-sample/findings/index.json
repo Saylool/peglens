@@ -1,1 +1,51 @@
-{"version":1,"sample":true,"sampleNote":"Synthetic example entry for UI development.","items":[{"generatedAt":"2026-12-12T16:00:00Z","symbol":"jitoSOL","verdict":"discount","samples":3,"window":{"from":"2026-12-12T10:00:00Z","to":"2026-12-12T16:00:00Z","hours":6},"gapPct":{"first":-0.31,"last":-0.35,"changePp":-0.04,"mean":-0.33,"min":-0.35,"max":-0.31},"basis":{"marketSource":"onchain-pool","pool":"ExamplePool","dex":"orca","reserveUsdMin":4100000,"reserveUsdLast":4200000},"inputs":[{"path":"history/jitoSOL.json","sha256":"x"},{"path":"latest.json","sha256":"y"}],"attestations":[],"headline":"jitoSOL traded 0.33% below fair value across 3 snapshots (example)"}]}
+{
+  "version": 1,
+  "producer": "peglens-dev-sample/v1",
+  "sample": true,
+  "sampleNote": "Synthetic example entry for UI development.",
+  "items": [
+    {
+      "date": "2026-12-12",
+      "symbol": "jitoSOL",
+      "title": "jitoSOL traded 0.33% below fair value across 3 snapshots (example)",
+      "json": "findings/2026-12-12-jitoSOL.json",
+      "md": "findings/2026-12-12-jitoSOL.md",
+      "memoSignature": null,
+      "generatedAt": "2026-12-12T16:00:00Z",
+      "verdict": "discount",
+      "samples": 3,
+      "window": {
+        "from": "2026-12-12T10:00:00Z",
+        "to": "2026-12-12T16:00:00Z",
+        "hours": 6
+      },
+      "gapPct": {
+        "first": -0.31,
+        "last": -0.35,
+        "changePp": -0.04,
+        "mean": -0.33,
+        "min": -0.35,
+        "max": -0.31
+      },
+      "basis": {
+        "marketSource": "onchain-pool",
+        "pool": "ExamplePool",
+        "dex": "orca",
+        "reserveUsdMin": 4100000,
+        "reserveUsdLast": 4200000
+      },
+      "inputs": [
+        {
+          "path": "history/jitoSOL.json",
+          "sha256": "x"
+        },
+        {
+          "path": "latest.json",
+          "sha256": "y"
+        }
+      ],
+      "attestations": [],
+      "headline": "jitoSOL traded 0.33% below fair value across 3 snapshots (example)"
+    }
+  ]
+}

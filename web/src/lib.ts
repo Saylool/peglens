@@ -1,5 +1,5 @@
 // Shared helpers for all PegLens pages. Reads only ./data/*.json (see docs/data-contract.md).
-import type { LatestFile, HistoryFile, AttestFile, TokenSnapshot } from '../../src/core/types';
+import { LIVE_PRODUCER, type AttestFile, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenSnapshot } from '../../src/core/types';
 
 export const CG_URL = 'https://www.coingecko.com/en/api';
 export const MIN_RESERVE_USD = 50_000;
@@ -15,9 +15,10 @@ async function getJson<T>(path: string): Promise<T> {
 export const loadLatest = () => getJson<LatestFile>('latest.json');
 export const loadHistory = (symbol: string) => getJson<HistoryFile>(`history/${encodeURIComponent(symbol)}.json`);
 export const loadAttest = () => getJson<AttestFile>('attest.json').catch(() => ({ version: 1, items: [] }) as AttestFile);
-export async function loadReport(generatedAt: string): Promise<string | null> {
-  const r = await fetch(base() + `report/${generatedAt.slice(0, 10)}.md`, { cache: 'no-cache' }).catch(() => null);
-  return r && r.ok ? r.text() : null;
+export async function loadReport(latest: LatestFile): Promise<{ href: string; text: string } | null> {
+  const href = base() + (latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`);
+  const r = await fetch(href, { cache: 'no-cache' }).catch(() => null);
+  return r?.ok ? { href, text: await r.text() } : null;
 }
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
@@ -128,66 +129,42 @@ export function applyThemeFromUrl(): void {
 export const stableTone = (v: number | null): string => (v === null ? 'flat' : v <= -0.02 ? 'neg' : v >= 0.02 ? 'pos' : 'flat');
 
 /** Amber SAMPLE badge, shown only when a data file is flagged `sample: true`. */
-export function sampleBadge(d: { sample?: boolean; sampleNote?: string } | null | undefined): HTMLElement | null {
+export function sampleBadge(d: LatestFile): HTMLElement | null {
   return d?.sample ? el('span', { class: 'tag sample', title: d.sampleNote ?? 'Sample data, not real market prices' }, 'SAMPLE') : null;
 }
-export function sampleBanner(d: { sample?: boolean; sampleNote?: string } | null | undefined): HTMLElement | null {
+export function sampleBanner(d: LatestFile | null): HTMLElement | null {
   return d?.sample ? el('p', { class: 'sample-banner', role: 'note' }, el('b', {}, 'SAMPLE DATA. '), d.sampleNote ?? 'These numbers are illustrative, not live market prices.') : null;
 }
 
 export const methodLabel = (m: string | null): string =>
   m === 'pool-sol-quote' ? 'pool LST/SOL quote' : m === 'usd-ratio' ? 'LST/wSOL USD ratio' : m === 'usd' ? 'USD price' : 'n/a';
 
-/** A finding to display. Built from data/findings/<date>-<symbol>.json (FindingFile, see docs/data-contract.md). */
-export interface Finding { date?: string; title?: string; summary?: string; inputs: { label: string; href: string }[]; memo?: string; report?: string; sample?: boolean; }
-
-type Raw = Record<string, unknown>;
-const str = (o: Raw, k: string) => (typeof o[k] === 'string' && o[k] ? (o[k] as string) : undefined);
-const numOf = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-
-function toFinding(o: Raw, file: string | null, idxSample: boolean): Finding {
-  const gap = (o.gapPct ?? {}) as Raw, basis = (o.basis ?? {}) as Raw, win = (o.window ?? {}) as Raw;
-  const parts: string[] = [];
-  if (str(o, 'verdict')) parts.push(str(o, 'verdict')!.replace(/-/g, ' '));
-  const first = numOf(gap.first), last = numOf(gap.last);
-  if (first !== null && last !== null) parts.push(`gap ${first.toFixed(2)}% to ${last.toFixed(2)}%`);
-  if (numOf(o.samples) !== null) parts.push(`${o.samples} live samples${numOf(win.hours) !== null ? ` over ${(win.hours as number).toFixed(1)} h` : ''}`);
-  if (basis.marketSource) parts.push(`basis: ${basis.marketSource === 'onchain-pool' ? 'Solana pool SOL quote' : String(basis.marketSource)}${basis.dex ? ` (${basis.dex})` : ''}`);
-  if (numOf(basis.reserveUsdMin) !== null) parts.push(`reserve ${usd(basis.reserveUsdMin as number)} min, ${usd(numOf(basis.reserveUsdLast))} last`);
-  const inputs = (Array.isArray(o.inputs) ? (o.inputs as Raw[]) : []).map((i) => ({ label: str(i, 'path') ?? 'input', href: findingHref(str(i, 'path')) ?? '' })).filter((i) => i.href);
-  const att = (Array.isArray(o.attestations) ? (o.attestations as Raw[]) : []).find((x) => typeof x.explorerUrl === 'string' && (x.explorerUrl as string).startsWith('https://'));
-  return {
-    date: (str(o, 'generatedAt') ?? str(o, 'date'))?.slice(0, 10),
-    title: str(o, 'headline') ?? str(o, 'title'),
-    summary: str(o, 'summary') ?? (parts.length ? parts.join(' \u00B7 ') : undefined),
-    inputs, memo: att?.explorerUrl as string | undefined,
-    report: file ? findingHref(file.replace(/\.json$/, '.md')) ?? undefined : undefined,
-    sample: o.sample === true || idxSample,
-  };
-}
-
-/** Findings come from data/findings/index.json (lane B): an array, or {items|findings: [...]}, of file names or inline FindingFile objects.
- *  Absent or empty index means the section is hidden. */
-export async function loadFindings(): Promise<Finding[]> {
-  const r = await fetch(base() + 'findings/index.json', { cache: 'no-cache' }).catch(() => null);
-  if (!r || !r.ok) return [];
-  const raw = (await r.json().catch(() => null)) as unknown;
-  const top = (raw && !Array.isArray(raw) ? raw : {}) as Raw;
-  const list = (Array.isArray(raw) ? raw : (top.items ?? top.findings ?? [])) as unknown[];
-  const idxSample = top.sample === true;
-  const out: Finding[] = [];
-  for (const e of list) {
-    if (typeof e === 'string') {
-      const name = e.replace(/^findings\//, '');
-      const fr = await fetch(base() + 'findings/' + name, { cache: 'no-cache' }).catch(() => null);
-      const fj = fr && fr.ok ? ((await fr.json().catch(() => null)) as Raw | null) : null;
-      if (fj) out.push(toFinding(fj, 'findings/' + name, idxSample));
-    } else if (e && typeof e === 'object') {
-      const o = e as Raw;
-      out.push(toFinding(o, str(o, 'file') ? 'findings/' + str(o, 'file')!.replace(/^findings\//, '') : null, idxSample));
-    }
-  }
-  return out.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+/** An absent or empty findings index hides the findings section. */
+export async function loadFindings() {
+  const index = await getJson<FindingIndex | SampleFindingIndex>('findings/index.json').catch(() => null);
+  if (index?.version !== 1 || !Array.isArray(index.items)) return [];
+  const sample = index.producer === 'peglens-dev-sample/v1' && index.sample === true;
+  if (!sample && index.producer !== LIVE_PRODUCER) return [];
+  return index.items.map((item) => {
+    const { basis, gapPct, window } = item;
+    const summary = [
+      item.verdict.replace(/-/g, ' '),
+      `gap ${gapPct.first.toFixed(2)}% to ${gapPct.last.toFixed(2)}%`,
+      `${item.samples} ${sample ? 'sample observations' : 'live samples'} over ${window.hours.toFixed(1)} h`,
+      `basis: Solana pool SOL quote${basis.dex ? ` (${basis.dex})` : ''}`,
+      `reserve ${usd(basis.reserveUsdMin)} min, ${usd(basis.reserveUsdLast)} last`,
+    ].join(' · ');
+    const inputs = item.inputs.flatMap(({ path }) => {
+      const href = findingHref(path);
+      return href ? [{ label: path, href }] : [];
+    });
+    const attestation = item.attestations.find((attest) => attest.signature === item.memoSignature && attest.dailySha256Matches);
+    return {
+      date: item.date, title: item.title, summary, inputs, sample,
+      report: sample ? null : findingHref(item.md),
+      memo: attestation?.explorerUrl.startsWith('https://') ? attestation.explorerUrl : null,
+    };
+  });
 }
 /** Resolve a finding link: absolute URLs only when https, otherwise relative to the data folder. */
 export function findingHref(v: string | undefined): string | null {

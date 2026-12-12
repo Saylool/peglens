@@ -58,9 +58,9 @@ const app = $('#app');
     const list = el('div', { id: 'findings' });
     for (const f of findings) {
       list.append(el('div', { class: 'finding' },
-        el('div', { class: 'meta' }, f.date ?? '', f.sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null),
-        el('b', {}, f.title ?? 'Finding'),
-        f.summary ? el('p', {}, f.summary) : null,
+        el('div', { class: 'meta' }, f.date, f.sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null),
+        el('b', {}, f.title),
+        el('p', {}, f.summary),
         el('div', { class: 'links2' },
           ...f.inputs.map((x) => el('a', { class: 'attr', href: x.href, target: '_blank', rel: 'noopener', title: 'Exact input file behind this finding' }, `Input: ${x.label}`)),
           f.report ? el('a', { class: 'attr', href: f.report, target: '_blank', rel: 'noopener' }, 'Finding memo (text)') : null,
@@ -70,11 +70,13 @@ const app = $('#app');
     app.append(el('h2', {}, 'Findings'), el('div', { class: 'card' }, list, el('div', { class: 'cardfoot' }, attribution())));
   }
 
-  const rep = await loadReport(latest.generatedAt);
-  if (rep) {
-    const text = rep.trim();
+  const report = await loadReport(latest);
+  if (report) {
+    const text = report.text.trim();
     app.append(el('h2', {}, 'Daily peg report'), el('div', { class: 'card' }, el('pre', { class: 'report', id: 'report' }, text),
-      el('div', { class: 'cardfoot' }, attribution(), copyButton('Copy report', () => text))));
+      el('div', { class: 'cardfoot' }, attribution(),
+        el('a', { class: 'attr', href: report.href, target: '_blank', rel: 'noopener' }, 'Frozen daily report (text)'),
+        copyButton('Copy report', () => text))));
   }
   footer(latest);
 })();

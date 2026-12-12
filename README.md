@@ -46,6 +46,13 @@ npm ci && npm run demo
 | `/embed/?t=jitosol` | Embeddable chart widget |
 | `/method.html` | Method, modeled vs sampled history, limits |
 
+The demo board banner should show **SAMPLE DATA.** exactly once. To verify it with the headless smoke test, run:
+
+```bash
+npm run build
+npx tsx tests/web/smoke.spec.ts
+```
+
 ## Run with your own key
 
 Get a free CoinGecko Demo key at https://www.coingecko.com/en/api, then:

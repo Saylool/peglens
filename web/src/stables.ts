@@ -1,6 +1,7 @@
 import type { Chart } from 'chart.js';
+import type { HistoryPoint } from '../../src/core/types';
 import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge, sampleBadge, sampleBanner, pricingPool } from './lib';
-import { devChart, isAggregate, fmtDay, type Pt } from './chart';
+import { devChart, isAggregate, fmtDay } from './chart';
 
 nav('stables');
 const app = $('#app');
@@ -37,8 +38,8 @@ const charts: Chart[] = [];
     const wobble = el('span', { class: 'meta' }, '');
     grid.append(el('div', { class: 'card' }, el('div', { class: 'emb-head' }, el('b', {}, t.symbol), wobble), el('div', { class: 'chart sm' }, canvas), el('div', { class: 'cardfoot' }, attribution())));
     loadHistory(t.symbol).then((h) => {
-      const pts = h.points as Pt[];
-      const max = (xs: Pt[]) => Math.max(0, ...xs.map((p) => Math.abs(p.discountPct ?? 0)));
+      const pts = h.points;
+      const max = (xs: HistoryPoint[]) => Math.max(0, ...xs.map((p) => Math.abs(p.discountPct ?? 0)));
       const labeled = pts.some((p) => p.marketSource);
       if (!labeled) wobble.textContent = `max wobble ${max(pts).toFixed(3)}% (source not labeled)`;
       else {

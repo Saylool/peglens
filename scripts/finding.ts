@@ -6,25 +6,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MIN_RESERVE_USD, type HistoryFileV11, type HistoryPointV11, type LatestFileV11 } from '../src/core/compute';
-import type { AttestFile } from '../src/core/types';
-import { isLiveJson, isSampleJson, LIVE_PRODUCER } from './snapshot';
+import { MIN_RESERVE_USD } from '../src/core/compute';
+import { LIVE_PRODUCER, type AttestFile, type FindingFile, type FindingIndex, type FindingIndexItem, type HistoryFile, type HistoryPoint, type LatestFile } from '../src/core/types';
+import { isLiveJson, isSampleJson } from './snapshot';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const NEAR_FAIR_PCT = 0.1;
-
-export interface FindingFile {
-  version: 1; producer: typeof LIVE_PRODUCER; generatedAt: string; symbol: string; mint: string;
-  verdict: 'discount' | 'premium' | 'near-fair-value'; nearFairPct: number; samples: number;
-  window: { from: string; to: string; hours: number };
-  gapPct: { first: number; last: number; changePp: number; mean: number; min: number; max: number };
-  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number };
-  fairRate: { first: number; last: number }; marketRate: { first: number; last: number };
-  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number }>; // the exact samples used
-  inputs: Array<{ path: string; sha256: string }>;
-  attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
-  headline: string;
-}
 
 export class FindingError extends Error {}
 
@@ -41,7 +28,7 @@ function readLive<T>(path: string, what: string): T {
 }
 
 /** Sampled live points with an on-chain pool quote of a liquid pool and both rates present. */
-export function usableSamples(h: HistoryFileV11, minReserve = MIN_RESERVE_USD): HistoryPointV11[] {
+export function usableSamples(h: HistoryFile, minReserve = MIN_RESERVE_USD): HistoryPoint[] {
   return h.points
     .filter((p) => p.kind === 'sampled' && p.marketSource === 'onchain-pool' && p.fairRate !== null && p.marketRate !== null && p.discountPct !== null && (p.reserveUsd ?? 0) >= minReserve)
     .sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
@@ -54,12 +41,12 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
   const data = resolve(root, 'data');
   const near = opts.nearFairPct ?? NEAR_FAIR_PCT;
   const latestPath = resolve(data, 'latest.json');
-  const latest = readLive<LatestFileV11>(latestPath, 'data/latest.json');
+  const latest = readLive<LatestFile>(latestPath, 'data/latest.json');
   const lsts = latest.tokens.filter((t) => t.kind === 'lst');
   const candidates = (opts.symbol ? lsts.filter((t) => t.symbol.toLowerCase() === opts.symbol!.toLowerCase()) : lsts).map((t) => {
     const path = resolve(data, 'history', `${t.symbol}.json`);
     if (!existsSync(path)) return null;
-    const h = readLive<HistoryFileV11>(path, `data/history/${t.symbol}.json`);
+    const h = readLive<HistoryFile>(path, `data/history/${t.symbol}.json`);
     const s = usableSamples(h);
     return { t, path, s, meanAbs: s.reduce((a, p) => a + Math.abs(p.discountPct as number), 0) / Math.max(1, s.length) };
   }).filter((c): c is NonNullable<typeof c> => c !== null);
@@ -73,7 +60,7 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
   const hours = (Date.parse(last.t) - Date.parse(first.t)) / 3_600_000;
   const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
   const verdict: FindingFile['verdict'] = gaps.every((g) => Math.abs(g) < near) ? 'near-fair-value' : mean < 0 ? 'discount' : 'premium';
-  const pv = (t as { pricingVenue?: { poolAddress: string; dex: string } | null }).pricingVenue ?? null;
+  const pv = t.pricingVenue;
 
   // Inputs: history, latest, every daily file and frozen report covering the window.
   const days = [...new Set(s.map((p) => p.t.slice(0, 10)))];
@@ -126,15 +113,6 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
 export function recheckFinding(f: FindingFile): string[] {
   return f.points.filter((p) => Math.abs(r4((p.marketRate / p.fairRate - 1) * 100) - p.discountPct) > 1e-4).map((p) => p.t);
 }
-
-/** One entry of data/findings/index.json: link fields for the list + the summary fields the UI shows. */
-export interface FindingIndexItem {
-  date: string; symbol: string; title: string; json: string; md: string; memoSignature: string | null;
-  generatedAt: string; verdict: FindingFile['verdict']; samples: number; window: FindingFile['window'];
-  gapPct: FindingFile['gapPct']; basis: FindingFile['basis']; inputs: FindingFile['inputs'];
-  attestations: FindingFile['attestations']; headline: string;
-}
-export interface FindingIndex { version: 1; producer: typeof LIVE_PRODUCER; items: FindingIndexItem[]; }
 
 /** Insert or replace the entry for (date, symbol); newest first. Unsigned/sample index files are not merged. */
 export function updateFindingIndex(root: string, f: FindingFile): string {

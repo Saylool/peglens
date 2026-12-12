@@ -159,6 +159,8 @@ export function backfillFairValue(
       discountPct: null,
       kind: 'modeled',
       errorBandPct: k * BAND_PCT_PER_EPOCH,
+      marketSource: null,
+      reserveUsd: null,
     });
   }
   return points;

@@ -62,6 +62,32 @@ jobs:
           CG_PLAN: ${{ vars.CG_PLAN || 'demo' }}
         run: npm run snapshot
 
+      - name: Generate finding when live samples are available
+        run: |
+          set -euo pipefail
+          ready=$(node --import tsx <<'JS'
+          const { isLiveJson, readJson } = require('./scripts/snapshot.ts');
+          const latest = readJson('data/latest.json');
+          const ready = isLiveJson(latest) && latest.tokens.some(({ kind, symbol }) => {
+            if (kind !== 'lst') return false;
+            const history = readJson(`data/history/${symbol}.json`);
+            if (!isLiveJson(history)) return false;
+            const times = history.points.filter((point) => point.kind === 'sampled').map((point) => point.t);
+            return new Set(times).size >= 2;
+          });
+          console.log(ready ? 'yes' : 'no');
+          JS
+          )
+          if [[ "$ready" != yes ]]; then
+            echo "Finding skipped. An LST needs at least two live samples."
+            exit 0
+          fi
+          npm run finding || {
+            status=$?
+            if [[ "$status" -ne 2 ]]; then exit "$status"; fi
+            echo "Finding declined. Continuing with the snapshot."
+          }
+
       # The scan must pass before anything is committed, pushed or deployed.
       - name: Secret scan (data, before commit)
         run: bash scripts/secret-scan.sh data

@@ -7,9 +7,9 @@ import { BudgetExceededError, createCoinGeckoClient, WSOL_MINT, type FetchFn } f
 import { decodeFairRate } from '../src/core/fairvalue';
 import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
-import type { LatestFile } from '../src/core/types';
+import { LIVE_PRODUCER, type LatestFile } from '../src/core/types';
 import { fixtureReply } from '../data-fixtures/coingecko/routes';
-import { coinIdMap, collect, isLiveJson, isSampleJson, LIVE_PRODUCER, maybeAttest, quarantineLegacyData, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
+import { coinIdMap, collect, isLiveJson, isSampleJson, maybeAttest, quarantineLegacyData, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');

@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createBudget } from '../src/core/budget';
 import { createCoinGeckoClient, type FetchFn } from '../src/core/coingecko';
-import type { HistoryFileV11 } from '../src/core/compute';
+import type { FindingIndex, HistoryFile } from '../src/core/types';
 import { decodeFairRate } from '../src/core/fairvalue';
 import { TOKENS } from '../src/core/tokens';
 import { fixtureReply } from '../data-fixtures/coingecko/routes';
 import { coinIdMap, collect, isLiveJson, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
-import { buildFinding, FindingError, recheckFinding, writeFinding, type FindingIndex } from '../scripts/finding';
+import { buildFinding, FindingError, recheckFinding, writeFinding } from '../scripts/finding';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');
@@ -42,7 +42,7 @@ async function liveRoot(n: number) {
 describe('history coverage and market source labels', () => {
   it('every token keeps daily market observations; sources say on-chain pool vs aggregate', async () => {
     const { root } = await liveRoot(1);
-    const h = (s: string) => JSON.parse(readFileSync(join(root, 'data/history', `${s}.json`), 'utf8')) as HistoryFileV11;
+    const h = (s: string) => JSON.parse(readFileSync(join(root, 'data/history', `${s}.json`), 'utf8')) as HistoryFile;
     const msol = h('mSOL');
     expect(msol.points.filter((p) => p.kind === 'modeled')).toHaveLength(0);          // no fair anchor
     expect(msol.points.filter((p) => p.kind === 'market').length).toBeGreaterThanOrEqual(30);

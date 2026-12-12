@@ -9,12 +9,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBudget } from '../src/core/budget';
 import { createCoinGeckoClient, TTL, WSOL_MINT, type CoinGeckoClient, type Candle, type Pool } from '../src/core/coingecko';
-import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4, type HistoryFileV11, type HistoryPointV11, type LatestFileV11, type MarketSource } from '../src/core/compute';
+import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4 } from '../src/core/compute';
 import { buildReport, SAMPLE_REPORT_LINE } from '../src/core/report';
 import { getFairRatesWithContext } from '../src/core/fairvalue';
 import { backfillFairValue, loadBackfillTiming, type EpochTiming } from '../src/core/backfill';
 import { TOKENS } from '../src/core/tokens';
-import type { FairRate, HistoryFile, HistoryPoint, LatestFile, TokenMeta } from '../src/core/types';
+import { LIVE_PRODUCER, type DailyFile, type FairRate, type HistoryFile, type HistoryPoint, type LatestFile, type MarketSource, type TokenMeta } from '../src/core/types';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DAY = 86_400_000;
@@ -55,7 +55,6 @@ function isSampleFile(path: string): boolean {
 }
 
 /** Signature on every JSON this script writes; files without it were not produced by a live run. */
-export const LIVE_PRODUCER = 'peglens-snapshot/v1';
 export function isLiveJson(j: unknown): boolean {
   return !!j && typeof j === 'object' && (j as { producer?: unknown }).producer === LIVE_PRODUCER && !isSampleJson(j);
 }
@@ -119,11 +118,11 @@ export interface CollectInputs {
   timing: EpochTiming;
   currentEpoch: number;
   now: Date;
-  previousHistory: (symbol: string) => HistoryFile | HistoryFileV11 | null;
+  previousHistory: (symbol: string) => HistoryFile | null;
   log?: (msg: string) => void;
 }
 
-export interface CollectOutput { latest: LatestFileV11; histories: HistoryFileV11[]; }
+export interface CollectOutput { latest: Omit<LatestFile, 'reports'>; histories: HistoryFile[]; }
 
 /** Fetch the market side and build every output object (no file writes). */
 export async function collect(i: CollectInputs): Promise<CollectOutput> {
@@ -199,11 +198,11 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
   }
   const solChart = chart.get('solana');
   const cutoff = nowMs - HISTORY_DAYS * DAY;
-  const histories: HistoryFileV11[] = [];
+  const histories: HistoryFile[] = [];
 
   for (const t of tracked) {
     const snap = snaps.find((s) => s.mint === t.mint)!;
-    const prev = i.previousHistory(t.symbol) as HistoryFileV11 | null;
+    const prev = i.previousHistory(t.symbol);
     // Live samples are kept (31 days); modeled and market points are rebuilt every run.
     const prevSampled = (prev?.points ?? []).filter((p) => p.kind === 'sampled' && Date.parse(p.t) >= cutoff)
       .map((p) => ({ ...p, marketSource: p.marketSource ?? null, reserveUsd: p.reserveUsd ?? null }));
@@ -213,18 +212,18 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     const inWindow = (d: string) => Date.parse(`${d}T00:00:00Z`) >= cutoff && d !== today;
     // A stale market quote is not a new observation: the sample keeps the fresh on-chain fair rate only.
     const mStale = marketStale.get(t.mint) ?? true;
-    const pv = (snap as { pricingVenue?: { reserveUsd: number | null } | null }).pricingVenue ?? null;
+    const pv = snap.pricingVenue;
     const curSource: MarketSource | null = mStale ? null
       : t.kind === 'lst' ? (snap.marketMethod === 'pool-sol-quote' ? 'onchain-pool' : snap.marketMethod === 'usd-ratio' ? 'usd-ratio' : null)
       : snap.marketPriceUsd !== null ? 'onchain-pool' : null;
     const curMarket = mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd;
-    const current: HistoryPointV11 = {
+    const current: HistoryPoint = {
       t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: curMarket,
       discountPct: mStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
       marketSource: curMarket === null ? null : curSource,
       reserveUsd: curMarket !== null && curSource === 'onchain-pool' && t.kind === 'lst' ? pv?.reserveUsd ?? null : null,
     };
-    let points: HistoryPointV11[];
+    let points: HistoryPoint[];
     if (t.kind === 'lst') {
       const fair = fairByMint.get(t.mint);
       let sol: Map<string, number> | undefined;
@@ -239,13 +238,13 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
         const u = usdByDay?.get(d); const s2 = solChart?.get(d);
         return u !== undefined && s2 !== undefined && s2 > 0 ? { rate: u / s2, source: 'aggregate' } : null;
       };
-      const modeled: HistoryPointV11[] = fair ? backfillFairValue(fair, i.timing).filter((p) => Date.parse(p.t) >= cutoff).map((p) => {
+      const modeled: HistoryPoint[] = fair ? backfillFairValue(fair, i.timing).filter((p) => Date.parse(p.t) >= cutoff).map((p) => {
         const m = marketOn(p.t.slice(0, 10));
         return { ...p, kind: 'modeled' as const, fairRate: p.fairRate === null ? null : Number(p.fairRate.toFixed(9)), marketRate: m?.rate ?? null, discountPct: discountPct(m?.rate ?? null, p.fairRate), errorBandPct: p.errorBandPct === null ? null : round4(p.errorBandPct), marketSource: m?.source ?? null, reserveUsd: null };
       }) : [];
       // Daily market observations are kept even when there is no fair-value anchor (e.g. mSOL).
       const days = new Set([...(sol?.keys() ?? []), ...(usdByDay?.keys() ?? [])]);
-      const market: HistoryPointV11[] = [...days].filter(inWindow).sort().flatMap((d) => {
+      const market: HistoryPoint[] = [...days].filter(inWindow).sort().flatMap((d) => {
         const m = marketOn(d);
         return m ? [{ t: `${d}T00:00:00.000Z`, fairRate: null, marketRate: m.rate, discountPct: null, kind: 'market' as const, errorBandPct: null, marketSource: m.source, reserveUsd: null }] : [];
       });
@@ -253,7 +252,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     } else {
       // Stablecoins: daily CoinGecko aggregated closes (fair value is $1 by definition), labelled 'aggregate'
       // so they are not mistaken for Solana on-chain observations.
-      const market: HistoryPointV11[] = [...(usdByDay ?? new Map<string, number>()).entries()].filter(([d]) => inWindow(d))
+      const market: HistoryPoint[] = [...(usdByDay ?? new Map<string, number>()).entries()].filter(([d]) => inWindow(d))
         .map(([d, p]) => ({ t: `${d}T00:00:00.000Z`, fairRate: 1, marketRate: p, discountPct: stableDeviationPct(p), kind: 'market' as const, errorBandPct: null, marketSource: 'aggregate' as const, reserveUsd: null }));
       points = [...market, ...prevSampled, current];
     }
@@ -261,7 +260,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     histories.push({ version: 1, mint: t.mint, symbol: t.symbol, points });
   }
 
-  const latest: LatestFile = {
+  const latest: CollectOutput['latest'] = {
     version: 1,
     generatedAt: i.now.toISOString(),
     currentEpoch: i.currentEpoch,
@@ -304,7 +303,7 @@ export function writeOutputs(root: string, out: CollectOutput, opts: WriteOpts =
   const runReport = `report/${runReportName(out.latest.generatedAt)}`;
   const dailyReport = `report/${date}.md`;
   const reportText = buildReport(out.latest, { sample: opts.sampleReport });
-  const latest: LatestFileV11 = { ...out.latest, reports: { latest: runReport, daily: dailyReport } };
+  const latest: LatestFile = { ...out.latest, reports: { latest: runReport, daily: dailyReport } };
 
   const dailyPath = resolve(data, 'history', `${date}.json`);
   const frozenReportPath = resolve(data, dailyReport);
@@ -313,7 +312,8 @@ export function writeOutputs(root: string, out: CollectOutput, opts: WriteOpts =
   if (dailyCreated) {
     writeAtomic(frozenReportPath, reportText);
     const sha256 = createHash('sha256').update(reportText).digest('hex');
-    writeAtomic(dailyPath, json({ ...latest, frozenReport: { path: dailyReport, sha256 } }));
+    const daily: DailyFile = { ...latest, frozenReport: { path: dailyReport, sha256 } };
+    writeAtomic(dailyPath, json(daily));
   }
   const reportPath = resolve(data, runReport);
   if (!existsSync(reportPath)) writeAtomic(reportPath, reportText);

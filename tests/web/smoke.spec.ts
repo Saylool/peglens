@@ -44,6 +44,11 @@ await step('sample badge shows iff latest.json has sample:true', async () => {
     await page.waitForSelector('h1, .card');
     await page.waitForTimeout(300);
     assert.equal((await page.locator('.tag.sample, .sample-banner').count()) > 0, isSample, `${pth} sample badge`);
+    if (pth === '/index.html') {
+      const banners = await page.locator('.sample-banner').allTextContents();
+      assert.equal(banners.length, isSample ? 1 : 0, 'board sample banner count');
+      if (isSample) assert.equal((banners[0].match(/SAMPLE DATA\./g) ?? []).length, 1, 'board banner wording');
+    }
     await page.context().close();
   }
 });
@@ -100,6 +105,9 @@ await step('board: pricing-basis labels + findings section', async () => {
   assert.ok(!/USD ratio\b/.test(txt.replace(/LST\/wSOL USD ratio/g, '')), 'fallback is labeled LST/wSOL USD ratio');
   await page.waitForSelector('#findings');
   assert.ok((await page.locator('#findings a:has-text("Input")').count()) >= 1);
+  const index = await (await fetch(`${url}/data/findings/index.json`)).json();
+  assert.equal(await page.locator('#findings .finding').count(), index.items.length);
+  assert.equal(await page.locator('#findings .finding b').first().textContent(), index.items[0].title);
   assert.equal(errors.filter((e) => !e.includes('404')).length, 0, errors.join('; '));
   await shot(page, 'board-findings');
   await page.context().close();
@@ -119,6 +127,13 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await page.context().close();
   const b = await open('light', '/index.html');
   await b.page.waitForSelector('#report');
+  const latest = await (await fetch(`${url}/data/latest.json`)).json();
+  const frozen = latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`;
+  const reportLink = b.page.getByRole('link', { name: 'Frozen daily report (text)' });
+  assert.equal(await reportLink.getAttribute('href'), `./data/${frozen}`);
+  const report = await fetch(`${url}/data/${frozen}`);
+  assert.ok(report.ok);
+  assert.equal((await b.page.locator('#report').textContent())?.trim(), (await report.text()).trim());
   await b.page.getByRole('button', { name: 'Copy report' }).click();
   assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), (await b.page.locator('#report').innerText()).trim());
   await b.page.context().close();
