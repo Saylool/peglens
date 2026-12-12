@@ -1,39 +1,19 @@
-// No-key judge path: copy the committed fixtures into data/ and serve the site with Vite.
+// No-key judge path: serve the site with Vite, with /data/ mapped straight to the committed fixtures.
 // Usage: npm run demo                 (dev server on http://localhost:5173, Ctrl+C to stop)
-//        npm run demo -- --check      (start, fetch the board + data files once, stop; exit 1 on failure)
-//        npm run demo -- --force      (overwrite a data/ folder that holds real snapshots)
-// Zero CoinGecko calls, zero keys, zero RPC calls.
-import { cpSync, createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+//        npm run demo -- --check      (start, fetch the pages + data files once, stop; exit 1 on failure)
+// Zero CoinGecko calls, zero keys, zero RPC calls. Nothing is written to data/, so demo data can never
+// mix with live snapshots (fixtures are also flagged "sample": true; snapshot.ts purges any leftovers).
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer, type Plugin } from 'vite';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const FIX = resolve(ROOT, 'data-fixtures');
-const DATA = resolve(ROOT, 'data');
-const MARK = resolve(DATA, '.demo');
+export const DEMO_DATA = resolve(ROOT, 'data-fixtures');
 const MIME: Record<string, string> = { '.json': 'application/json', '.md': 'text/plain; charset=utf-8' };
 
-/** Copy fixtures into data/. Refuses to clobber real snapshot data unless forced. */
-export function installFixtures(opts: { force?: boolean; fixtures?: string; data?: string } = {}): void {
-  const fix = opts.fixtures ?? FIX;
-  const data = opts.data ?? DATA;
-  const mark = join(data, '.demo');
-  if (!existsSync(join(fix, 'latest.json'))) throw new Error('data-fixtures/latest.json missing');
-  if (existsSync(join(data, 'latest.json')) && !existsSync(mark) && !opts.force) {
-    throw new Error('data/ already holds real snapshot data; run with --force to replace it with the demo fixtures');
-  }
-  mkdirSync(data, { recursive: true });
-  for (const d of ['history', 'report']) rmSync(join(data, d), { recursive: true, force: true });
-  cpSync(join(fix, 'latest.json'), join(data, 'latest.json'));
-  cpSync(join(fix, 'history'), join(data, 'history'), { recursive: true });
-  cpSync(join(fix, 'report'), join(data, 'report'), { recursive: true });
-  if (existsSync(join(fix, 'attest.json'))) cpSync(join(fix, 'attest.json'), join(data, 'attest.json'));
-  writeFileSync(mark, 'data/ was filled by npm run demo from data-fixtures/ (SYNTHETIC market data)\n');
-}
-
-/** Serves /data/* (and /embed/../data/*) from the repo's data/ folder; Vite's root is web/. */
-function dataPlugin(): Plugin {
+/** Serves /data/* (and /embed/../data/*) from a data folder (default: the fixtures); Vite's root is web/. */
+export function dataPlugin(dir = DEMO_DATA): Plugin {
   return {
     name: 'peglens-data',
     configureServer(server) {
@@ -41,8 +21,8 @@ function dataPlugin(): Plugin {
         const url = decodeURIComponent((req.url ?? '').split('?')[0]);
         const i = url.indexOf('/data/');
         if (i < 0) return next();
-        const file = resolve(DATA, url.slice(i + 6));
-        if (!file.startsWith(DATA + sep) || !existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; res.end('not found'); return; }
+        const file = resolve(dir, url.slice(i + 6));
+        if (url.slice(i + 6).startsWith('coingecko/') || url.slice(i + 6).startsWith('accounts/') || !file.startsWith(dir + sep) || !existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; res.end('not found'); return; }
         res.setHeader('content-type', MIME[extname(file)] ?? 'application/octet-stream');
         createReadStream(file).pipe(res);
       });
@@ -52,8 +32,9 @@ function dataPlugin(): Plugin {
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  installFixtures({ force: args.includes('--force') });
-  console.log('[demo] fixtures copied to data/ (SYNTHETIC market data, real on-chain fair rates)');
+  if (!existsSync(resolve(DEMO_DATA, 'latest.json'))) throw new Error('data-fixtures/latest.json missing');
+  if (JSON.parse(readFileSync(resolve(DEMO_DATA, 'latest.json'), 'utf8')).sample !== true) throw new Error('data-fixtures/latest.json is not flagged sample');
+  console.log('[demo] serving data-fixtures/ as /data/ - SAMPLE DATA: market-side prices are synthetic, on-chain fair rates are real. data/ is not touched.');
   const check = args.includes('--check');
   const server = await createServer({
     configFile: resolve(ROOT, 'vite.config.ts'),
@@ -71,7 +52,8 @@ async function main(): Promise<void> {
       const r = await fetch(base + p);
       if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
     }
-    const latest = await (await fetch(`${base}/data/latest.json`)).json() as { tokens: unknown[]; attribution: string };
+    const latest = await (await fetch(`${base}/data/latest.json`)).json() as { tokens: unknown[]; attribution: string; sample?: boolean };
+    if (latest.sample !== true) throw new Error('served latest.json is not flagged sample');
     const date = (latest as unknown as { generatedAt: string }).generatedAt.slice(0, 10);
     const rep = await fetch(`${base}/data/report/${date}.md`);
     if (!rep.ok) throw new Error('report missing');
@@ -85,4 +67,3 @@ async function main(): Promise<void> {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((e) => { console.error(`[demo] failed: ${(e as Error).message}`); process.exit(1); });
 }
-export { MARK };

@@ -3,12 +3,12 @@
 // writes data/latest.json, data/history/<symbol>.json, data/history/<YYYY-MM-DD>.json (daily file, once per UTC day),
 // data/report/<YYYY-MM-DD>.md, and attests the daily file on devnet when DEVNET_ATTESTER_KEY is set.
 import { Connection } from '@solana/web3.js';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBudget } from '../src/core/budget';
-import { createCoinGeckoClient, WSOL_MINT, type CoinGeckoClient, type Candle, type Pool } from '../src/core/coingecko';
-import { buildTokenSnapshot, discountPct, selectPoolsForMulti, stableDeviationPct, topVenues, round4 } from '../src/core/compute';
+import { createCoinGeckoClient, TTL, WSOL_MINT, type CoinGeckoClient, type Candle, type Pool } from '../src/core/coingecko';
+import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4 } from '../src/core/compute';
 import { buildReport } from '../src/core/report';
 import { getFairRatesWithContext } from '../src/core/fairvalue';
 import { backfillFairValue, loadBackfillTiming, type EpochTiming } from '../src/core/backfill';
@@ -42,6 +42,38 @@ function writeAtomic(path: string, text: string): void {
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, text);
   renameSync(tmp, path);
+}
+
+/** Fixture files carry `"sample": true` (synthetic market side). Live pipeline files never do. */
+export function isSampleJson(j: unknown): boolean {
+  return !!j && typeof j === 'object' && (j as { sample?: unknown }).sample === true;
+}
+function isSampleFile(path: string): boolean {
+  if (path.endsWith('.md')) { try { return readFileSync(path, 'utf8').includes('SAMPLE DATA'); } catch { return false; } }
+  return isSampleJson(readJson<unknown>(path));
+}
+
+/**
+ * Remove synthetic demo leftovers from root/data before a live run, so sample points never enter the
+ * real history and a sample daily file is never attested. Covers the legacy demo layout (data/.demo
+ * marker, fixtures copied into data/) and any file flagged sample. Returns the removed paths.
+ */
+export function purgeSampleData(root: string): string[] {
+  const data = resolve(root, 'data');
+  const removed: string[] = [];
+  const legacyDemo = existsSync(resolve(data, '.demo'));
+  const drop = (p: string) => { rmSync(p, { force: true }); removed.push(p); };
+  if (legacyDemo) drop(resolve(data, '.demo'));
+  for (const f of ['latest.json', 'attest.json']) {
+    const p = resolve(data, f);
+    if (existsSync(p) && ((legacyDemo && f === 'latest.json') || isSampleFile(p))) drop(p);
+  }
+  for (const dir of ['history', 'report']) {
+    const d = resolve(data, dir);
+    if (!existsSync(d)) continue;
+    for (const f of readdirSync(d)) { const p = resolve(d, f); if (legacyDemo || isSampleFile(p)) drop(p); }
+  }
+  return removed;
 }
 
 const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -84,41 +116,56 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
   const ids = [...new Set(i.coinIds.values())];
   let agg = new Map<string, number>();
   if (ids.length) {
-    try { agg = note(await cg.simplePrices(ids)).data; } catch (e) { log(`simple/price skipped: ${(e as Error).message}`); }
+    try {
+      const r = note(await cg.simplePrices(ids));
+      // A stale aggregated price is not published (the column is optional in the contract).
+      if (!r.stale) agg = r.data; else log('simple/price stale: aggregated column left empty');
+    } catch (e) { log(`simple/price skipped: ${(e as Error).message}`); }
   }
 
   // #3 pool discovery per LST/stable, then #4 one pools/multi refresh for the chosen venues.
   const tracked = tokens.filter((t) => t.kind !== 'ref');
   const poolsByMint = new Map<string, Pool[]>();
-  const poolStale = new Set<string>();
+  // Provenance of every pool quote: a quote is stale if its response came from stale cache or is older
+  // than the pools/multi refresh cadence (daily discovery data must not pass as a current price).
+  const poolAge = new Map<string, { stale: boolean; fetchedAt: string }>();
+  const quoteIsStale = (r: { stale: boolean; fetchedAt: string }) => r.stale || nowMs - Date.parse(r.fetchedAt) > TTL.poolsMulti;
   for (const t of tracked) {
     try {
       const r = note(await cg.tokenPools(t.mint));
       poolsByMint.set(t.mint, r.data);
-      if (r.stale) poolStale.add(t.mint);
+      for (const p of r.data) poolAge.set(p.address, { stale: quoteIsStale(r), fetchedAt: r.fetchedAt });
     } catch (e) { log(`pools for ${t.symbol} skipped: ${(e as Error).message}`); poolsByMint.set(t.mint, []); }
   }
   const chosen = selectPoolsForMulti(poolsByMint, tracked);
   let fresh: Pool[] = [];
   if (chosen.length) {
-    try { fresh = note(await cg.poolsMulti(chosen)).data; } catch (e) { log(`pools/multi skipped: ${(e as Error).message}`); }
+    try {
+      const r = note(await cg.poolsMulti(chosen));
+      fresh = r.data.filter((p) => chosen.includes(p.address));
+      for (const p of fresh) poolAge.set(p.address, { stale: quoteIsStale(r), fetchedAt: r.fetchedAt });
+    } catch (e) { log(`pools/multi skipped: ${(e as Error).message}`); }
   }
   const freshByAddr = new Map(fresh.map((p) => [p.address, p]));
+  const poolStale = (a: string) => poolAge.get(a)?.stale ?? true;
 
   const fairByMint = new Map(i.fairRates.map((f) => [f.mint, f]));
-  const snaps = tokens.map((t) => {
-    // Use the fresh pools/multi copy where available, discovery data otherwise.
+  const results = tokens.map((t) => {
+    // Use the fresh pools/multi copy where available, discovery data otherwise (flagged stale by poolAge).
     const pools = (poolsByMint.get(t.mint) ?? []).map((p) => freshByAddr.get(p.address) ?? p);
-    return buildTokenSnapshot({
+    return buildToken({
       token: t,
       fair: fairByMint.get(t.mint) ?? null,
       price: prices.data.get(t.mint) ?? null,
       solUsd,
       aggregatedUsd: i.coinIds.has(t.mint) ? agg.get(i.coinIds.get(t.mint) as string) ?? null : null,
       pools,
-      cgStale: prices.stale || poolStale.has(t.mint),
+      priceStale: prices.stale,
+      poolStale,
     });
   });
+  const snaps = results.map((r) => r.snapshot);
+  const marketStale = new Map(results.map((r) => [r.snapshot.mint, r.marketStale]));
 
   // History: #6 market_chart per coin id (USD), #5 pool OHLCV per LST top SOL pool (in SOL).
   const chart = new Map<string, Map<string, number>>();
@@ -135,17 +182,19 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     const prevSampled = (prev?.points ?? []).filter((p) => p.kind === 'sampled' && Date.parse(p.t) >= cutoff);
     const id = i.coinIds.get(t.mint);
     const usdByDay = id ? chart.get(id) : undefined;
+    // A stale market quote is not a new observation: the sample keeps the fresh on-chain fair rate only.
+    const mStale = marketStale.get(t.mint) ?? true;
     const current: HistoryPoint = {
-      t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd,
-      discountPct: snap.discountPct, kind: 'sampled', errorBandPct: null,
+      t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd,
+      discountPct: mStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
     };
     let points: HistoryPoint[];
     if (t.kind === 'lst') {
       const fair = fairByMint.get(t.mint);
       let sol: Map<string, number> | undefined;
-      const top = topVenues(poolsByMint.get(t.mint) ?? [], t.mint, 'lst').find((v) => v.priceInSol !== null);
-      if (top) {
-        try { sol = closesByDay(note(await cg.poolOhlcvDay(top.poolAddress, t.mint, HISTORY_DAYS)).data); } catch (e) { log(`ohlcv ${t.symbol} skipped: ${(e as Error).message}`); }
+      const solPool = marketRateLst(allVenues(poolsByMint.get(t.mint) ?? [], t.mint), null, null).poolAddress;
+      if (solPool) {
+        try { sol = closesByDay(note(await cg.poolOhlcvDay(solPool, t.mint, HISTORY_DAYS)).data); } catch (e) { log(`ohlcv ${t.symbol} skipped: ${(e as Error).message}`); }
       }
       const marketOn = (iso: string): number | null => {
         const d = iso.slice(0, 10);
@@ -194,7 +243,8 @@ export function writeOutputs(root: string, out: CollectOutput): { date: string; 
   writeAtomic(resolve(data, 'latest.json'), json(out.latest));
   for (const h of out.histories) writeAtomic(resolve(data, 'history', `${h.symbol}.json`), json(h));
   const dailyPath = resolve(data, 'history', `${date}.json`);
-  const dailyCreated = !existsSync(dailyPath);
+  // A sample daily file (left by a demo) is replaced by the live one; a live daily file is never rewritten.
+  const dailyCreated = !existsSync(dailyPath) || isSampleFile(dailyPath);
   if (dailyCreated) writeAtomic(dailyPath, json(out.latest));
   writeAtomic(resolve(data, 'report', `${date}.md`), buildReport(out.latest));
   return { date, dailyPath, dailyCreated };
@@ -203,6 +253,8 @@ export function writeOutputs(root: string, out: CollectOutput): { date: string; 
 /** Attest the daily file via lane C's exported attestDaily (dynamic import; skipped without a key). */
 export async function maybeAttest(date: string, root: string, log: (m: string) => void): Promise<void> {
   if (!process.env.DEVNET_ATTESTER_KEY) { log('attest: DEVNET_ATTESTER_KEY not set, skipped'); return; }
+  const daily = resolve(root, 'data/history', `${date}.json`);
+  if (!existsSync(daily) || isSampleFile(daily)) { log('attest: daily file missing or SAMPLE data, skipped'); return; }
   let mod: { attestDaily?: (dateFile: string, opts?: { root?: string }) => Promise<{ signature: string; explorerUrl: string }> };
   try { mod = await import('./attest'); } catch { log('attest: scripts/attest.ts not available, skipped'); return; }
   if (typeof mod.attestDaily !== 'function') { log('attest: attestDaily export missing, skipped'); return; }
@@ -225,9 +277,11 @@ async function main(): Promise<void> {
   const fairRates = fr.rates;
   let timing: EpochTiming;
   try { timing = await loadBackfillTiming(conn, fr.epochInfo, now.getTime()); }
-  catch (e) { log(`epoch timing RPC failed, using slot-time estimate: ${(e as Error).message}`); timing = { slotIndex: fr.epochInfo.slotIndex, slotsInEpoch: fr.epochInfo.slotsInEpoch, nowMs: now.getTime() }; }
+  catch (e) { log(`epoch timing RPC failed, using slot-time estimate: ${(e as Error).message}`); timing = { epoch: fr.epochInfo.epoch, slotIndex: fr.epochInfo.slotIndex, slotsInEpoch: fr.epochInfo.slotsInEpoch, nowMs: now.getTime() }; }
   log(`fair rates: ${fairRates.length}/${TOKENS.filter((t) => t.kind === 'lst').length} LSTs, epoch ${fr.epoch}`);
 
+  const purged = purgeSampleData(ROOT);
+  if (purged.length) log(`removed ${purged.length} SAMPLE/demo files from data/ before the live run`);
   const budget = createBudget({ file: resolve(ROOT, 'data/budget.json') });
   const cg = createCoinGeckoClient({ budget, cacheDir: resolve(ROOT, 'data/cache') });
   const coinIds = coinIdMap(TOKENS, readJson<CoinIdsFile>(resolve(ROOT, COIN_IDS_FILE)));
@@ -236,7 +290,7 @@ async function main(): Promise<void> {
     cg, tokens: TOKENS, coinIds, fairRates, now, log,
     timing,
     currentEpoch: fr.epoch,
-    previousHistory: (s) => readJson<HistoryFile>(resolve(ROOT, 'data/history', `${s}.json`)),
+    previousHistory: (s) => { const h = readJson<HistoryFile>(resolve(ROOT, 'data/history', `${s}.json`)); return isSampleJson(h) ? null : h; },
   });
   const w = writeOutputs(ROOT, out);
   log(`wrote data/latest.json, ${out.histories.length} history files, report ${w.date}; CoinGecko http=${cg.stats.httpCalls} cache=${cg.stats.cacheHits} stale=${cg.stats.staleServed}; budget ${out.latest.budget.callsToday}/${out.latest.budget.limit}`);

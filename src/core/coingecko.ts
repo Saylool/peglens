@@ -244,7 +244,9 @@ export function createCoinGeckoClient(opts: ClientOpts = {}) {
         return staleFallback(new CoinGeckoHttpError(res.status, path));
       }
       if (res.status !== 200) return staleFallback(new CoinGeckoHttpError(res.status, path));
-      const body = await res.json();
+      let body: unknown;
+      // A 200 with an unreadable body is treated like any other failed fetch (stale cache or a body-free error).
+      try { body = await res.json(); } catch { return staleFallback(new Error(`CoinGecko response for ${path} is not valid JSON`)); }
       const parsed = schema.safeParse(body);
       if (!parsed.success) return staleFallback(new Error(`CoinGecko response for ${path} failed validation: ${parsed.error.issues[0]?.message ?? 'invalid'}`));
       const fetchedAt = writeCache(path, body);
@@ -264,10 +266,11 @@ export function createCoinGeckoClient(opts: ClientOpts = {}) {
       const path = `/onchain/simple/networks/${NETWORK}/token_price/${mints.join(',')}?include_total_reserve_in_usd=true&include_24hr_vol=true`;
       const r = await request(path, OnchainTokenPriceSchema, TTL.tokenPrice);
       const a = r.data.data.attributes;
-      const byLower = new Map(mints.map((m) => [m.toLowerCase(), m]));
+      // Base58 is case-sensitive: only exact address matches are accepted.
+      const wanted = new Set(mints);
       const out = new Map<string, TokenPrice>();
       for (const [k, v] of Object.entries(a.token_prices)) {
-        const mint = byLower.get(k.toLowerCase());
+        const mint = wanted.has(k) ? k : undefined;
         const priceUsd = toNum(v);
         if (!mint || priceUsd === null) continue;
         out.set(mint, { mint, priceUsd, reserveUsd: toNum(a.total_reserve_in_usd?.[k]), volume24hUsd: toNum(a.h24_volume_usd?.[k]) });

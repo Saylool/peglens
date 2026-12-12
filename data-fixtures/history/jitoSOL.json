@@ -1,4 +1,6 @@
 {
+ "sample": true,
+ "sampleNote": "SAMPLE DATA: CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.",
  "version": 1,
  "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
  "symbol": "jitoSOL",

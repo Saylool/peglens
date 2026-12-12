@@ -1,9 +1,14 @@
 // CoinGecko call budget guard (SPEC section 5). Counts every outgoing HTTP attempt in data/budget.json
 // and refuses to go past the daily limit (default 250) so the Demo plan's 10k/month cap is never hit.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+// File-backed budgets re-read, check and update the counter under an exclusive lock file on every
+// reservation, so several writers (snapshot, resolve-ids, a second snapshot) share one daily allowance.
+// A counter file that exists but cannot be read is treated as exhausted, never as a fresh day.
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export const DAILY_LIMIT = 250;
+const LOCK_WAIT_MS = 5_000;
+const LOCK_STALE_MS = 30_000;
 
 export interface BudgetFile {
   version: 1;
@@ -15,10 +20,10 @@ export interface BudgetFile {
 }
 
 export interface Budget {
-  /** Calls already spent today (after day rollover). */
+  /** Calls already spent today (after day rollover). Returns the limit when the counter file is unreadable. */
   callsToday(): number;
   limit: number;
-  /** Reserve one call. Returns false (and does not count) when the daily limit is reached. */
+  /** Reserve one call. Returns false (and does not count) when the daily limit is reached or the counter is unreadable. */
   tryConsume(): boolean;
   snapshot(): BudgetFile;
 }
@@ -29,52 +34,93 @@ export interface BudgetOpts {
   now?: () => Date;
 }
 
+export class BudgetCorruptError extends Error {
+  constructor(file: string) { super(`budget counter ${file} is unreadable; refusing CoinGecko calls until it is fixed`); }
+}
+
 function fresh(now: Date, limit: number): BudgetFile {
   const iso = now.toISOString();
   return { version: 1, day: iso.slice(0, 10), callsToday: 0, month: iso.slice(0, 7), callsMonth: 0, limit };
 }
 
-function load(file: string | null, now: Date, limit: number): BudgetFile {
-  if (!file || !existsSync(file)) return fresh(now, limit);
-  try {
-    const j = JSON.parse(readFileSync(file, 'utf8')) as Partial<BudgetFile>;
-    if (j.version !== 1 || typeof j.day !== 'string' || typeof j.callsToday !== 'number') return fresh(now, limit);
-    return { ...fresh(now, limit), ...j, limit } as BudgetFile;
-  } catch {
-    return fresh(now, limit);
+/** Missing file -> fresh counter. Present but invalid -> BudgetCorruptError (never a free reset). */
+function load(file: string, now: Date, limit: number): BudgetFile {
+  if (!existsSync(file)) return fresh(now, limit);
+  let j: Partial<BudgetFile>;
+  try { j = JSON.parse(readFileSync(file, 'utf8')) as Partial<BudgetFile>; } catch { throw new BudgetCorruptError(file); }
+  if (j?.version !== 1 || typeof j.day !== 'string' || typeof j.callsToday !== 'number' || !Number.isFinite(j.callsToday) || j.callsToday < 0) throw new BudgetCorruptError(file);
+  return { ...fresh(now, limit), ...j, limit } as BudgetFile;
+}
+
+function rollover(s: BudgetFile, now: Date): BudgetFile {
+  const iso = now.toISOString();
+  const out = { ...s };
+  if (out.day !== iso.slice(0, 10)) { out.day = iso.slice(0, 10); out.callsToday = 0; }
+  if (out.month !== iso.slice(0, 7)) { out.month = iso.slice(0, 7); out.callsMonth = 0; }
+  return out;
+}
+
+const sleepSync = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Run fn while holding `<file>.lock` (created with O_EXCL). Breaks a lock older than 30 s (crashed writer). */
+export function withFileLock<T>(file: string, fn: () => T): T {
+  const lock = `${file}.lock`;
+  mkdirSync(dirname(file), { recursive: true });
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  let fd: number | null = null;
+  while (fd === null) {
+    try { fd = openSync(lock, 'wx'); } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      try { if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS) { unlinkSync(lock); continue; } } catch { continue; }
+      if (Date.now() > deadline) throw new Error(`budget lock ${lock} busy`);
+      sleepSync(10);
+    }
   }
+  try { return fn(); } finally {
+    closeSync(fd);
+    try { unlinkSync(lock); } catch { /* already gone */ }
+  }
+}
+
+function save(file: string, s: BudgetFile): void {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(s, null, 2) + '\n');
+  renameSync(tmp, file);
 }
 
 export function createBudget(opts: BudgetOpts = {}): Budget {
   const file = opts.file === undefined ? 'data/budget.json' : opts.file;
   const limit = opts.limit ?? DAILY_LIMIT;
   const now = opts.now ?? (() => new Date());
-  let state = load(file, now(), limit);
+  let mem = fresh(now(), limit); // in-memory mode only
 
-  const roll = (): void => {
-    const iso = now().toISOString();
-    if (state.day !== iso.slice(0, 10)) { state.day = iso.slice(0, 10); state.callsToday = 0; }
-    if (state.month !== iso.slice(0, 7)) { state.month = iso.slice(0, 7); state.callsMonth = 0; }
-  };
-  const save = (): void => {
-    if (!file) return;
-    mkdirSync(dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify(state, null, 2) + '\n');
-    renameSync(tmp, file);
-  };
+  if (!file) {
+    return {
+      limit,
+      callsToday: () => { mem = rollover(mem, now()); return mem.callsToday; },
+      tryConsume: () => {
+        mem = rollover(mem, now());
+        if (mem.callsToday >= limit) return false;
+        mem.callsToday += 1; mem.callsMonth += 1;
+        return true;
+      },
+      snapshot: () => { mem = rollover(mem, now()); return { ...mem }; },
+    };
+  }
 
+  const read = (): BudgetFile | null => {
+    try { return rollover(load(file, now(), limit), now()); } catch (e) { if (e instanceof BudgetCorruptError) return null; throw e; }
+  };
   return {
     limit,
-    callsToday: () => { roll(); return state.callsToday; },
-    tryConsume: () => {
-      roll();
-      if (state.callsToday >= limit) return false;
-      state.callsToday += 1;
-      state.callsMonth += 1;
-      save();
+    callsToday: () => read()?.callsToday ?? limit,
+    tryConsume: () => withFileLock(file, () => {
+      const s = read();
+      if (!s || s.callsToday >= limit) return false;
+      s.callsToday += 1; s.callsMonth += 1;
+      save(file, s);
       return true;
-    },
-    snapshot: () => { roll(); return { ...state }; },
+    }),
+    snapshot: () => { const s = read(); if (!s) throw new BudgetCorruptError(file); return s; },
   };
 }

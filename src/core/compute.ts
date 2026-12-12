@@ -52,21 +52,31 @@ export function toVenue(pool: Pool, mint: string): VenueQuote {
 
 const byReserveDesc = (a: { reserveUsd: number | null }, b: { reserveUsd: number | null }) => (b.reserveUsd ?? -1) - (a.reserveUsd ?? -1);
 
-/** Top venues for a token: pools containing it, sorted by reserve desc, at most 3. LSTs prefer SOL-quoted pools. */
-export function topVenues(pools: Pool[], mint: string, kind: TokenMeta['kind']): VenueQuote[] {
-  const mine = pools.filter((p) => involves(p, mint));
-  const dedup = [...new Map(mine.map((p) => [p.address, p])).values()];
-  const venues = dedup.map((p) => toVenue(p, mint)).sort(byReserveDesc);
-  if (kind !== 'lst') return venues.slice(0, MAX_VENUES);
-  const sol = venues.filter((v) => v.priceInSol !== null);
-  const rest = venues.filter((v) => v.priceInSol === null);
-  return [...sol, ...rest].slice(0, MAX_VENUES);
+/** Every pool that contains the token, deduplicated by address, as venues sorted by reserve desc. */
+export function allVenues(pools: Pool[], mint: string): VenueQuote[] {
+  const dedup = [...new Map(pools.filter((p) => involves(p, mint)).map((p) => [p.address, p])).values()];
+  return dedup.map((p) => toVenue(p, mint)).sort(byReserveDesc);
 }
 
-export interface MarketRate { rate: number | null; method: TokenSnapshot['marketMethod']; thin: boolean; }
+/**
+ * Contract topVenues: the (at most) 3 highest-reserve pools, sorted by reserve desc. If the pool that
+ * priced the discount is not among them, it replaces the third one so the reserve behind the price is
+ * always visible next to it (list stays reserve-sorted).
+ */
+export function topVenues(venues: VenueQuote[], pricingPool: string | null = null): VenueQuote[] {
+  const sorted = [...venues].sort(byReserveDesc);
+  const top = sorted.slice(0, MAX_VENUES);
+  if (pricingPool && !top.some((v) => v.poolAddress === pricingPool)) {
+    const used = sorted.find((v) => v.poolAddress === pricingPool);
+    if (used) { top.splice(Math.min(top.length, MAX_VENUES) - 1, 1, used); top.sort(byReserveDesc); }
+  }
+  return top;
+}
+
+export interface MarketRate { rate: number | null; method: TokenSnapshot['marketMethod']; thin: boolean; poolAddress: string | null; }
 
 /**
- * Market LST/SOL rate.
+ * Market LST/SOL rate, chosen independently of the reserve ranking:
  * 1. Deepest SOL-quoted pool with reserve >= MIN_RESERVE_USD -> 'pool-sol-quote'.
  * 2. Else LST USD / wSOL USD from the same token_price response (same timestamp) -> 'usd-ratio'.
  * 3. Else the deepest thin SOL pool -> 'pool-sol-quote' with thin=true.
@@ -74,10 +84,10 @@ export interface MarketRate { rate: number | null; method: TokenSnapshot['market
 export function marketRateLst(venues: VenueQuote[], lstUsd: number | null, solUsd: number | null): MarketRate {
   const sol = venues.filter((v) => v.priceInSol !== null && v.priceInSol > 0).sort(byReserveDesc);
   const liquid = sol.find((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
-  if (liquid) return { rate: liquid.priceInSol, method: 'pool-sol-quote', thin: false };
-  if (lstUsd !== null && solUsd !== null && solUsd > 0) return { rate: lstUsd / solUsd, method: 'usd-ratio', thin: sol.length > 0 };
-  if (sol[0]) return { rate: sol[0].priceInSol, method: 'pool-sol-quote', thin: true };
-  return { rate: null, method: null, thin: false };
+  if (liquid) return { rate: liquid.priceInSol, method: 'pool-sol-quote', thin: false, poolAddress: liquid.poolAddress };
+  if (lstUsd !== null && solUsd !== null && solUsd > 0) return { rate: lstUsd / solUsd, method: 'usd-ratio', thin: sol.length > 0, poolAddress: null };
+  if (sol[0]) return { rate: sol[0].priceInSol, method: 'pool-sol-quote', thin: true, poolAddress: sol[0].poolAddress };
+  return { rate: null, method: null, thin: false, poolAddress: null };
 }
 
 export interface SnapshotInputs {
@@ -85,40 +95,55 @@ export interface SnapshotInputs {
   fair: FairRate | null;
   price: TokenPrice | null;           // #1
   solUsd: number | null;              // #1 wSOL
-  aggregatedUsd: number | null;       // #2
+  aggregatedUsd: number | null;       // #2 (pass null when that response was stale)
   pools: Pool[];                      // #4 (or #3 when #4 is unavailable)
-  cgStale: boolean;                   // any CoinGecko input served from stale cache
+  priceStale: boolean;                // #1 response came from stale cache
+  poolStale: (address: string) => boolean; // pool quote is older than its refresh cadence or from stale cache
 }
 
-export function buildTokenSnapshot(i: SnapshotInputs): TokenSnapshot {
+export interface TokenResult { snapshot: TokenSnapshot; pricingPool: string | null; marketStale: boolean; }
+
+/** Build one contract row. `marketStale` tells the caller the market side must not be recorded as a new sample. */
+export function buildToken(i: SnapshotInputs): TokenResult {
   const { token } = i;
-  const venues = topVenues(i.pools, token.mint, token.kind);
+  const venues = allVenues(i.pools, token.mint);
   const marketPriceUsd = i.price?.priceUsd ?? null;
-  const base = { mint: token.mint, symbol: token.symbol, kind: token.kind, marketPriceUsd, aggregatedPriceUsd: i.aggregatedUsd, topVenues: venues };
+  const base = { mint: token.mint, symbol: token.symbol, kind: token.kind, marketPriceUsd, aggregatedPriceUsd: i.aggregatedUsd };
   if (token.kind === 'lst') {
     const m = marketRateLst(venues, marketPriceUsd, i.solUsd);
     const fairRate = i.fair?.rate ?? null;
+    const marketStale = m.method === 'pool-sol-quote' && m.poolAddress ? i.poolStale(m.poolAddress) : i.priceStale;
     return {
-      ...base,
-      fairRate,
-      marketRateInSol: m.rate,
-      marketMethod: m.method,
-      discountPct: discountPct(m.rate, fairRate),
-      stale: i.cgStale || (i.fair?.stale ?? true),
+      snapshot: {
+        ...base,
+        topVenues: topVenues(venues, m.poolAddress),
+        fairRate,
+        marketRateInSol: m.rate,
+        marketMethod: m.method,
+        discountPct: discountPct(m.rate, fairRate),
+        stale: marketStale || (i.fair?.stale ?? true),
+      },
+      pricingPool: m.poolAddress,
+      marketStale,
     };
   }
+  const tv = topVenues(venues);
   if (token.kind === 'stable') {
-    return { ...base, fairRate: 1, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: stableDeviationPct(marketPriceUsd), stale: i.cgStale };
+    return { snapshot: { ...base, topVenues: tv, fairRate: 1, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: stableDeviationPct(marketPriceUsd), stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
   }
-  return { ...base, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.cgStale };
+  return { snapshot: { ...base, topVenues: tv, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
 }
 
-/** Pick pools for pools/multi: per token the top `perToken` pools (LSTs: SOL-quoted first). Max 30 total. */
+export function buildTokenSnapshot(i: SnapshotInputs): TokenSnapshot { return buildToken(i).snapshot; }
+
+/** Pick pools for pools/multi: per token its top `perToken` pools by reserve plus, for LSTs, the pool that would price it. Max 30. */
 export function selectPoolsForMulti(poolsByMint: Map<string, Pool[]>, tokens: TokenMeta[], perToken = 2): string[] {
   const out: string[] = [];
+  const add = (a: string | null) => { if (a && !out.includes(a)) out.push(a); };
   for (const t of tokens) {
-    const v = topVenues(poolsByMint.get(t.mint) ?? [], t.mint, t.kind).slice(0, perToken);
-    for (const x of v) if (!out.includes(x.poolAddress)) out.push(x.poolAddress);
+    const v = allVenues(poolsByMint.get(t.mint) ?? [], t.mint);
+    if (t.kind === 'lst') add(marketRateLst(v, null, null).poolAddress);
+    for (const x of v.slice(0, perToken)) add(x.poolAddress);
   }
   return out.slice(0, 30);
 }

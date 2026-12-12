@@ -18,7 +18,7 @@ import { buildReport } from '../../src/core/report';
 import { TOKENS } from '../../src/core/tokens';
 import type { FairRate } from '../../src/core/types';
 import { coinIdMap, collect, type CoinIdsFile } from '../../scripts/snapshot';
-import { fixturePath } from './routes';
+import { fixtureReply } from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIX = resolve(HERE, '..');
@@ -154,15 +154,14 @@ for (const [rel, body] of files) { const p = join(HERE, rel); mkdirSync(dirname(
 
 // ---------- run the real pipeline on the fixtures ----------
 const fixtureFetch: FetchFn = async (url) => {
-  const path = url.replace(/^https:\/\/[^/]+\/api\/v3/, '');
-  const rel = fixturePath(path);
-  const body = rel ? JSON.parse(readFileSync(join(HERE, rel), 'utf8')) : null;
-  return { status: body ? 200 : 404, headers: { get: () => null }, json: async () => body };
+  const r = fixtureReply(url, (rel) => JSON.parse(readFileSync(join(HERE, rel), 'utf8')));
+  if (r.status !== 200) throw new Error(`fixture request rejected: ${r.reason}`);
+  return { status: r.status, headers: { get: () => null }, json: async () => r.body };
 };
 const cg = createCoinGeckoClient({ plan: 'demo', apiKey: 'fixture-no-key', fetchFn: fixtureFetch, budget: createBudget({ file: null }), cacheDir: null, now: () => NOW });
 const out = await collect({
   cg, tokens: TOKENS, coinIds, fairRates, now: NOW,
-  timing: { slotIndex: epochInfo.epochInfo.slotIndex, slotsInEpoch: epochInfo.epochInfo.slotsInEpoch, nowMs: NOW.getTime() },
+  timing: { epoch: epochInfo.epochInfo.epoch, slotIndex: epochInfo.epochInfo.slotIndex, slotsInEpoch: epochInfo.epochInfo.slotsInEpoch, nowMs: NOW.getTime() },
   currentEpoch: epochInfo.epochInfo.epoch,
   previousHistory: () => null,
   log: (m) => console.log(`[fixtures] ${m}`),
@@ -171,10 +170,16 @@ const out = await collect({
 out.latest.budget = { callsToday: cg.stats.httpCalls, limit: 250 };
 for (const d of ['history', 'report']) rmSync(join(FIX, d), { recursive: true, force: true });
 mkdirSync(join(FIX, 'history'), { recursive: true }); mkdirSync(join(FIX, 'report'), { recursive: true });
-writeFileSync(join(FIX, 'latest.json'), JSON.stringify(out.latest, null, 1) + '\n');
-for (const h of out.histories) writeFileSync(join(FIX, 'history', `${h.symbol}.json`), JSON.stringify(h, null, 1) + '\n');
+// Machine-readable SAMPLE flag on every published JSON (snapshot.ts and the demo key off `sample: true`).
+const SAMPLE = {
+  sample: true,
+  sampleNote: 'SAMPLE DATA: CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.',
+};
+const dump = (x: object) => JSON.stringify({ ...SAMPLE, ...x }, null, 1) + '\n';
+writeFileSync(join(FIX, 'latest.json'), dump(out.latest));
+for (const h of out.histories) writeFileSync(join(FIX, 'history', `${h.symbol}.json`), dump(h));
 const date = out.latest.generatedAt.slice(0, 10);
-writeFileSync(join(FIX, 'history', `${date}.json`), JSON.stringify(out.latest, null, 1) + '\n');
+writeFileSync(join(FIX, 'history', `${date}.json`), dump(out.latest));
 writeFileSync(join(FIX, 'report', `${date}.md`), buildReport(out.latest, { sample: true }));
 console.log(`[fixtures] ${files.size} raw files, ${out.histories.length} histories, http calls ${cg.stats.httpCalls}, files in history/: ${readdirSync(join(FIX, 'history')).length}`);
 for (const t of out.latest.tokens) console.log(`  ${t.symbol.padEnd(8)} fair=${t.fairRate} mkt=${t.marketRateInSol ?? t.marketPriceUsd} disc=${t.discountPct} ${t.marketMethod}`);

@@ -1,12 +1,23 @@
 // Daily peg report (plain markdown) built only from a LatestFile, so every number in it comes from the pipeline.
-import type { LatestFile, TokenSnapshot } from './types';
+import type { LatestFile, TokenSnapshot, VenueQuote } from './types';
 import { MIN_RESERVE_USD } from './compute';
 
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
 const usd = (v: number | null) => v === null ? 'n/a' : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}k`;
-const topReserve = (t: TokenSnapshot) => t.topVenues[0]?.reserveUsd ?? null;
-const isThin = (t: TokenSnapshot) => (topReserve(t) ?? 0) < MIN_RESERVE_USD;
 const methodLabel = (m: TokenSnapshot['marketMethod']) => m === 'pool-sol-quote' ? 'pool SOL quote' : m === 'usd-ratio' ? 'USD ratio' : m ?? 'n/a';
+
+/** The venue whose SOL quote priced the discount (pool-sol-quote only). */
+export function pricingVenue(t: TokenSnapshot): VenueQuote | null {
+  if (t.marketMethod !== 'pool-sol-quote' || t.marketRateInSol === null) return null;
+  return t.topVenues.find((v) => v.priceInSol === t.marketRateInSol) ?? null;
+}
+/** Reserve behind the market price: the pricing pool for pool quotes, the deepest pool otherwise. */
+const priceReserve = (t: TokenSnapshot) => (pricingVenue(t) ?? t.topVenues[0])?.reserveUsd ?? null;
+const isThin = (t: TokenSnapshot) => (priceReserve(t) ?? 0) < MIN_RESERVE_USD;
+const basis = (t: TokenSnapshot) => {
+  const v = pricingVenue(t);
+  return v ? `${v.dex} SOL pool, reserve ${usd(v.reserveUsd)}` : `${methodLabel(t.marketMethod)}, deepest pool reserve ${usd(t.topVenues[0]?.reserveUsd ?? null)}`;
+};
 
 export interface ReportOpts { sample?: boolean; }
 
@@ -16,14 +27,20 @@ export function buildReport(latest: LatestFile, opts: ReportOpts = {}): string {
   const stables = latest.tokens.filter((t) => t.kind === 'stable' && t.discountPct !== null);
   const lines: string[] = [];
   lines.push(`# PegLens peg report, ${date}`, '');
-  if (opts.sample) lines.push('**SAMPLE DATA (synthetic market side), not a real reading.**', '');
+  if (opts.sample) lines.push('**SAMPLE DATA: market-side prices are synthetic, not a real reading. On-chain fair rates are real.**', '');
   lines.push(`Snapshot ${latest.generatedAt} · Solana epoch ${latest.currentEpoch}${latest.solUsd !== null ? ` · SOL $${latest.solUsd.toFixed(2)}` : ''}`, '');
 
   if (lst.length > 0) {
-    const widest = lst[0];
-    lines.push(`- Widest LST discount: **${widest.symbol} ${pct(widest.discountPct as number)}** (${methodLabel(widest.marketMethod)}, top pool reserve ${usd(topReserve(widest))}${isThin(widest) ? ', thin pool' : ''}).`);
-    const liquid = lst.find((t) => !isThin(t));
-    if (liquid && liquid !== widest) lines.push(`- Deepest liquid discount: **${liquid.symbol} ${pct(liquid.discountPct as number)}**.`);
+    // Only negative values are discounts; zero and positive values are reported as par / premium.
+    const discounts = lst.filter((t) => (t.discountPct as number) < 0);
+    if (discounts.length > 0) {
+      const widest = discounts[0];
+      lines.push(`- Widest LST discount: **${widest.symbol} ${pct(widest.discountPct as number)}** (${basis(widest)}${isThin(widest) ? ', thin pool' : ''}).`);
+      const liquid = discounts.find((t) => !isThin(t));
+      if (liquid && liquid !== widest) lines.push(`- Deepest liquid discount: **${liquid.symbol} ${pct(liquid.discountPct as number)}** (${basis(liquid)}).`);
+    } else {
+      lines.push('- No LST trades below its on-chain fair value in this snapshot (all at par or at a premium).');
+    }
     const premium = lst.filter((t) => (t.discountPct as number) > 0);
     if (premium.length) lines.push(`- Trading above fair value: ${premium.map((t) => `${t.symbol} ${pct(t.discountPct as number)}`).join(', ')}.`);
   }
@@ -38,13 +55,14 @@ export function buildReport(latest: LatestFile, opts: ReportOpts = {}): string {
   if (stale.length) lines.push(`- Stale inputs (pool not updated this epoch or cached CoinGecko value): ${stale.join(', ')}.`);
   lines.push('');
 
-  lines.push('| Token | Fair (SOL) | Market (SOL) | Discount | Method | Top pool reserve |', '|---|---|---|---|---|---|');
+  lines.push('| Token | Fair (SOL) | Market (SOL) | Discount | Price basis | Reserve behind price |', '|---|---|---|---|---|---|');
   for (const t of lst) {
-    lines.push(`| ${t.symbol} | ${t.fairRate?.toFixed(6) ?? 'n/a'} | ${t.marketRateInSol?.toFixed(6) ?? 'n/a'} | ${pct(t.discountPct as number)} | ${methodLabel(t.marketMethod)} | ${usd(topReserve(t))} |`);
+    const v = pricingVenue(t);
+    lines.push(`| ${t.symbol} | ${t.fairRate?.toFixed(6) ?? 'n/a'} | ${t.marketRateInSol?.toFixed(6) ?? 'n/a'} | ${pct(t.discountPct as number)} | ${v ? `${v.dex} SOL pool` : methodLabel(t.marketMethod)} | ${usd(priceReserve(t))} |`);
   }
   for (const t of stables) {
-    lines.push(`| ${t.symbol} | 1.00 USD | ${t.marketPriceUsd?.toFixed(4) ?? 'n/a'} USD | ${pct(t.discountPct as number)} | USD | ${usd(topReserve(t))} |`);
+    lines.push(`| ${t.symbol} | 1.00 USD | ${t.marketPriceUsd?.toFixed(4) ?? 'n/a'} USD | ${pct(t.discountPct as number)} | USD | ${usd(t.topVenues[0]?.reserveUsd ?? null)} |`);
   }
-  lines.push('', 'Fair value: on-chain stake-pool rate (total_lamports / pool_token_supply) read from Solana mainnet. Market: CoinGecko on-chain DEX data.', '', `${latest.attribution} (https://www.coingecko.com/en/api)`, '');
+  lines.push('', 'Fair value: on-chain stake-pool rate read from Solana mainnet. Market: CoinGecko on-chain DEX data.', '', `${latest.attribution} (https://www.coingecko.com/en/api)`, '');
   return lines.join('\n');
 }

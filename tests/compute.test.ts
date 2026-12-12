@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildTokenSnapshot, discountPct, marketRateLst, poolPriceInSol, selectPoolsForMulti, stableDeviationPct, topVenues } from '../src/core/compute';
+import { allVenues, buildToken, buildTokenSnapshot, discountPct, marketRateLst, poolPriceInSol, selectPoolsForMulti, stableDeviationPct, topVenues, type SnapshotInputs } from '../src/core/compute';
 import { WSOL_MINT, type Pool } from '../src/core/coingecko';
+import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
-import type { FairRate } from '../src/core/types';
+import type { FairRate, LatestFile, TokenSnapshot } from '../src/core/types';
 
 const JITO = TOKENS.find((t) => t.symbol === 'jitoSOL')!;
 const USDC = TOKENS.find((t) => t.symbol === 'USDC')!;
 const pool = (p: Partial<Pool>): Pool => ({ address: 'P', dex: 'orca', baseMint: JITO.mint, quoteMint: WSOL_MINT, basePriceUsd: null, quotePriceUsd: null, basePriceInQuote: null, quotePriceInBase: null, reserveUsd: null, volume24hUsd: null, ...p });
 const fair: FairRate = { mint: JITO.mint, rate: 1.316346, prevEpochRate: 1.3159, lastUpdateEpoch: 1112, currentEpoch: 1112, stale: false, source: JITO.fairValueAccount! };
+const inputs = (o: Partial<SnapshotInputs>): SnapshotInputs => ({ token: JITO, fair, price: null, solUsd: 142.37, aggregatedUsd: null, pools: [], priceStale: false, poolStale: () => false, ...o });
 
 describe('discount math', () => {
   it('known in/out pairs', () => {
@@ -37,47 +39,96 @@ describe('pool SOL quote', () => {
     expect(poolPriceInSol(pool({ quoteMint: USDC.mint, basePriceInQuote: 187 }), JITO.mint)).toBeNull();
   });
 
-  it('prefers a liquid SOL pool, else USD ratio, else a thin SOL pool', () => {
-    const liquid = topVenues([pool({ address: 'A', basePriceInQuote: 1.3117, reserveUsd: 4e6 }), pool({ address: 'B', basePriceInQuote: 1.30, reserveUsd: 2e4 })], JITO.mint, 'lst');
-    expect(marketRateLst(liquid, 186, 142)).toEqual({ rate: 1.3117, method: 'pool-sol-quote', thin: false });
-    const thin = topVenues([pool({ address: 'B', basePriceInQuote: 1.30, reserveUsd: 2e4 })], JITO.mint, 'lst');
+  it('prefers a liquid SOL pool (>= $50k inclusive), else USD ratio, else a thin SOL pool', () => {
+    const liquid = allVenues([pool({ address: 'A', basePriceInQuote: 1.3117, reserveUsd: 50_000 }), pool({ address: 'B', basePriceInQuote: 1.30, reserveUsd: 2e4 })], JITO.mint);
+    expect(marketRateLst(liquid, 186, 142)).toEqual({ rate: 1.3117, method: 'pool-sol-quote', thin: false, poolAddress: 'A' });
+    const thin = allVenues([pool({ address: 'B', basePriceInQuote: 1.30, reserveUsd: 2e4 })], JITO.mint);
     const r = marketRateLst(thin, 170.5, 142);
     expect(r.method).toBe('usd-ratio');
+    expect(r.poolAddress).toBeNull();
     expect(r.rate).toBeCloseTo(170.5 / 142, 10);
-    expect(marketRateLst(thin, null, 142)).toEqual({ rate: 1.30, method: 'pool-sol-quote', thin: true });
-    expect(marketRateLst([], null, null)).toEqual({ rate: null, method: null, thin: false });
-  });
-
-  it('top venues: <=3, SOL pools first for LSTs, sorted by reserve, deduped', () => {
-    const pools = [
-      pool({ address: 'U', quoteMint: USDC.mint, reserveUsd: 9e6 }),
-      pool({ address: 'A', basePriceInQuote: 1.31, reserveUsd: 1e6 }),
-      pool({ address: 'B', basePriceInQuote: 1.31, reserveUsd: 3e6 }),
-      pool({ address: 'B', basePriceInQuote: 1.31, reserveUsd: 3e6 }),
-      pool({ address: 'C', basePriceInQuote: 1.31, reserveUsd: 2e6 }),
-      pool({ address: 'X', baseMint: 'other', quoteMint: WSOL_MINT, reserveUsd: 1e9 }),
-    ];
-    expect(topVenues(pools, JITO.mint, 'lst').map((v) => v.poolAddress)).toEqual(['B', 'C', 'A']);
-    expect(selectPoolsForMulti(new Map([[JITO.mint, pools]]), [JITO], 2)).toEqual(['B', 'C']);
+    expect(marketRateLst(thin, null, 142)).toEqual({ rate: 1.30, method: 'pool-sol-quote', thin: true, poolAddress: 'B' });
+    expect(marketRateLst([], null, null)).toEqual({ rate: null, method: null, thin: false, poolAddress: null });
   });
 });
 
-describe('token snapshot', () => {
-  it('LST snapshot uses fair rate and pool quote', () => {
-    const s = buildTokenSnapshot({ token: JITO, fair, price: { mint: JITO.mint, priceUsd: 186.75, reserveUsd: null, volume24hUsd: null }, solUsd: 142.37, aggregatedUsd: 186.8, pools: [pool({ basePriceInQuote: 1.311739, basePriceUsd: 186.75, reserveUsd: 4.2e6 })], cgStale: false });
-    expect(s.marketMethod).toBe('pool-sol-quote');
-    expect(s.discountPct).toBeCloseTo(-0.35, 2);
-    expect(s.topVenues[0].priceUsd).toBe(186.75);
-    expect(s.stale).toBe(false);
+describe('top venues keep the contract reserve order (fix 6)', () => {
+  const mixed = [
+    pool({ address: 'U', quoteMint: USDC.mint, reserveUsd: 9e6, basePriceUsd: 187 }),
+    pool({ address: 'A', basePriceInQuote: 1.31, reserveUsd: 1e6 }),
+    pool({ address: 'B', basePriceInQuote: 1.311, reserveUsd: 3e6 }),
+    pool({ address: 'B', basePriceInQuote: 1.311, reserveUsd: 3e6 }),
+    pool({ address: 'C', basePriceInQuote: 1.31, reserveUsd: 2e6 }),
+    pool({ address: 'X', baseMint: 'other', quoteMint: WSOL_MINT, reserveUsd: 1e9 }),
+  ];
+  it('highest-reserve venue (a USDC pool) stays first; pricing pool chosen separately', () => {
+    const s = buildTokenSnapshot(inputs({ pools: mixed }));
+    expect(s.topVenues.map((v) => v.poolAddress)).toEqual(['U', 'B', 'C']);
+    expect(s.marketRateInSol).toBe(1.311); // deepest SOL pool B, not the USDC pool
+  });
+  it('pricing pool outside the top 3 replaces the third so its reserve is visible', () => {
+    const pools = [
+      pool({ address: 'U1', quoteMint: USDC.mint, reserveUsd: 9e6 }),
+      pool({ address: 'U2', quoteMint: USDC.mint, reserveUsd: 8e6 }),
+      pool({ address: 'U3', quoteMint: USDC.mint, reserveUsd: 7e6 }),
+      pool({ address: 'S', basePriceInQuote: 1.312, reserveUsd: 6e5 }),
+    ];
+    const r = buildToken(inputs({ pools }));
+    expect(r.pricingPool).toBe('S');
+    expect(r.snapshot.topVenues.map((v) => v.poolAddress)).toEqual(['U1', 'U2', 'S']);
+    expect(topVenues(allVenues(pools, JITO.mint)).map((v) => v.poolAddress)).toEqual(['U1', 'U2', 'U3']);
+  });
+  it('pools/multi selection includes the pricing pool and the top reserves', () => {
+    expect(selectPoolsForMulti(new Map([[JITO.mint, mixed]]), [JITO], 2)).toEqual(['B', 'U']);
+  });
+});
+
+describe('token snapshot staleness (fix 3)', () => {
+  const p = [pool({ address: 'A', basePriceInQuote: 1.311739, basePriceUsd: 186.75, reserveUsd: 4.2e6 })];
+  it('fresh pool quote -> not stale', () => {
+    const r = buildToken(inputs({ pools: p }));
+    expect(r.snapshot.marketMethod).toBe('pool-sol-quote');
+    expect(r.snapshot.discountPct).toBeCloseTo(-0.35, 2);
+    expect(r.snapshot.topVenues[0].priceUsd).toBe(186.75);
+    expect(r.snapshot.stale).toBe(false);
+    expect(r.marketStale).toBe(false);
+  });
+  it('stale pricing pool -> row stale and market side flagged', () => {
+    const r = buildToken(inputs({ pools: p, poolStale: (a) => a === 'A' }));
+    expect(r.snapshot.stale).toBe(true);
+    expect(r.marketStale).toBe(true);
+  });
+  it('usd-ratio follows the token_price staleness', () => {
+    const r = buildToken(inputs({ price: { mint: JITO.mint, priceUsd: 186, reserveUsd: null, volume24hUsd: null }, priceStale: true }));
+    expect(r.snapshot.marketMethod).toBe('usd-ratio');
+    expect(r.marketStale).toBe(true);
   });
   it('missing fair rate -> null discount and stale', () => {
-    const s = buildTokenSnapshot({ token: JITO, fair: null, price: null, solUsd: null, aggregatedUsd: null, pools: [], cgStale: false });
+    const s = buildTokenSnapshot(inputs({ fair: null }));
     expect(s.discountPct).toBeNull();
     expect(s.stale).toBe(true);
   });
-  it('stablecoin snapshot: fair 1, deviation, method usd', () => {
-    const s = buildTokenSnapshot({ token: USDC, fair: null, price: { mint: USDC.mint, priceUsd: 0.9991, reserveUsd: null, volume24hUsd: null }, solUsd: 142, aggregatedUsd: null, pools: [], cgStale: true });
+  it('stablecoin snapshot: fair 1, deviation, method usd, top venues by reserve', () => {
+    const s = buildTokenSnapshot(inputs({ token: USDC, fair: null, price: { mint: USDC.mint, priceUsd: 0.9991, reserveUsd: null, volume24hUsd: null }, priceStale: true }));
     expect(s).toMatchObject({ fairRate: 1, marketMethod: 'usd', marketRateInSol: null, stale: true });
     expect(s.discountPct).toBeCloseTo(-0.09, 6);
+  });
+});
+
+describe('daily report discount sign (fix 9)', () => {
+  const row = (symbol: string, d: number, reserve = 1e6): TokenSnapshot => ({ mint: symbol, symbol, kind: 'lst', fairRate: 1.2, marketPriceUsd: null, aggregatedPriceUsd: null, marketRateInSol: 1.2 * (1 + d / 100), marketMethod: 'pool-sol-quote', discountPct: d, topVenues: [{ poolAddress: symbol, dex: 'orca', priceInSol: 1.2 * (1 + d / 100), priceUsd: null, reserveUsd: reserve, volume24hUsd: null }], stale: false });
+  const latest = (tokens: TokenSnapshot[]): LatestFile => ({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens, budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
+  it('mixed basket: widest discount is the most negative, premiums listed separately', () => {
+    const md = buildReport(latest([row('A', 0.4), row('B', -0.3), row('C', -1.2, 2e4)]));
+    expect(md).toContain('Widest LST discount: **C -1.20%**');
+    expect(md).toContain('thin pool');
+    expect(md).toContain('Deepest liquid discount: **B -0.30%**');
+    expect(md).toContain('Trading above fair value: A +0.40%');
+  });
+  it('all at par or premium: no discount headline', () => {
+    const md = buildReport(latest([row('A', 0.4), row('B', 0.1), row('C', 0)]));
+    expect(md).not.toContain('Widest LST discount');
+    expect(md).toContain('No LST trades below its on-chain fair value');
+    expect(md).toContain('Trading above fair value: B +0.10%, A +0.40%');
   });
 });

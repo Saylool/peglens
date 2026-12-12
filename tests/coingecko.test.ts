@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createBudget } from '../src/core/budget';
@@ -8,8 +8,8 @@ import { decodeFairRate } from '../src/core/fairvalue';
 import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
 import type { LatestFile } from '../src/core/types';
-import { fixturePath } from '../data-fixtures/coingecko/routes';
-import { coinIdMap, collect, maybeAttest, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
+import { fixtureReply } from '../data-fixtures/coingecko/routes';
+import { coinIdMap, collect, isSampleJson, maybeAttest, purgeSampleData, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');
@@ -17,14 +17,17 @@ const NOW = new Date('2026-12-12T13:27:52.376Z');
 const KEY = 'test-key-not-real';
 
 type Call = { url: string; headers: Record<string, string> };
-function fixtureFetch(calls: Call[] = [], override?: (url: string, n: number) => { status: number; body?: unknown; retryAfter?: string } | null): FetchFn {
+const readFixture = (rel: string) => (existsSync(join(CG, rel)) ? JSON.parse(readFileSync(join(CG, rel), 'utf8')) : null);
+const rejected: string[] = [];
+/** Strict mock: the fixture server validates every request (params, units, direction, batch) and 400s otherwise. */
+function fixtureFetch(calls: Call[] = [], override?: (url: string, n: number) => { status: number; body?: unknown; retryAfter?: string; badJson?: boolean } | null): FetchFn {
   return async (url, init) => {
     calls.push({ url, headers: init.headers });
     const o = override?.(url, calls.length);
-    if (o) return { status: o.status, headers: { get: (h) => (h === 'retry-after' ? o.retryAfter ?? null : null) }, json: async () => o.body ?? {} };
-    const rel = fixturePath(url.replace(/^https:\/\/[^/]+\/api\/v3/, ''));
-    const body = rel && existsSync(join(CG, rel)) ? JSON.parse(readFileSync(join(CG, rel), 'utf8')) : null;
-    return { status: body ? 200 : 404, headers: { get: () => null }, json: async () => body };
+    if (o) return { status: o.status, headers: { get: (h) => (h === 'retry-after' ? o.retryAfter ?? null : null) }, json: async () => { if (o.badJson) throw new SyntaxError('Unexpected token <'); return o.body ?? {}; } };
+    const r = fixtureReply(url, readFixture);
+    if (r.status === 400) rejected.push(`${url} -> ${r.reason}`);
+    return { status: r.status, headers: { get: () => null }, json: async () => r.body };
   };
 }
 const client = (o: Partial<Parameters<typeof createCoinGeckoClient>[0]> = {}) =>
@@ -53,6 +56,16 @@ describe('coingecko client: endpoints on fixtures', () => {
     expect(() => createCoinGeckoClient({ plan: 'demo', apiKey: null, cacheDir: null })).toThrow(/COINGECKO_API_KEY/);
     expect(() => createCoinGeckoClient({ plan: 'keyless', apiKey: null, cacheDir: null, budget: createBudget({ file: null }) })).not.toThrow();
   });
+  it('#1 mints match exactly; a case-variant key is not mapped onto another mint (fix 7)', async () => {
+    const a = 'AbcDEFghijkLMNopqrsTUVwxyz123456789ABCDEFGH';
+    const b = 'abcdefghijklmnopqrstuvwxyz123456789abcdefgh';
+    const body = { data: { id: 'x', type: 'simple_token_price', attributes: { token_prices: { [b]: '2.5' } } } };
+    const r = await client({ fetchFn: fixtureFetch([], () => ({ status: 200, body })) }).tokenPrices([a, b]);
+    expect(r.data.has(a)).toBe(false);
+    expect(r.data.get(b)?.priceUsd).toBe(2.5);
+    const r2 = await client({ fetchFn: fixtureFetch([], () => ({ status: 200, body: { data: { id: 'x', type: 't', attributes: { token_prices: { [b.toUpperCase()]: '9' } } } } })) }).tokenPrices([a, b]);
+    expect(r2.data.size).toBe(0);
+  });
   it('#1 unknown mint is dropped (CoinGecko omits it or returns null)', async () => {
     const unknown = '11111111111111111111111111111111';
     const body = { data: { id: 'x', type: 'simple_token_price', attributes: { token_prices: { [jito.mint]: '186.7', [WSOL_MINT]: null } } } };
@@ -72,15 +85,26 @@ describe('coingecko client: endpoints on fixtures', () => {
   });
   it('#4 pools/multi', async () => {
     const pools = (await client().tokenPools(jito.mint)).data;
-    const r = await client().poolsMulti(pools.map((p) => p.address));
-    expect(r.data.length).toBeGreaterThanOrEqual(3);
+    const r = await client().poolsMulti(pools.slice(0, 2).map((p) => p.address));
+    expect(r.data.map((p) => p.address)).toEqual(pools.slice(0, 2).map((p) => p.address)); // only requested pools
   });
   it('#5 pool OHLCV is sorted oldest first and in SOL', async () => {
     const pool = (await client().tokenPools(jito.mint)).data[0].address;
     const r = await client().poolOhlcvDay(pool, jito.mint);
-    expect(r.data.length).toBe(32);
-    expect(r.data[0].t).toBeLessThan(r.data[31].t);
-    expect(r.data[31].close).toBeCloseTo(1.311739, 5);
+    expect(r.data.length).toBe(31); // limit=31 honoured by the strict mock
+    expect(r.data[0].t).toBeLessThan(r.data[30].t);
+    expect(r.data[30].close).toBeCloseTo(1.311739, 5); // priced in SOL (currency=token), LST side
+  });
+  it('the strict mock rejects a request that drops currency=token or flips the direction (fix 8)', async () => {
+    const c = client();
+    const pool = (await c.tokenPools(jito.mint)).data[0].address;
+    const { OhlcvSchema } = await import('../src/core/coingecko');
+    const path = `/onchain/networks/solana/pools/${pool}/ohlcv/day?aggregate=1&limit=31&token=${jito.mint}`;
+    await expect(c.request(path, OhlcvSchema, 1)).rejects.toThrow(/HTTP 400/);
+    await expect(c.request(`/onchain/networks/solana/pools/${pool}/ohlcv/day?aggregate=1&limit=31&currency=token&token=${WSOL_MINT}`, OhlcvSchema, 1)).rejects.toThrow(/HTTP 400/);
+    expect(fixtureReply(`${path}&currency=usd`, readFixture).reason).toMatch(/currency must be token/);
+    expect(fixtureReply('/coins/solana/market_chart?vs_currency=usd&days=30&interval=daily', readFixture).reason).toMatch(/days must be 31/);
+    expect(fixtureReply(`/onchain/simple/networks/solana/token_price/${jito.mint}`, readFixture).reason).toMatch(/include_total_reserve_in_usd/);
   });
   it('#6 market_chart', async () => {
     const r = await client().marketChart('usd-coin');
@@ -143,6 +167,18 @@ describe('coingecko client: failure paths', () => {
     expect(calls.length).toBe(0);
     expect(r.stale).toBe(true);
     await expect(c2.simplePrices(['solana'])).rejects.toBeInstanceOf(BudgetExceededError);
+  });
+  it('unreadable 200 body -> stale cache, or a body-free error without cache (fix 5)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'peglens-cache-'));
+    let now = NOW;
+    await client({ cacheDir: dir, now: () => now }).simplePrices(['solana']);
+    now = new Date(NOW.getTime() + 2 * 3600_000);
+    const broken = fixtureFetch([], () => ({ status: 200, badJson: true }));
+    const r = await client({ cacheDir: dir, now: () => now, fetchFn: broken }).simplePrices(['solana']);
+    expect(r.stale).toBe(true);
+    const err = await client({ fetchFn: broken }).simplePrices(['solana']).catch((e: Error) => e);
+    expect((err as Error).message).toMatch(/\/simple\/price.*not valid JSON/);
+    expect((err as Error).message).not.toContain('Unexpected token');
   });
   it('zod rejects a malformed payload', async () => {
     const bad = client({ fetchFn: fixtureFetch([], () => ({ status: 200, body: { data: { attributes: { token_prices: 'nope' } } } })) });

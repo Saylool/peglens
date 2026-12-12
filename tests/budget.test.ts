@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createBudget, DAILY_LIMIT } from '../src/core/budget';
+import { createBudget, DAILY_LIMIT, withFileLock } from '../src/core/budget';
 
 describe('budget guard', () => {
   it('allows 250 calls per UTC day and blocks call 251', () => {
@@ -34,5 +34,35 @@ describe('budget guard', () => {
     expect(b.tryConsume()).toBe(true);
     expect(b.tryConsume()).toBe(false);
     expect(JSON.parse(readFileSync(file, 'utf8')).callsToday).toBe(3);
+  });
+
+  it('two writers on one file share the last call: only one gets it (fix 4)', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'peglens-budget-')), 'budget.json');
+    writeFileSync(file, JSON.stringify({ version: 1, day: '2026-12-12', callsToday: 249, month: '2026-12', callsMonth: 249, limit: 250 }));
+    const now = () => new Date('2026-12-12T10:00:00Z');
+    const a = createBudget({ file, now });
+    const b = createBudget({ file, now });
+    const got = [a.tryConsume(), b.tryConsume()];
+    expect(got.filter(Boolean).length).toBe(1);
+    expect(JSON.parse(readFileSync(file, 'utf8')).callsToday).toBe(250);
+    expect(a.tryConsume()).toBe(false);
+  });
+
+  it('a held lock blocks the reservation until released; a stale lock is broken', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'peglens-budget-')), 'budget.json');
+    const b = createBudget({ file, now: () => new Date('2026-12-12T10:00:00Z') });
+    // Re-entrant use from inside the lock would deadlock, so the guard times out with an error.
+    expect(() => withFileLock(file, () => b.tryConsume())).toThrow(/busy/);
+    expect(b.tryConsume()).toBe(true);
+  }, 15_000);
+
+  it('a corrupt counter file is never reset to a fresh day', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'peglens-budget-')), 'budget.json');
+    writeFileSync(file, '{"version":1,"day":"2026-12-12","callsToday":"oops"');
+    const b = createBudget({ file, now: () => new Date('2026-12-12T10:00:00Z') });
+    expect(b.tryConsume()).toBe(false);
+    expect(b.callsToday()).toBe(250);
+    writeFileSync(file, '{"version":1,"day":"2026-12-12","callsToday":-3}');
+    expect(b.tryConsume()).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TOKENS } from '../src/core/tokens';
+import { epochForSlot } from '../src/core/fairvalue';
 
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const OUT_DIR = join(process.cwd(), 'data-fixtures', 'accounts');
@@ -16,6 +17,9 @@ async function main(): Promise<void> {
     conn.getMultipleAccountsInfoAndContext(keys, 'confirmed'),
     conn.getEpochInfo('confirmed'),
   ]);
+  // Tie the epoch to the account batch's own slot; the epoch-info call may hit a different bank.
+  const epoch = epochForSlot(epochInfo, res.context.slot);
+  if (epoch !== epochInfo.epoch) throw new Error(`epoch boundary straddled (slot ${res.context.slot} in epoch ${epoch}, epoch info ${epochInfo.epoch}); re-run`);
   mkdirSync(OUT_DIR, { recursive: true });
   const capturedAt = new Date().toISOString();
   writeFileSync(join(OUT_DIR, 'epoch-info.json'), JSON.stringify({ capturedAt, contextSlot: res.context.slot, epochInfo }, null, 2) + '\n');
@@ -30,7 +34,7 @@ async function main(): Promise<void> {
       lamports: acc.lamports,
       dataLength: acc.data.length,
       slot: res.context.slot,
-      epoch: epochInfo.epoch,
+      epoch,
       capturedAt,
       dataBase64: Buffer.from(acc.data).toString('base64'),
     };
