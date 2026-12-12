@@ -14,6 +14,7 @@ export interface TokenSnapshot {
   marketRateInSol: number | null;       // LST only
   marketMethod: 'pool-sol-quote' | 'usd-ratio' | 'usd' | null;
   discountPct: number | null;           // LST: marketRateInSol/fairRate - 1 (x100); stable: (price - 1)x100
+  pricingVenue?: VenueQuote | null;     // the pool behind the discount (may differ from the 3 largest pools)
   topVenues: VenueQuote[];              // <=3, sorted by reserveUsd desc; reserve < $50k flagged by UI
   stale: boolean;
 }

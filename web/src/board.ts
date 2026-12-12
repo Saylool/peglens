@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool } from './lib';
 
 nav('board');
 const app = $('#app');
@@ -18,7 +18,7 @@ const app = $('#app');
   );
 
   const rows = lsts.map((t) => {
-    const top = t.topVenues[0];
+    const top = pricingPool(t);
     const flags = el('span', {});
     if (t.stale) flags.append(el('span', { class: 'tag stale', title: 'Stake pool not yet updated this epoch, or market data stale' }, 'stale'));
     if (thin(t)) flags.append(el('span', { class: 'tag', title: 'Top pool reserve below $50k: discount may be a thin-pool artifact' }, 'thin liquidity'));
@@ -37,7 +37,7 @@ const app = $('#app');
     tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') location.href = href; });
     return tr;
   });
-  const heads: [string, string][] = [['Token', ''], ['Discount', ''], ['Fair rate (SOL)', 'hm'], ['Market rate (SOL)', ''], ['Top pool liquidity', ''], ['Venue', 'hm'], ['Method', 'hm'], ['', '']];
+  const heads: [string, string][] = [['Token', ''], ['Discount', ''], ['Fair rate (SOL)', 'hm'], ['Market rate (SOL)', ''], ['Pricing pool liquidity', ''], ['Pricing venue', 'hm'], ['Method', 'hm'], ['', '']];
   const table = el('table', { id: 'board' },
     el('thead', {}, el('tr', {}, ...heads.map(([h, c]) => el('th', { class: c }, h)))),
     el('tbody', {}, ...rows),
@@ -47,7 +47,7 @@ const app = $('#app');
 
   app.append(el('h2', {}, 'Reading the board'), el('ul', { class: 'plain meta' },
     el('li', {}, 'Discount = market LST/SOL ÷ fair rate − 1. Negative means the market pays less than the on-chain value.'),
-    el('li', {}, el('b', {}, 'thin liquidity'), ': the top pool holds under $50k, so a large gap may be a thin-pool artifact.'),
+    el('li', {}, el('b', {}, 'thin liquidity'), ': the pool that sets the price holds under $50k, so a large gap may be a thin-pool artifact.'),
     el('li', {}, el('b', {}, 'stale'), ': the stake pool has not updated this epoch, or the snapshot is older than 90 minutes.'),
     el('li', {}, 'Click a row for its chart, venues and an embeddable card.'),
   ));

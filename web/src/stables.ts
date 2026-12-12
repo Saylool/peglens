@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge, sampleBadge, sampleBanner } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge, sampleBadge, sampleBanner, pricingPool } from './lib';
 import { devChart } from './chart';
 
 nav('stables');
@@ -20,11 +20,11 @@ const charts: Chart[] = [];
     el('td', {}, t.symbol, t.stale ? el('span', { class: 'tag stale' }, 'stale') : null, thin(t) ? el('span', { class: 'tag' }, 'thin liquidity') : null),
     el('td', {}, t.marketPriceUsd === null ? 'n/a' : `$${num(t.marketPriceUsd, 4)}`, sampleBadge(latest)),
     el('td', { class: `disc ${stableTone(t.discountPct)}` }, pct(t.discountPct, 3)),
-    el('td', {}, usd(t.topVenues[0]?.reserveUsd ?? null)),
-    el('td', {}, t.topVenues[0]?.dex ?? 'n/a'),
+    el('td', {}, usd(pricingPool(t)?.reserveUsd ?? null)),
+    el('td', {}, pricingPool(t)?.dex ?? 'n/a'),
   ));
   app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, el('table', { id: 'board' },
-    el('thead', {}, el('tr', {}, ...['Token', 'Price', 'Deviation', 'Top pool liquidity', 'Venue'].map((h) => el('th', {}, h)))),
+    el('thead', {}, el('tr', {}, ...['Token', 'Price', 'Deviation', 'Pricing pool liquidity', 'Venue'].map((h) => el('th', {}, h)))),
     el('tbody', {}, ...rows))), el('div', { class: 'cardfoot' }, attribution())));
 
   app.append(el('h2', {}, '30-day deviation'));

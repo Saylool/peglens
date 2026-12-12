@@ -49,8 +49,11 @@ export function ageText(iso: string): { text: string; minutes: number } {
 }
 export const tone = (v: number | null): string => (v === null ? 'flat' : v <= -0.05 ? 'neg' : v >= 0.05 ? 'pos' : 'flat');
 
+/** The pool that actually prices the token: pricingVenue when present, else the largest pool. */
+export const pricingPool = (t: TokenSnapshot) => t.pricingVenue ?? t.topVenues[0] ?? null;
+
 export function thin(t: TokenSnapshot): boolean {
-  const top = t.topVenues[0];
+  const top = pricingPool(t);
   return !top || top.reserveUsd === null || top.reserveUsd < MIN_RESERVE_USD;
 }
 

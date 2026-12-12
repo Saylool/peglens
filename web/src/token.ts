@@ -1,6 +1,6 @@
 import type { Chart } from 'chart.js';
 import type { VenueQuote } from '../../src/core/types';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool } from './lib';
 import { heroChart } from './chart';
 
 nav('board');
@@ -42,7 +42,7 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
     stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct), latest.sample),
     stat(num(tok.fairRate, 6), 'Fair rate (SOL)'),
     stat(num(tok.marketRateInSol, 6), 'Market rate (SOL)', '', latest.sample),
-    stat(usd(tok.topVenues[0]?.reserveUsd ?? null), 'Top pool reserve'),
+    stat(usd(pricingPool(tok)?.reserveUsd ?? null), 'Pricing pool reserve'),
   ];
   // CoinGecko /simple/price (CEX+DEX aggregate) vs the on-chain pool price, when both exist.
   if (tok.aggregatedPriceUsd !== null && tok.marketPriceUsd !== null && tok.marketPriceUsd > 0) {
@@ -66,13 +66,16 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
   }).catch((e) => showError(`History unavailable: ${e.message}`));
 
   const best = bestVenue(tok.topVenues);
+  const pp = pricingPool(tok);
+  // When a pricingVenue exists, 'thin' is judged on the pool behind the discount; otherwise on the cheapest pool itself.
+  const bestThin = (tok.pricingVenue ? (pp?.reserveUsd ?? 0) : (best?.reserveUsd ?? 0)) < MIN_RESERVE_USD;
   const rows = tok.topVenues.map((v) => {
     const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
     return el('tr', {},
-      el('td', {}, v.dex, best && v.poolAddress === best.poolAddress
-        ? ((best.reserveUsd ?? 0) >= MIN_RESERVE_USD
+      el('td', {}, v.dex, pp && v.poolAddress === pp.poolAddress ? el('span', { class: 'tag info', title: 'Pool behind the discount' }, 'pricing pool') : null, best && v.poolAddress === best.poolAddress
+        ? (!bestThin
           ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy')
-          : el('span', { class: 'tag', title: 'Every pool is below $50k reserve: not a reliable buy venue' }, 'cheapest (thin)'))
+          : el('span', { class: 'tag', title: 'The pool behind this discount is below $50k reserve: not a reliable buy venue' }, 'cheapest (thin)'))
         : null),
       el('td', {}, num(v.priceInSol, 6)),
       el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? el('span', { class: 'tag' }, 'thin') : null),
