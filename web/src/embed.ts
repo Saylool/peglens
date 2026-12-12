@@ -1,38 +1,49 @@
-import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, pct, num, tone, stableTone, thin, attribution, applyThemeFromUrl, ageText, staleAge, sampleBadge, methodLabel, cssVar, sym as enc } from './lib';
-import { heroChart, devChart, prepareHistory } from './chart';
+import { $, el, loadLatest, loadHistory, bps, num, deviationTone, thin, footer, ageText, staleAge, sampleBanner, methodLabel, chartKey, sym as enc } from './lib';
+import { deviationChart, stableChart, prepareHistory } from './chart';
 
-applyThemeFromUrl();
 const app = $('#app');
 const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
-let chart: Chart | null = null;
+footer(null);
 
 (async () => {
   const latest = await loadLatest().catch(() => null);
   const tok = latest?.tokens.find((t) => t.symbol.toLowerCase() === sym.toLowerCase() && t.kind !== 'ref');
-  if (!latest || !tok) { app.replaceChildren(el('p', { class: 'error' }, `No data for "${sym}".`)); return; }
+  if (!latest || !tok) { app.replaceChildren(el('p', { class: 'error', role: 'alert' }, `No data for "${sym}".`)); return; }
+
   const lst = tok.kind === 'lst';
-  const canvas = el('canvas', { 'aria-label': `${tok.symbol} ${lst ? 'fair value vs market' : 'deviation from $1'}` }) as HTMLCanvasElement;
   const full = new URL(lst ? `../token.html?t=${enc(tok.symbol)}` : '../stables.html', location.href);
-  const subText = lst ? `fair ${num(tok.fairRate, 4)} SOL · market ${num(tok.marketRateInSol, 4)} SOL`
-    : tok.marketPriceUsd === null ? 'price n/a' : `price $${num(tok.marketPriceUsd, 4)}`;
-  const sub = el('div', { class: 'emb-sub' }, subText + (lst ? ` \u00B7 ${methodLabel(tok.marketMethod)}` : ''));
-  const flags = el('div', { class: 'emb-flags' });
-  if (tok.stale) flags.append(el('span', { class: 'tag stale' }, 'stale'));
-  if (thin(tok)) flags.append(el('span', { class: 'tag' }, 'thin liquidity'));
-  const sd = staleAge(latest.generatedAt);
-  if (sd) flags.append(sd);
-  const sb = sampleBadge(latest);
-  if (sb) flags.prepend(sb);
-  flags.append(el('span', { class: 'meta' }, `data ${ageText(latest.generatedAt).text}`));
-  app.replaceChildren(el('div', { class: 'card' },
-    el('div', { class: 'emb-head' }, el('b', {}, tok.symbol), el('span', { class: `big ${lst ? tone(tok.discountPct) : stableTone(tok.discountPct)}` }, pct(tok.discountPct, lst ? 2 : 3))),
-    sub,
-    flags,
-    el('div', { class: 'chart sm' }, canvas),
-    lst ? el('div', { class: 'legend sm' }, el('span', {}, el('i', { class: 'sw', style: 'color:var(--accent)' }), 'sampled'), el('span', {}, el('i', { class: 'sw dash', style: 'color:var(--accent)' }), 'modeled'), el('span', {}, el('i', { class: 'sw', style: 'color:var(--neg)' }), 'market')) : null,
-    el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: full.href, target: '_blank', rel: 'noopener' }, 'PegLens')),
-  ));
-  loadHistory(tok.symbol).then((h) => { if (lst) { const prep = prepareHistory(h); chart = heroChart(canvas, prep, true); if (prep.hidden) sub.after(el('div', { class: 'emb-sub', id: 'chart-note' }, `${prep.hidden} modeled points hidden (band wider than gap)`)); } else chart = devChart(canvas, h, cssVar('--accent')); }).catch(() => {});
-  void chart;
+  const canvas = el('canvas', { role: 'img',
+    'aria-label': `${tok.symbol} deviation in basis points from ${lst ? 'fair value' : '$1.00'}` }) as HTMLCanvasElement;
+  const rate = lst ? `Fair ${num(tok.fairRate, 4)} SOL · Market ${num(tok.marketRateInSol, 4)} SOL`
+    : tok.marketPriceUsd === null ? 'Price n/a' : `Price $${num(tok.marketPriceUsd, 4)}`;
+  const legend = el('div', { class: 'legend' });
+  const holder = el('div', { class: 'chart chart-embed' }, canvas);
+  app.replaceChildren(
+    sampleBanner(latest) ?? '',
+    el('div', { class: 'embed-brand' }, el('a', { class: 'brand', href: full.href, target: '_blank', rel: 'noopener' },
+      el('span', { class: 'mark', 'aria-hidden': 'true' }), 'PegLens'), el('span', { class: 'meta' }, 'Solana')),
+    el('div', { class: 'embed-heading' }, el('h1', {}, tok.symbol),
+      el('strong', { class: deviationTone(tok.discountPct) }, bps(tok.discountPct), tok.discountPct === null ? null : el('small', {}, ' bps'))),
+    el('div', { class: 'embed-meta' },
+      el('span', { title: lst ? methodLabel(tok.marketMethod) : 'USD price' }, rate),
+      el('span', {}, ageText(latest.generatedAt).text),
+      staleAge(latest.generatedAt),
+      tok.stale ? el('span', { class: 'status' }, 'Stale source') : null,
+      thin(tok) ? el('span', { class: 'status' }, 'Thin liquidity') : null),
+    lst ? el('p', { class: 'meta embed-basis' }, methodLabel(tok.marketMethod)) : '',
+    holder, legend);
+  try {
+    const h = await loadHistory(tok.symbol);
+    const prep = prepareHistory(h);
+    if (!lst) {
+      stableChart(canvas, h);
+      legend.append(chartKey('Solana pools', 'sampled'), chartKey('Aggregate', 'modeled'));
+    } else if (prep.gaps.length) {
+      deviationChart(canvas, prep, true);
+      if (prep.gaps.some((p) => p.kind === 'sampled')) legend.append(chartKey('Sampled', 'sampled'));
+      if (prep.gaps.some((p) => p.kind === 'modeled')) legend.append(chartKey('Modeled', 'modeled'), chartKey('Uncertainty', 'uncertainty'));
+    } else holder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'No resolved deviation observations.'));
+    if (lst && prep.hidden) legend.append(el('span', { class: 'meta', id: 'chart-note' }, `${prep.hidden} modeled hidden`));
+  } catch { holder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'History unavailable.')); }
+  holder.dataset.ready = '';
 })();

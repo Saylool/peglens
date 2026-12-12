@@ -35,6 +35,14 @@ export function pct(v: number | null, digits = 2): string {
   if (v === null || !Number.isFinite(v)) return 'n/a';
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}%`;
 }
+export const inBps = (pct: number) => pct * 100;
+export function bps(percent: number | null, digits = 2): string {
+  if (percent === null || !Number.isFinite(percent)) return 'n/a';
+  const magnitude = Math.abs(inBps(percent)).toFixed(digits);
+  const sign = Number(magnitude) === 0 ? '' : percent < 0 ? '−' : '+';
+  return sign + magnitude;
+}
+export const deviationTone = (v: number | null) => v === null || v === 0 ? 'flat' : v < 0 ? 'neg' : 'pos';
 export function num(v: number | null, digits = 4): string {
   return v === null || !Number.isFinite(v) ? 'n/a' : v.toFixed(digits);
 }
@@ -76,34 +84,53 @@ export function copyButton(label: string, getText: () => string): HTMLButtonElem
   b.addEventListener('click', async () => { await copyText(getText()); b.textContent = 'Copied!'; b.classList.add('done'); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 1600); });
   return b;
 }
-/** Red "stale" tag when the snapshot is older than STALE_AGE_MIN. */
+/** Mark snapshots older than STALE_AGE_MIN. */
 export function staleAge(iso: string): HTMLElement | null {
-  return ageText(iso).minutes > STALE_AGE_MIN ? el('span', { class: 'tag stale', title: `Snapshot older than ${STALE_AGE_MIN} min` }, 'stale data') : null;
+  return ageText(iso).minutes > STALE_AGE_MIN ? el('span', { class: 'status', title: `Snapshot older than ${STALE_AGE_MIN} min` }, 'Stale snapshot') : null;
 }
 export const sym = (s: string) => encodeURIComponent(s);
+
+export function snapshotMeta(latest: LatestFile): HTMLElement {
+  return el('div', { class: 'snapshot-meta' },
+    el('time', { datetime: latest.generatedAt, title: ageText(latest.generatedAt).text },
+      `${latest.generatedAt.slice(0, 10)} · ${latest.generatedAt.slice(11, 16)} UTC`),
+    staleAge(latest.generatedAt));
+}
+
+export function pageHeading(title: string, subtitle: string, aside: HTMLElement | null = null): HTMLElement {
+  return el('div', { class: 'page-heading' },
+    el('div', {}, el('h1', {}, title), el('p', { class: 'lede' }, subtitle)), aside);
+}
 
 export function nav(active: string): void {
   const items: [string, string, string][] = [['board', './index.html', 'Board'], ['stables', './stables.html', 'Stablecoins'], ['method', './method.html', 'Method']];
   const n = $('#nav');
   if (!n) return;
   n.append(el('a', { href: './index.html', class: 'brand' }, el('span', { class: 'mark' }), 'PegLens'));
-  const links = el('div', { class: 'links' });
+  const links = el('nav', { class: 'links', 'aria-label': 'Primary' });
   for (const [k, h, l] of items) links.append(el('a', { href: h, ...(k === active ? { 'aria-current': 'page' } : {}) }, l));
-  const btn = el('button', { class: 'theme', type: 'button', title: 'Toggle theme', 'aria-label': 'Toggle light or dark theme' }, '◐');
+  const label = el('span');
+  const btn = el('button', { class: 'theme', type: 'button' }, el('span', { class: 'theme-icon', 'aria-hidden': 'true' }), label);
+  const update = () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light';
+    label.textContent = next;
+    btn.setAttribute('aria-label', `Switch to ${next.toLowerCase()} theme`);
+  };
+  update();
   btn.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('peglens-theme', next);
+    try { localStorage.setItem('peglens-theme', next); } catch { /* Theme switching still works without storage. */ }
+    update();
     document.dispatchEvent(new Event('themechange'));
   });
-  links.append(btn);
-  n.append(links);
+  n.append(el('div', { class: 'nav-actions' }, links, btn));
 }
 
 export function footer(latest: LatestFile | null): void {
   const f = $('#foot');
   if (!f) return;
-  f.append(attribution());
+  f.replaceChildren(el('div', { class: 'sources' }, attribution(), el('span', {}, 'On-chain data: Solana mainnet')));
   if (latest) {
     const a = ageText(latest.generatedAt);
     f.append(el('span', {}, `Snapshot ${latest.generatedAt.replace('T', ' ').slice(0, 16)} UTC (${a.text}) · epoch ${latest.currentEpoch}`));
@@ -119,22 +146,8 @@ export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-export function applyThemeFromUrl(): void {
-  const q = new URLSearchParams(location.search).get('theme');
-  const saved = localStorage.getItem('peglens-theme');
-  const t = q === 'dark' || q === 'light' ? q : saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  document.documentElement.dataset.theme = t;
-}
-
-/** Stablecoin tone: beyond +/-0.02% from $1 is colored. */
-export const stableTone = (v: number | null): string => (v === null ? 'flat' : v <= -0.02 ? 'neg' : v >= 0.02 ? 'pos' : 'flat');
-
-/** Amber SAMPLE badge, shown only when a data file is flagged `sample: true`. */
-export function sampleBadge(d: LatestFile): HTMLElement | null {
-  return d?.sample ? el('span', { class: 'tag sample', title: d.sampleNote ?? 'Sample data, not real market prices' }, 'SAMPLE') : null;
-}
 export function sampleBanner(d: LatestFile | null): HTMLElement | null {
-  return d?.sample ? el('p', { class: 'sample-banner', role: 'note' }, el('b', {}, 'SAMPLE DATA. '), d.sampleNote ?? 'These numbers are illustrative, not live market prices.') : null;
+  return d?.sample ? el('p', { class: 'sample-banner', role: 'note' }, el('b', {}, 'Sample data. '), d.sampleNote ?? 'These numbers are illustrative, not live market prices.') : null;
 }
 
 export const methodLabel = (m: string | null): string =>
@@ -142,6 +155,18 @@ export const methodLabel = (m: string | null): string =>
     : m === 'aggregate-usd-ratio' ? 'aggregate LST/SOL USD ratio' : m === 'usd' ? 'USD price' : 'n/a';
 
 export const isUsdRatio = (m: TokenSnapshot['marketMethod']): boolean => m === 'usd-ratio' || m === 'aggregate-usd-ratio';
+
+export function footnote(id: string, marker: string, label: string): HTMLElement {
+  return el('sup', { class: 'footnote' }, el('a', { href: '#' + id, 'aria-label': label, title: label }, marker));
+}
+
+export function scrollTable(table: HTMLElement, label: string): HTMLElement {
+  return el('div', { class: 'scroll', role: 'region', 'aria-label': label, tabindex: '0' }, table);
+}
+
+export function tableHead(...labels: string[]): HTMLElement {
+  return el('thead', {}, el('tr', {}, ...labels.map((label) => el('th', { scope: 'col' }, label))));
+}
 
 /** An absent or empty findings index hides the findings section. */
 export async function loadFindings() {
@@ -176,4 +201,8 @@ export function findingHref(v: string | undefined): string | null {
   if (/^https:\/\//.test(v)) return v;
   if (/^[a-z]+:/i.test(v) || v.startsWith('//')) return null;
   return base() + v.replace(/^\.?\/?(data\/)?/, '');
+}
+
+export function chartKey(label: string, type: 'sampled' | 'modeled' | 'uncertainty' | 'market'): HTMLElement {
+  return el('span', {}, el('i', { class: `sw ${type}`, 'aria-hidden': 'true' }), label);
 }

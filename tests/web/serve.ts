@@ -14,13 +14,12 @@ export function dataDir(): string {
   throw new Error('no data source with latest.json found');
 }
 
-export function serve(port = 0): Promise<{ url: string; close: () => void }> {
-  const data = dataDir();
+export function serve(port = 0, { data = dataDir(), devFindings = true } = {}): Promise<{ url: string; close: () => void }> {
   const server = http.createServer((req, res) => {
     const u = decodeURIComponent((req.url ?? '/').split('?')[0]);
     let file = u.startsWith('/data/') ? path.join(data, u.slice(6)) : path.join(root, 'dist', u);
     // Dev only: findings fall back to the flagged sample index until lane B writes data/findings/index.json.
-    if (u.startsWith('/data/findings/') && !fs.existsSync(file)) file = path.join(root, 'web/dev-sample', u.slice(6));
+    if (devFindings && u.startsWith('/data/findings/') && !fs.existsSync(file)) file = path.join(root, 'web/dev-sample', u.slice(6));
     if (file.endsWith(path.sep) || (fs.existsSync(file) && fs.statSync(file).isDirectory())) file = path.join(file, 'index.html');
     if (!file.startsWith(root) || !fs.existsSync(file)) { res.writeHead(404).end('not found'); return; }
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' });

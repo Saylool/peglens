@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{var q=new URLSearchParams(location.search).get("theme"),s=localStorage.getItem("peglens-theme");document.documentElement.dataset.theme=(q==="dark"||q==="light")?q:(s||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))}catch(e){}</script>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{var q=new URLSearchParams(location.search).get("theme");document.documentElement.dataset.theme=(q==="dark"||q==="light")?q:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){}</script>
 <title>PegLens embed</title>
 <link rel="stylesheet" href="../src/style.css">
 </head>
 <body data-data="../data/" class="embed">
 <main id="app"><p class="meta">Loading...</p></main>
+<footer id="foot"></footer>
 <script type="module" src="../src/embed.ts"></script>
 </body>
 </html>

@@ -15,13 +15,13 @@ export async function loadErrata(): Promise<Erratum[]> {
   return Array.isArray(entries) ? entries as Erratum[] : [];
 }
 
-export const erratumBadge = () => el('span', { class: 'tag erratum' }, 'erratum');
+export const erratumBadge = () => el('span', { class: 'tag erratum' }, 'Erratum');
 
 const fixUrl = (erratum: Erratum) => `https://github.com/Saylool/peglens/commit/${erratum.fixCommit}`;
 
 export function erratumNote(erratum: Erratum): HTMLElement {
-  return el('aside', { class: 'erratum-note', role: 'note' },
-    el('p', {}, erratumBadge(), ' ', el('time', { datetime: erratum.date }, erratum.date)),
+  return el('details', { class: 'erratum-note' },
+    el('summary', {}, erratumBadge(), ' ', el('time', { datetime: erratum.date }, erratum.date), ' · Venue prices corrected'),
     el('p', {}, erratum.summary),
     el('a', { class: 'attr', href: fixUrl(erratum), target: '_blank', rel: 'noopener' }, 'Venue selection fix'),
   );

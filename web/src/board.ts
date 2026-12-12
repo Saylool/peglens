@@ -1,58 +1,61 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, findingHref } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, bps, num, usd, ageText, deviationTone, thin, showError, copyButton, sym, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, findingHref, footnote, pageHeading, snapshotMeta, scrollTable, tableHead, STALE_AGE_MIN } from './lib';
 import { erratumBadge, erratumNote, erratumReport, loadErrata } from './errata';
+import { microBar, pegStrip, recentHistory, sparkline } from './peg';
 
 nav('board');
+footer(null);
 const app = $('#app');
 
 (async () => {
   const latest = await loadLatest().catch((e) => { showError(`Could not load data: ${e.message}`); return null; });
   if (!latest) return;
-  // Nulls last, then widest discount first.
   const lsts = latest.tokens.filter((t) => t.kind === 'lst').sort((a, b) => (a.discountPct ?? Infinity) - (b.discountPct ?? Infinity));
   const age = ageText(latest.generatedAt);
-  app.replaceChildren();
-  app.append(
+  app.replaceChildren(
     sampleBanner(latest) ?? '',
-    el('h1', {}, 'How far do Solana LSTs drift from fair value?'),
-    el('p', { class: 'lede' }, 'Fair value is read straight from each stake pool account on Solana. Market price comes from CoinGecko pools. The board ranks the gap, widest discount first.'),
-    el('p', { class: 'meta' }, `${lsts.length} liquid staking tokens · data age ${age.text} `, staleAge(latest.generatedAt), sampleBadge(latest)),
+    pageHeading('Solana LST board', 'Market deviation from each stake pool’s on-chain fair value.', snapshotMeta(latest)),
+    el('div', { id: 'peg', class: 'meta', role: 'status' }, 'Loading peg strip…'),
   );
+  footer(latest);
 
-  const rows = lsts.map((t) => {
+  const history = await recentHistory(lsts, latest.generatedAt);
+  const limit = pegStrip(lsts, history);
+  const rows = lsts.map((t, index) => {
     const top = pricingPool(t);
-    const flags = el('span', {});
-    if (t.stale) flags.append(el('span', { class: 'tag stale', title: 'Stake pool not yet updated this epoch, or market data stale' }, 'stale'));
-    if (thin(t)) flags.append(el('span', { class: 'tag', title: 'Top pool reserve below $50k: discount may be a thin-pool artifact' }, 'thin liquidity'));
+    const ratio = isUsdRatio(t.marketMethod);
     const href = `./token.html?t=${sym(t.symbol)}`;
-    const tr = el('tr', { class: 'click', tabindex: '0' },
-      el('td', {}, el('a', { href }, t.symbol), flags),
-      el('td', { class: `disc ${tone(t.discountPct)}` }, pct(t.discountPct), sampleBadge(latest)),
-      el('td', { class: 'hm' }, num(t.fairRate, 6)),
-      el('td', {}, num(t.marketRateInSol, 6)),
-      el('td', {}, usd(top?.reserveUsd ?? null)),
-      el('td', { class: 'hm' }, top?.dex ?? 'n/a', isUsdRatio(t.marketMethod) ? el('span', { class: 'tag info', title: 'The market rate uses USD prices. The deepest pool is shown for liquidity context.' }, 'liquidity context') : null),
-      el('td', { class: 'hm' }, methodLabel(t.marketMethod)),
-      el('td', { class: 'go' }, '→'),
+    const basis = ratio ? footnote('basis-ratio', '2', methodLabel(t.marketMethod))
+      : t.marketMethod === 'pool-sol-quote' ? footnote('basis-pool', '1', methodLabel(t.marketMethod)) : '—';
+    const stale = t.stale || age.minutes > STALE_AGE_MIN;
+    const tr = el('tr', { class: 'click' },
+      el('td', { class: 'rank' }, String(index + 1)),
+      el('th', { scope: 'row' }, el('a', { href, class: 'token-link' }, t.symbol)),
+      el('td', {}, el('div', { class: 'deviation-cell' }, microBar(t.discountPct, limit),
+        el('span', { class: `disc ${deviationTone(t.discountPct)}`, title: `${t.symbol} deviation in basis points` }, bps(t.discountPct)))),
+      el('td', { class: 'trend' }, sparkline(history.get(t.symbol) ?? [])),
+      el('td', {}, num(t.fairRate, 6)),
+      el('td', {}, num(t.marketRateInSol, 6), basis),
+      el('td', {}, usd(top?.reserveUsd ?? null),
+        top ? el('small', { class: 'cell-detail' }, top.dex, thin(t) ? ' · Thin' : '') : null),
+      el('td', { class: stale ? 'status' : 'meta' }, t.stale ? 'Stale' : age.text),
     );
     tr.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a')) location.href = href; });
-    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') location.href = href; });
     return tr;
   });
-  const heads: [string, string][] = [['Token', ''], ['Discount', ''], ['Fair rate (SOL)', 'hm'], ['Market rate (SOL)', ''], ['Pool liquidity', ''], ['Pool', 'hm'], ['Method', 'hm'], ['', '']];
-  const table = el('table', { id: 'board' },
-    el('thead', {}, el('tr', {}, ...heads.map(([h, c]) => el('th', { class: c }, h)))),
-    el('tbody', {}, ...rows),
-  );
-  app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, table), el('div', { class: 'cardfoot' }, attribution(),
-    el('span', { class: 'links2' }, el('a', { class: 'attr', href: './method.html#attest' }, 'Verify (devnet)'), el('a', { class: 'attr', href: './method.html' }, 'How is this computed?')))));
-
-  app.append(el('h2', {}, 'Reading the board'), el('ul', { class: 'plain meta' },
-    el('li', {}, 'Discount = market LST/SOL ÷ fair rate − 1. Negative means the market pays less than the on-chain value.'),
-    el('li', {}, 'The method identifies the pricing source. For USD ratios, the deepest pool is shown for liquidity context.'),
-    el('li', {}, el('b', {}, 'thin liquidity'), ': the pool that sets the price holds under $50k, so a large gap may be a thin-pool artifact.'),
-    el('li', {}, el('b', {}, 'stale'), ': the stake pool has not updated this epoch, or the snapshot is older than 90 minutes.'),
-    el('li', {}, 'Click a row for its chart, venues and an embeddable card.'),
-  ));
+  const table = el('table', { id: 'board', class: 'market-table' },
+    tableHead('Rank', 'Token', 'Deviation (bps)', '24h', 'Fair rate (SOL)', 'Market rate (SOL)', 'Pool liquidity', 'Freshness'),
+    el('tbody', {}, ...rows));
+  app.append(
+    el('div', { class: 'section-heading' }, el('h2', {}, 'Market quotes'),
+      el('span', { class: 'meta' }, `${lsts.length} liquid staking tokens`)),
+    el('p', { class: 'table-hint meta' }, 'Scroll for rates and liquidity →'),
+    scrollTable(table, 'LST market quotes'),
+    el('div', { class: 'table-notes' },
+      el('span', { id: 'basis-pool' }, el('sup', {}, '1'), ' Pool LST/SOL quote.'),
+      el('span', { id: 'basis-ratio' }, el('sup', {}, '2'), ' USD ratio (on-chain LST/wSOL or aggregate LST/SOL). Reserve shows the deepest pool for context.'),
+      el('span', {}, 'Thin: pool reserve below $50k. Freshness shows snapshot age or a source flagged stale.')),
+    el('div', { class: 'cardfoot' }, el('a', { class: 'attr', href: './method.html' }, 'How this is computed'),
+      el('a', { class: 'attr', href: './method.html#attest' }, 'Verify on devnet')));
 
   const dailyPath = latest.reports?.daily ?? `report/${latest.generatedAt.slice(0, 10)}.md`;
   const [findings, report, frozen, errata] = await Promise.all([
@@ -76,7 +79,7 @@ const app = $('#app');
           `Input: ${x.label}`, correction ? erratumBadge() : null);
       });
       list.append(el('div', { class: 'finding' },
-        el('div', { class: 'meta' }, f.date, f.sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null),
+        el('div', { class: 'meta' }, f.date, f.sample ? el('span', { class: 'status' }, 'Sample finding') : null),
         el('b', {}, f.title),
         el('p', {}, f.summary),
         el('div', { class: 'links2' },
@@ -85,24 +88,23 @@ const app = $('#app');
           f.memo ? el('a', { class: 'attr', href: f.memo, target: '_blank', rel: 'noopener' }, 'Devnet attestation') : null))
       );
     }
-    app.append(el('h2', {}, 'Findings'), el('div', { class: 'card' }, list, ...Array.from(findingErrata, erratumNote), el('div', { class: 'cardfoot' }, attribution())));
+    app.append(el('h2', {}, 'Findings'), el('div', { class: 'section-body' }, list, ...Array.from(findingErrata, erratumNote)));
   }
 
   if (report) {
-    app.append(el('h2', {}, 'Snapshot report'), el('div', { class: 'card' }, el('pre', { class: 'report', id: 'report' }, report.text),
-      el('div', { class: 'cardfoot' }, attribution(),
+    app.append(el('h2', {}, 'Snapshot report'), el('details', { class: 'report-detail' }, el('summary', {}, 'Read the snapshot report'), el('pre', { class: 'report', id: 'report' }, report.text)),
+      el('div', { class: 'cardfoot' },
         el('a', { class: 'attr', href: report.href, target: '_blank', rel: 'noopener' }, 'Snapshot report (text)'),
-        copyButton('Copy report', () => report.text))));
+        copyButton('Copy report', () => report.text)));
   } else {
     app.append(el('p', { class: 'meta' }, 'The report for this snapshot is unavailable.'));
   }
   if (frozen || frozenErratum) {
-    app.append(el('h2', {}, 'Daily archive'), el('div', { class: 'card' },
+    app.append(el('h2', {}, 'Daily archive'), el('div', { class: 'section-body' },
       frozenErratum ? erratumNote(frozenErratum) : null,
       frozen ? el('div', { class: 'cardfoot' },
         el('a', { class: 'attr', href: frozen.href, target: '_blank', rel: 'noopener' }, 'Frozen daily report (text)', frozenErratum ? erratumBadge() : null),
         frozenErratum ? copyButton('Copy frozen report', () => erratumReport(frozenErratum, frozen.text)) : null,
       ) : null));
   }
-  footer(latest);
 })();
