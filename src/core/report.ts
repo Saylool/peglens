@@ -4,7 +4,8 @@ import { MIN_RESERVE_USD } from './compute';
 
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
 const usd = (v: number | null) => v === null ? 'n/a' : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}k`;
-const methodLabel = (m: TokenSnapshot['marketMethod']) => m === 'pool-sol-quote' ? 'pool SOL quote' : m === 'usd-ratio' ? 'USD ratio' : m ?? 'n/a';
+const methodLabel = (m: TokenSnapshot['marketMethod']) => m === 'pool-sol-quote' ? 'pool SOL quote'
+  : m === 'usd-ratio' ? 'on-chain USD ratio' : m === 'aggregate-usd-ratio' ? 'aggregate USD ratio' : m ?? 'n/a';
 
 /** The venue whose SOL quote priced the discount (pool-sol-quote only). */
 export function pricingVenue(t: TokenSnapshot): VenueQuote | null {
@@ -38,7 +39,7 @@ export function buildReport(latest: Omit<LatestFile, 'reports'>, opts: ReportOpt
     if (discounts.length > 0) {
       const widest = discounts[0];
       lines.push(`- Widest LST discount: **${widest.symbol} ${pct(widest.discountPct as number)}** (${basis(widest)}${isThin(widest) ? ', thin pool' : ''}).`);
-      const liquid = discounts.find((t) => !isThin(t));
+      const liquid = discounts.find((t) => pricingVenue(t) && !isThin(t));
       if (liquid && liquid !== widest) lines.push(`- Deepest liquid discount: **${liquid.symbol} ${pct(liquid.discountPct as number)}** (${basis(liquid)}).`);
     } else {
       lines.push('- No LST trades below its on-chain fair value in this snapshot (all at par or at a premium).');
@@ -65,6 +66,6 @@ export function buildReport(latest: Omit<LatestFile, 'reports'>, opts: ReportOpt
   for (const t of stables) {
     lines.push(`| ${t.symbol} | 1.00 USD | ${t.marketPriceUsd?.toFixed(4) ?? 'n/a'} USD | ${pct(t.discountPct as number)} | USD | ${usd(t.topVenues[0]?.reserveUsd ?? null)} |`);
   }
-  lines.push('', 'Fair value: on-chain stake-pool rate read from Solana mainnet. Market: CoinGecko on-chain DEX data.', '', `${latest.attribution} (https://www.coingecko.com/en/api)`, '');
+  lines.push('', 'Fair value comes from Solana mainnet stake pools. Market rates use CoinGecko DEX data or aggregated prices, as labeled.', '', `${latest.attribution} (https://www.coingecko.com/en/api)`, '');
   return lines.join('\n');
 }

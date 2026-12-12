@@ -1,6 +1,7 @@
 import type { Chart } from 'chart.js';
 import type { VenueQuote } from '../../src/core/types';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool, methodLabel } from './lib';
+import { isUsableSolQuote } from '../../src/core/compute';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio } from './lib';
 import { heroChart, prepareHistory } from './chart';
 
 nav('board');
@@ -9,8 +10,8 @@ const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
 let chart: Chart | null = null;
 
 /** Cheapest liquid venue (deepest buy discount); falls back to cheapest overall when every pool is thin. */
-function bestVenue(vs: VenueQuote[]): VenueQuote | null {
-  const priced = vs.filter((v) => v.priceInSol !== null);
+function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | null {
+  const priced = vs.filter((v) => isUsableSolQuote(v, marketRate));
   const liquid = priced.filter((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
   const pool = liquid.length ? liquid : priced;
   return pool.reduce<VenueQuote | null>((b, v) => (b === null || v.priceInSol! < b.priceInSol! ? v : b), null);
@@ -42,7 +43,7 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
     stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct), latest.sample),
     stat(num(tok.fairRate, 6), 'Fair rate (SOL)'),
     stat(num(tok.marketRateInSol, 6), `Market rate (SOL), ${methodLabel(tok.marketMethod)}`, '', latest.sample),
-    stat(usd(pricingPool(tok)?.reserveUsd ?? null), tok.marketMethod === 'usd-ratio' ? 'Deepest pool reserve (liquidity context)' : 'Pricing pool reserve'),
+    stat(usd(pricingPool(tok)?.reserveUsd ?? null), isUsdRatio(tok.marketMethod) ? 'Deepest pool reserve (liquidity context)' : 'Pricing pool reserve'),
   ];
   // CoinGecko /simple/price (CEX+DEX aggregate) vs the on-chain pool price, when both exist.
   if (tok.aggregatedPriceUsd !== null && tok.marketPriceUsd !== null && tok.marketPriceUsd > 0) {
@@ -70,14 +71,14 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
     document.addEventListener('themechange', draw);
   }).catch((e) => showError(`History unavailable: ${e.message}`));
 
-  const best = bestVenue(tok.topVenues);
+  const best = bestVenue(tok.topVenues, tok.marketRateInSol);
   const pp = pricingPool(tok);
   // When a pricingVenue exists, 'thin' is judged on the pool behind the discount; otherwise on the cheapest pool itself.
   const bestThin = (tok.pricingVenue ? (pp?.reserveUsd ?? 0) : (best?.reserveUsd ?? 0)) < MIN_RESERVE_USD;
   const rows = tok.topVenues.map((v) => {
     const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
     return el('tr', {},
-      el('td', {}, v.dex, pp && v.poolAddress === pp.poolAddress ? (tok.marketMethod === 'usd-ratio' ? el('span', { class: 'tag info', title: 'The market rate is an LST/wSOL USD ratio, not this pool\'s quote. This is the deepest pool, shown for liquidity context.' }, 'liquidity context') : el('span', { class: 'tag info', title: 'Pool behind the discount' }, 'pricing pool')) : null, best && v.poolAddress === best.poolAddress
+      el('td', {}, v.dex, pp && v.poolAddress === pp.poolAddress ? (isUsdRatio(tok.marketMethod) ? el('span', { class: 'tag info', title: 'The market rate uses USD prices. The deepest pool is shown for liquidity context.' }, 'liquidity context') : el('span', { class: 'tag info', title: 'Pool behind the discount' }, 'pricing pool')) : null, best && v.poolAddress === best.poolAddress
         ? (!bestThin
           ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy')
           : el('span', { class: 'tag', title: 'The pool behind this discount is below $50k reserve: not a reliable buy venue' }, 'cheapest (thin)'))

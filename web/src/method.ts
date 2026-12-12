@@ -16,7 +16,7 @@ const app = $('#app');
     el('p', {}, 'Read from the pool account (SPL stake pool layout, also used by the Sanctum forks). Marinade mSOL uses its state account: msol_price / 2^32. If a pool has not updated this epoch the row is flagged stale.'),
     el('h2', {}, 'Market rate and discount'),
     el('div', { class: 'formula' }, 'discount = market LST/SOL / fair rate − 1'),
-    el('p', {}, 'The market rate is the LST/SOL quote of the token’s top SOL-quoted pool on CoinGecko’s on-chain data. If no pool quote exists we use the ratio of the LST and wSOL USD prices from the same response; the board shows which method was used. Stablecoin deviation is simply price − 1.'),
+    el('p', {}, 'PegLens prefers the highest-reserve SOL pool above the $50k cutoff. It skips pools with zero 24-hour volume and checks pool quotes against CoinGecko’s aggregate LST/SOL rate when available. If the pool quote or on-chain USD ratio differs from the aggregate by over 1%, PegLens uses the next available pricing source. The board labels the source. Stablecoin deviation is price − 1.'),
     el('h2', {}, 'Modeled vs sampled history'),
     el('p', {}, 'Solana RPC has no historical account state, so the past 30 days of fair value are backfilled from the current rate and the previous-epoch rate, assuming constant per-epoch growth. These points are drawn dashed with an error band. From the first snapshot onward every run records the real on-chain rate; those points are solid (sampled). ' + (latest?.sample ? 'In this build the history files are SAMPLE data and do not come from CoinGecko; with live snapshots the market-side history is real CoinGecko data.' : 'Market-side history is always real CoinGecko data.')),
     el('h2', {}, 'CoinGecko call budget'),

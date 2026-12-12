@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, loadFindings } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings } from './lib';
 
 nav('board');
 const app = $('#app');
@@ -29,7 +29,7 @@ const app = $('#app');
       el('td', { class: 'hm' }, num(t.fairRate, 6)),
       el('td', {}, num(t.marketRateInSol, 6)),
       el('td', {}, usd(top?.reserveUsd ?? null)),
-      el('td', { class: 'hm' }, top?.dex ?? 'n/a', t.marketMethod === 'usd-ratio' ? el('span', { class: 'tag info', title: 'The market rate is an LST/wSOL USD ratio. This is the deepest pool, shown for liquidity context only.' }, 'liquidity context') : null),
+      el('td', { class: 'hm' }, top?.dex ?? 'n/a', isUsdRatio(t.marketMethod) ? el('span', { class: 'tag info', title: 'The market rate uses USD prices. The deepest pool is shown for liquidity context.' }, 'liquidity context') : null),
       el('td', { class: 'hm' }, methodLabel(t.marketMethod)),
       el('td', { class: 'go' }, '→'),
     );
@@ -47,7 +47,7 @@ const app = $('#app');
 
   app.append(el('h2', {}, 'Reading the board'), el('ul', { class: 'plain meta' },
     el('li', {}, 'Discount = market LST/SOL ÷ fair rate − 1. Negative means the market pays less than the on-chain value.'),
-    el('li', {}, el('b', {}, 'Method'), ': "pool LST/SOL quote" means a SOL-quoted pool set the market rate; "LST/wSOL USD ratio" means the LST and wSOL USD prices were divided, and the pool shown is only the deepest one (liquidity context).'),
+    el('li', {}, 'The method identifies the pricing source. For USD ratios, the deepest pool is shown for liquidity context.'),
     el('li', {}, el('b', {}, 'thin liquidity'), ': the pool that sets the price holds under $50k, so a large gap may be a thin-pool artifact.'),
     el('li', {}, el('b', {}, 'stale'), ': the stake pool has not updated this epoch, or the snapshot is older than 90 minutes.'),
     el('li', {}, 'Click a row for its chart, venues and an embeddable card.'),

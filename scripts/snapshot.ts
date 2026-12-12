@@ -183,6 +183,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       price: prices.data.get(t.mint) ?? null,
       solUsd,
       aggregatedUsd: i.coinIds.has(t.mint) ? agg.get(i.coinIds.get(t.mint) as string) ?? null : null,
+      aggregatedSolUsd: agg.get('solana') ?? null,
       pools,
       priceStale: prices.stale,
       poolStale,
@@ -213,8 +214,11 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     // A stale market quote is not a new observation: the sample keeps the fresh on-chain fair rate only.
     const mStale = marketStale.get(t.mint) ?? true;
     const pv = snap.pricingVenue;
+    const lstMarketSource: MarketSource | null = snap.marketMethod === 'pool-sol-quote' ? 'onchain-pool'
+      : snap.marketMethod === 'aggregate-usd-ratio' ? 'aggregate'
+      : snap.marketMethod === 'usd-ratio' ? 'usd-ratio' : null;
     const curSource: MarketSource | null = mStale ? null
-      : t.kind === 'lst' ? (snap.marketMethod === 'pool-sol-quote' ? 'onchain-pool' : snap.marketMethod === 'usd-ratio' ? 'usd-ratio' : null)
+      : t.kind === 'lst' ? lstMarketSource
       : snap.marketPriceUsd !== null ? 'onchain-pool' : null;
     const curMarket = mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd;
     const current: HistoryPoint = {

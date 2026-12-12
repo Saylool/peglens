@@ -2,11 +2,12 @@
 // LST discount = market LST/SOL rate / fair rate - 1 (in %); stablecoin deviation = price - 1 (in %).
 import type { FairRate, TokenMeta, TokenSnapshot, VenueQuote } from './types';
 import type { Pool, TokenPrice } from './coingecko';
-import { WSOL_MINT } from './coingecko';
+import { WSOL_MINT } from './tokens';
 
 /** Below this pool reserve the SOL quote is treated as thin (UI flags it; see SPEC risk 2). */
 export const MIN_RESERVE_USD = 50_000;
 export const MAX_VENUES = 3;
+const MAX_MARKET_REFERENCE_DRIFT = 0.01;
 
 /** Round to 4 decimals of a percent (0.01 bp) so tiny float noise does not change the JSON. */
 export function round4(x: number): number { return Math.round(x * 1e4) / 1e4; }
@@ -65,17 +66,32 @@ export function topVenues(venues: VenueQuote[]): VenueQuote[] {
 
 export interface MarketRate { rate: number | null; method: TokenSnapshot['marketMethod']; thin: boolean; poolAddress: string | null; }
 
+function agreesWithReference(rate: number, reference: number | null): boolean {
+  return reference === null || Math.abs(rate / reference - 1) <= MAX_MARKET_REFERENCE_DRIFT;
+}
+
+export function isUsableSolQuote(venue: VenueQuote, reference: number | null): boolean {
+  const rate = venue.priceInSol;
+  return rate !== null && Number.isFinite(rate) && rate > 0
+    && venue.volume24hUsd !== 0 && agreesWithReference(rate, reference);
+}
+
+function usdRatio(lstUsd: number | null, solUsd: number | null): number | null {
+  return lstUsd !== null && lstUsd > 0 && solUsd !== null && solUsd > 0 ? lstUsd / solUsd : null;
+}
+
 /**
- * Market LST/SOL rate, chosen independently of the reserve ranking:
- * 1. Deepest SOL-quoted pool with reserve >= MIN_RESERVE_USD -> 'pool-sol-quote'.
- * 2. Else LST USD / wSOL USD from the same token_price response (same timestamp) -> 'usd-ratio'.
- * 3. Else the deepest thin SOL pool -> 'pool-sol-quote' with thin=true.
+ * Prefer a liquid SOL pool with a usable quote, then a same-response on-chain USD ratio.
+ * Use the aggregate USD ratio when the on-chain inputs are missing or disagree with it.
+ * A thin SOL pool is the last resort when neither USD ratio is available.
  */
-export function marketRateLst(venues: VenueQuote[], lstUsd: number | null, solUsd: number | null): MarketRate {
-  const sol = venues.filter((v) => v.priceInSol !== null && v.priceInSol > 0).sort(byReserveDesc);
+export function marketRateLst(venues: VenueQuote[], lstUsd: number | null, solUsd: number | null, aggregateRate: number | null = null): MarketRate {
+  const sol = venues.filter((v) => isUsableSolQuote(v, aggregateRate)).sort(byReserveDesc);
   const liquid = sol.find((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
   if (liquid) return { rate: liquid.priceInSol, method: 'pool-sol-quote', thin: false, poolAddress: liquid.poolAddress };
-  if (lstUsd !== null && solUsd !== null && solUsd > 0) return { rate: lstUsd / solUsd, method: 'usd-ratio', thin: sol.length > 0, poolAddress: null };
+  const onchainRate = usdRatio(lstUsd, solUsd);
+  if (onchainRate !== null && agreesWithReference(onchainRate, aggregateRate)) return { rate: onchainRate, method: 'usd-ratio', thin: sol.length > 0, poolAddress: null };
+  if (aggregateRate !== null) return { rate: aggregateRate, method: 'aggregate-usd-ratio', thin: sol.length > 0, poolAddress: null };
   if (sol[0]) return { rate: sol[0].priceInSol, method: 'pool-sol-quote', thin: true, poolAddress: sol[0].poolAddress };
   return { rate: null, method: null, thin: false, poolAddress: null };
 }
@@ -86,6 +102,7 @@ export interface SnapshotInputs {
   price: TokenPrice | null;           // #1
   solUsd: number | null;              // #1 wSOL
   aggregatedUsd: number | null;       // #2 (pass null when that response was stale)
+  aggregatedSolUsd: number | null;    // #2 SOL from the same response
   pools: Pool[];                      // #4 (or #3 when #4 is unavailable)
   priceStale: boolean;                // #1 response came from stale cache
   poolStale: (address: string) => boolean; // pool quote is older than its refresh cadence or from stale cache
@@ -100,9 +117,10 @@ export function buildToken(i: SnapshotInputs): TokenResult {
   const marketPriceUsd = i.price?.priceUsd ?? null;
   const base = { mint: token.mint, symbol: token.symbol, kind: token.kind, marketPriceUsd, aggregatedPriceUsd: i.aggregatedUsd };
   if (token.kind === 'lst') {
-    const m = marketRateLst(venues, marketPriceUsd, i.solUsd);
+    const aggregateRate = usdRatio(i.aggregatedUsd, i.aggregatedSolUsd);
+    const m = marketRateLst(venues, marketPriceUsd, i.solUsd, aggregateRate);
     const fairRate = i.fair?.rate ?? null;
-    const marketStale = m.method === 'pool-sol-quote' && m.poolAddress ? i.poolStale(m.poolAddress) : i.priceStale;
+    const marketStale = m.poolAddress ? i.poolStale(m.poolAddress) : m.method !== 'aggregate-usd-ratio' && i.priceStale;
     return {
       snapshot: {
         ...base,

@@ -94,10 +94,13 @@ kind: 'modeled' | 'sampled' | 'market';
 marketSource: 'onchain-pool' | 'usd-ratio' | 'aggregate' | null;
 //   onchain-pool = GeckoTerminal on-chain pool data (LST: SOL-quoted pool / OHLCV in SOL; stable: on-chain token_price)
 //   usd-ratio    = LST USD / wSOL USD from one on-chain token_price response (no liquid SOL pool)
-//   aggregate    = CoinGecko aggregated CEX+DEX price (/coins/{id}/market_chart); NOT a Solana on-chain observation
+//   aggregate    = CoinGecko aggregated CEX+DEX prices (/simple/price for samples, /coins/{id}/market_chart for daily closes)
 //   null         = no market value in this point (marketRate null)
 reserveUsd: number | null;          // sampled points: reserve of the pool behind marketRate (pricingVenue);
                                     // null for usd-ratio, aggregate, market and modeled points.
+
+// A live TokenSnapshot may also use marketMethod 'aggregate-usd-ratio' for a fallback LST/SOL ratio
+// from the LST and SOL USD prices in the same /simple/price response. pricingVenue is null.
 
 // --- data/findings/<YYYY-MM-DD>-<symbol>.json (+ .md), written by `npm run finding` (scripts/finding.ts)
 interface FindingFile {

@@ -9,7 +9,7 @@ const JITO = TOKENS.find((t) => t.symbol === 'jitoSOL')!;
 const USDC = TOKENS.find((t) => t.symbol === 'USDC')!;
 const pool = (p: Partial<Pool>): Pool => ({ address: 'P', dex: 'orca', baseMint: JITO.mint, quoteMint: WSOL_MINT, basePriceUsd: null, quotePriceUsd: null, basePriceInQuote: null, quotePriceInBase: null, reserveUsd: null, volume24hUsd: null, ...p });
 const fair: FairRate = { mint: JITO.mint, rate: 1.316346, prevEpochRate: 1.3159, lastUpdateEpoch: 1112, currentEpoch: 1112, stale: false, source: JITO.fairValueAccount! };
-const inputs = (o: Partial<SnapshotInputs>): SnapshotInputs => ({ token: JITO, fair, price: null, solUsd: 142.37, aggregatedUsd: null, pools: [], priceStale: false, poolStale: () => false, ...o });
+const inputs = (o: Partial<SnapshotInputs>): SnapshotInputs => ({ token: JITO, fair, price: null, solUsd: 142.37, aggregatedUsd: null, aggregatedSolUsd: null, pools: [], priceStale: false, poolStale: () => false, ...o });
 
 describe('discount math', () => {
   it('known in/out pairs', () => {
@@ -49,6 +49,35 @@ describe('pool SOL quote', () => {
     expect(r.rate).toBeCloseTo(170.5 / 142, 10);
     expect(marketRateLst(thin, null, 142)).toEqual({ rate: 1.30, method: 'pool-sol-quote', thin: true, poolAddress: 'B' });
     expect(marketRateLst([], null, null)).toEqual({ rate: null, method: null, thin: false, poolAddress: null });
+  });
+
+  it('ignores the high-reserve BNSOL quote with zero volume and keeps the same-response on-chain ratio', () => {
+    const bnsol = TOKENS.find((t) => t.symbol === 'BNSOL')!;
+    const inactive = [pool({ baseMint: bnsol.mint, basePriceInQuote: 1.0811473649, reserveUsd: 621123.2699, volume24hUsd: 0 })];
+    const venues = allVenues(inactive, bnsol.mint);
+    const r = marketRateLst(venues, 66.47326037220677, 58.01452962585754, 66.34 / 57.98);
+    expect(r).toMatchObject({ method: 'usd-ratio', rate: 66.47326037220677 / 58.01452962585754, poolAddress: null });
+    expect(marketRateLst(venues, null, null).rate).toBeNull();
+  });
+
+  it('falls back to the aggregate when the active hSOL pool and on-chain USD ratio both diverge', () => {
+    const hsol = TOKENS.find((t) => t.symbol === 'hSOL')!;
+    const r = buildToken(inputs({
+      token: hsol,
+      fair: { ...fair, mint: hsol.mint, rate: 1.200660583767 },
+      pools: [pool({ baseMint: hsol.mint, basePriceInQuote: 1.1758725839, reserveUsd: 1108093.0653, volume24hUsd: 171500.667304386 })],
+      price: { mint: hsol.mint, priceUsd: 68.30327168993615, reserveUsd: null, volume24hUsd: null },
+      solUsd: 58.01452962585754,
+      aggregatedUsd: 69.66,
+      aggregatedSolUsd: 57.98,
+      priceStale: true,
+    }));
+    expect(r.snapshot).toMatchObject({
+      marketRateInSol: 69.66 / 57.98, marketMethod: 'aggregate-usd-ratio', pricingVenue: null,
+      discountPct: 0.0656, stale: false,
+    });
+    expect(r.snapshot.topVenues).toHaveLength(1);
+    expect(r.marketStale).toBe(false);
   });
 });
 

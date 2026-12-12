@@ -10,10 +10,10 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path';
 import { z } from 'zod';
 import { createBudget, type Budget } from './budget';
+export { WSOL_MINT } from './tokens';
 
 export type CgPlan = 'demo' | 'pro' | 'keyless';
 export const NETWORK = 'solana';
-export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

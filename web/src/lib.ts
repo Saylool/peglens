@@ -137,7 +137,10 @@ export function sampleBanner(d: LatestFile | null): HTMLElement | null {
 }
 
 export const methodLabel = (m: string | null): string =>
-  m === 'pool-sol-quote' ? 'pool LST/SOL quote' : m === 'usd-ratio' ? 'LST/wSOL USD ratio' : m === 'usd' ? 'USD price' : 'n/a';
+  m === 'pool-sol-quote' ? 'pool LST/SOL quote' : m === 'usd-ratio' ? 'LST/wSOL USD ratio'
+    : m === 'aggregate-usd-ratio' ? 'aggregate LST/SOL USD ratio' : m === 'usd' ? 'USD price' : 'n/a';
+
+export const isUsdRatio = (m: TokenSnapshot['marketMethod']): boolean => m === 'usd-ratio' || m === 'aggregate-usd-ratio';
 
 /** An absent or empty findings index hides the findings section. */
 export async function loadFindings() {

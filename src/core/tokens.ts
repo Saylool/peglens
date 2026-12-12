@@ -1,5 +1,7 @@
 import type { TokenMeta } from './types';
 
+export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+
 // TODO: fill coingeckoId for every token (Day-1: match mints via CoinGecko /coins/list?include_platform=true).
 // Name labels are unverified (SPEC section 3).
 export const TOKENS: TokenMeta[] = [
@@ -15,5 +17,5 @@ export const TOKENS: TokenMeta[] = [
   { symbol: 'USDT', name: 'Tether USD', mint: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB', kind: 'stable', coingeckoId: null, fairValueAccount: null, program: null },
   { symbol: 'PYUSD', name: 'PayPal USD', mint: '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo', kind: 'stable', coingeckoId: null, fairValueAccount: null, program: null },
   { symbol: 'USDS', name: 'USDS', mint: 'USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA', kind: 'stable', coingeckoId: null, fairValueAccount: null, program: null },
-  { symbol: 'wSOL', name: 'Wrapped SOL', mint: 'So11111111111111111111111111111111111111112', kind: 'ref', coingeckoId: null, fairValueAccount: null, program: null },
+  { symbol: 'wSOL', name: 'Wrapped SOL', mint: WSOL_MINT, kind: 'ref', coingeckoId: null, fairValueAccount: null, program: null },
 ];

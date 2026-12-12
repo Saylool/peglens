@@ -114,7 +114,7 @@ Call budget: about 129 calls per day, about 3,900 per month, which stays well be
 ## How Solana is used
 
 - **Fair value from mainnet accounts.** For each LST, the job reads the stake pool account over RPC (`getMultipleAccounts`). Fair value = `total_lamports / pool_token_supply`. Three SPL stake-pool program IDs share one layout (pool mint at offset 162, total lamports at 258, token supply at 266, last update epoch at 274). mSOL uses the Marinade state account (`msol_price / 2^32`). A rate whose `last_update_epoch` is older than the current epoch is flagged stale.
-- **Discount.** `discount = market LST/SOL price / fair value - 1`. The market ratio is the quote price of the top SOL-quoted pool when available, otherwise the ratio of two USD prices from the same CoinGecko response. The UI says which method was used.
+- **Discount.** `discount = market LST/SOL price / fair value - 1`. PegLens prefers the highest-reserve SOL pool above the $50k cutoff. It skips pools with zero reported 24-hour volume and quotes more than 1% from CoinGecko's aggregated LST/SOL ratio when available. The fallback uses the two on-chain USD prices from one response if they pass the same check, followed by the aggregate ratio. The board labels the pricing method.
 - **Devnet attestation.** Once per UTC day, the job hashes the daily data file (sha256) and writes it in an SPL Memo transaction on devnet (`peglens:v1:<date>:<hash>:<top 3 discounts>`). The UI links each memo to Solana Explorer. `npm run verify <date>` recomputes the hash and checks it against the memo.
 - Mainnet access is read-only. No wallet connection, no mainnet transaction.
 

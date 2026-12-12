@@ -20,7 +20,7 @@ export interface TokenSnapshot {
   marketPriceUsd: number | null;        // CoinGecko onchain token_price
   aggregatedPriceUsd: number | null;    // CoinGecko /simple/price (may be null if cut)
   marketRateInSol: number | null;       // LST only
-  marketMethod: 'pool-sol-quote' | 'usd-ratio' | 'usd' | null;
+  marketMethod: 'pool-sol-quote' | 'usd-ratio' | 'aggregate-usd-ratio' | 'usd' | null;
   discountPct: number | null;           // LST: marketRateInSol/fairRate - 1 (x100); stable: (price - 1)x100
   pricingVenue: VenueQuote | null;      // the pool behind the SOL quote, which may be outside topVenues
   topVenues: VenueQuote[];              // <=3, sorted by reserveUsd desc; reserve < $50k flagged by UI
