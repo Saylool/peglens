@@ -3,12 +3,13 @@
 // writes data/latest.json, data/history/<symbol>.json, data/history/<YYYY-MM-DD>.json (daily file, once per UTC day),
 // data/report/<YYYY-MM-DD>.md, and attests the daily file on devnet when DEVNET_ATTESTER_KEY is set.
 import { Connection } from '@solana/web3.js';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBudget } from '../src/core/budget';
 import { createCoinGeckoClient, TTL, WSOL_MINT, type CoinGeckoClient, type Candle, type Pool } from '../src/core/coingecko';
-import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4 } from '../src/core/compute';
+import { allVenues, buildToken, discountPct, marketRateLst, selectPoolsForMulti, stableDeviationPct, round4, type HistoryFileV11, type HistoryPointV11, type LatestFileV11, type MarketSource } from '../src/core/compute';
 import { buildReport, SAMPLE_REPORT_LINE } from '../src/core/report';
 import { getFairRatesWithContext } from '../src/core/fairvalue';
 import { backfillFairValue, loadBackfillTiming, type EpochTiming } from '../src/core/backfill';
@@ -118,11 +119,11 @@ export interface CollectInputs {
   timing: EpochTiming;
   currentEpoch: number;
   now: Date;
-  previousHistory: (symbol: string) => HistoryFile | null;
+  previousHistory: (symbol: string) => HistoryFile | HistoryFileV11 | null;
   log?: (msg: string) => void;
 }
 
-export interface CollectOutput { latest: LatestFile; histories: HistoryFile[]; }
+export interface CollectOutput { latest: LatestFileV11; histories: HistoryFileV11[]; }
 
 /** Fetch the market side and build every output object (no file writes). */
 export async function collect(i: CollectInputs): Promise<CollectOutput> {
@@ -198,21 +199,32 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
   }
   const solChart = chart.get('solana');
   const cutoff = nowMs - HISTORY_DAYS * DAY;
-  const histories: HistoryFile[] = [];
+  const histories: HistoryFileV11[] = [];
 
   for (const t of tracked) {
     const snap = snaps.find((s) => s.mint === t.mint)!;
-    const prev = i.previousHistory(t.symbol);
-    const prevSampled = (prev?.points ?? []).filter((p) => p.kind === 'sampled' && Date.parse(p.t) >= cutoff);
+    const prev = i.previousHistory(t.symbol) as HistoryFileV11 | null;
+    // Live samples are kept (31 days); modeled and market points are rebuilt every run.
+    const prevSampled = (prev?.points ?? []).filter((p) => p.kind === 'sampled' && Date.parse(p.t) >= cutoff)
+      .map((p) => ({ ...p, marketSource: p.marketSource ?? null, reserveUsd: p.reserveUsd ?? null }));
     const id = i.coinIds.get(t.mint);
     const usdByDay = id ? chart.get(id) : undefined;
+    const today = i.now.toISOString().slice(0, 10);
+    const inWindow = (d: string) => Date.parse(`${d}T00:00:00Z`) >= cutoff && d !== today;
     // A stale market quote is not a new observation: the sample keeps the fresh on-chain fair rate only.
     const mStale = marketStale.get(t.mint) ?? true;
-    const current: HistoryPoint = {
-      t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd,
+    const pv = (snap as { pricingVenue?: { reserveUsd: number | null } | null }).pricingVenue ?? null;
+    const curSource: MarketSource | null = mStale ? null
+      : t.kind === 'lst' ? (snap.marketMethod === 'pool-sol-quote' ? 'onchain-pool' : snap.marketMethod === 'usd-ratio' ? 'usd-ratio' : null)
+      : snap.marketPriceUsd !== null ? 'onchain-pool' : null;
+    const curMarket = mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd;
+    const current: HistoryPointV11 = {
+      t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: curMarket,
       discountPct: mStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
+      marketSource: curMarket === null ? null : curSource,
+      reserveUsd: curMarket !== null && curSource === 'onchain-pool' && t.kind === 'lst' ? pv?.reserveUsd ?? null : null,
     };
-    let points: HistoryPoint[];
+    let points: HistoryPointV11[];
     if (t.kind === 'lst') {
       const fair = fairByMint.get(t.mint);
       let sol: Map<string, number> | undefined;
@@ -220,27 +232,30 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       if (solPool) {
         try { sol = closesByDay(note(await cg.poolOhlcvDay(solPool, t.mint, HISTORY_DAYS)).data); } catch (e) { log(`ohlcv ${t.symbol} skipped: ${(e as Error).message}`); }
       }
-      const marketOn = (iso: string): number | null => {
-        const d = iso.slice(0, 10);
+      /** Daily market close in SOL: on-chain pool OHLCV first, else aggregated USD ratio (market_chart). */
+      const marketOn = (d: string): { rate: number; source: MarketSource } | null => {
         const fromPool = sol?.get(d);
-        if (fromPool !== undefined) return fromPool;
-        const u = usdByDay?.get(d); const s = solChart?.get(d);
-        return u !== undefined && s !== undefined && s > 0 ? u / s : null;
+        if (fromPool !== undefined) return { rate: fromPool, source: 'onchain-pool' };
+        const u = usdByDay?.get(d); const s2 = solChart?.get(d);
+        return u !== undefined && s2 !== undefined && s2 > 0 ? { rate: u / s2, source: 'aggregate' } : null;
       };
-      // Modeled points are rebuilt from the current anchors each run; earlier modeled points are dropped.
-      const modeled = fair ? backfillFairValue(fair, i.timing).filter((p) => Date.parse(p.t) >= cutoff).map((p) => {
-        const m = marketOn(p.t);
-        return { ...p, fairRate: p.fairRate === null ? null : Number(p.fairRate.toFixed(9)), marketRate: m, discountPct: discountPct(m, p.fairRate), errorBandPct: p.errorBandPct === null ? null : round4(p.errorBandPct) };
+      const modeled: HistoryPointV11[] = fair ? backfillFairValue(fair, i.timing).filter((p) => Date.parse(p.t) >= cutoff).map((p) => {
+        const m = marketOn(p.t.slice(0, 10));
+        return { ...p, kind: 'modeled' as const, fairRate: p.fairRate === null ? null : Number(p.fairRate.toFixed(9)), marketRate: m?.rate ?? null, discountPct: discountPct(m?.rate ?? null, p.fairRate), errorBandPct: p.errorBandPct === null ? null : round4(p.errorBandPct), marketSource: m?.source ?? null, reserveUsd: null };
       }) : [];
-      points = [...modeled, ...prevSampled, current];
+      // Daily market observations are kept even when there is no fair-value anchor (e.g. mSOL).
+      const days = new Set([...(sol?.keys() ?? []), ...(usdByDay?.keys() ?? [])]);
+      const market: HistoryPointV11[] = [...days].filter(inWindow).sort().flatMap((d) => {
+        const m = marketOn(d);
+        return m ? [{ t: `${d}T00:00:00.000Z`, fairRate: null, marketRate: m.rate, discountPct: null, kind: 'market' as const, errorBandPct: null, marketSource: m.source, reserveUsd: null }] : [];
+      });
+      points = [...modeled, ...market, ...prevSampled, current];
     } else {
-      // Stablecoins: daily CoinGecko closes are real samples (fair value is $1 by definition).
-      const daily: HistoryPoint[] = [...(usdByDay ?? new Map()).entries()]
-        .filter(([d]) => Date.parse(`${d}T00:00:00Z`) >= cutoff && d !== i.now.toISOString().slice(0, 10))
-        .map(([d, p]) => ({ t: `${d}T00:00:00.000Z`, fairRate: 1, marketRate: p, discountPct: stableDeviationPct(p), kind: 'sampled' as const, errorBandPct: null }));
-      const merged = new Map<string, HistoryPoint>();
-      for (const p of [...prevSampled, ...daily, current]) merged.set(p.t, p);
-      points = [...merged.values()];
+      // Stablecoins: daily CoinGecko aggregated closes (fair value is $1 by definition), labelled 'aggregate'
+      // so they are not mistaken for Solana on-chain observations.
+      const market: HistoryPointV11[] = [...(usdByDay ?? new Map<string, number>()).entries()].filter(([d]) => inWindow(d))
+        .map(([d, p]) => ({ t: `${d}T00:00:00.000Z`, fairRate: 1, marketRate: p, discountPct: stableDeviationPct(p), kind: 'market' as const, errorBandPct: null, marketSource: 'aggregate' as const, reserveUsd: null }));
+      points = [...market, ...prevSampled, current];
     }
     points.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
     histories.push({ version: 1, mint: t.mint, symbol: t.symbol, points });
@@ -259,19 +274,52 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
   return { latest, histories };
 }
 
-/** Write all outputs under root/data. The daily file is written once per UTC day (it is what gets attested). */
-export function writeOutputs(root: string, out: CollectOutput): { date: string; dailyPath: string; dailyCreated: boolean } {
+export interface WriteOpts {
+  /** Live runs sign every JSON with `producer`; fixtures are written unsigned. Default true. */
+  sign?: boolean;
+  /** Extra top-level fields merged into every JSON (fixtures: sample + sampleNote). */
+  extra?: Record<string, unknown>;
+  /** Build reports with the SAMPLE banner. */
+  sampleReport?: boolean;
+}
+export interface WriteResult { date: string; dailyPath: string; dailyCreated: boolean; reportPath: string; frozenReportPath: string; }
+
+/** 'report/2026-12-12T1327Z.md' for a run at 2026-12-12T13:27:52Z. */
+export function runReportName(generatedAt: string): string {
+  return `${generatedAt.slice(0, 10)}T${generatedAt.slice(11, 13)}${generatedAt.slice(14, 16)}Z.md`;
+}
+
+/**
+ * Write all outputs under root/data.
+ * - latest.json + history/<symbol>.json every run; report/<date>T<HHMM>Z.md every run (never rewritten).
+ * - Once per UTC day, together: the frozen report/<date>.md and the daily file history/<date>.json, which
+ *   carries frozenReport {path, sha256}. The devnet memo hashes the daily file, so it binds the frozen report.
+ *   A signed live daily file (and its frozen report) is never rewritten.
+ */
+export function writeOutputs(root: string, out: CollectOutput, opts: WriteOpts = {}): WriteResult {
   const data = resolve(root, 'data');
+  const sign = opts.sign ?? true;
   const date = out.latest.generatedAt.slice(0, 10);
-  const json = (x: object) => JSON.stringify({ producer: LIVE_PRODUCER, ...x }, null, 1) + '\n';
-  writeAtomic(resolve(data, 'latest.json'), json(out.latest));
-  for (const h of out.histories) writeAtomic(resolve(data, 'history', `${h.symbol}.json`), json(h));
+  const json = (x: object) => JSON.stringify({ ...(sign ? { producer: LIVE_PRODUCER } : {}), ...(opts.extra ?? {}), ...x }, null, 1) + '\n';
+  const runReport = `report/${runReportName(out.latest.generatedAt)}`;
+  const dailyReport = `report/${date}.md`;
+  const reportText = buildReport(out.latest, { sample: opts.sampleReport });
+  const latest: LatestFileV11 = { ...out.latest, reports: { latest: runReport, daily: dailyReport } };
+
   const dailyPath = resolve(data, 'history', `${date}.json`);
-  // An unsigned daily file (demo/legacy) is replaced by the live one; a signed live daily file is never rewritten.
-  const dailyCreated = !existsSync(dailyPath) || !isLiveJson(readJson<unknown>(dailyPath));
-  if (dailyCreated) writeAtomic(dailyPath, json(out.latest));
-  writeAtomic(resolve(data, 'report', `${date}.md`), buildReport(out.latest));
-  return { date, dailyPath, dailyCreated };
+  const frozenReportPath = resolve(data, dailyReport);
+  // An unsigned daily file (demo/legacy) is replaced; a signed live daily file is never rewritten.
+  const dailyCreated = !existsSync(dailyPath) || (sign ? !isLiveJson(readJson<unknown>(dailyPath)) : true);
+  if (dailyCreated) {
+    writeAtomic(frozenReportPath, reportText);
+    const sha256 = createHash('sha256').update(reportText).digest('hex');
+    writeAtomic(dailyPath, json({ ...latest, frozenReport: { path: dailyReport, sha256 } }));
+  }
+  const reportPath = resolve(data, runReport);
+  if (!existsSync(reportPath)) writeAtomic(reportPath, reportText);
+  writeAtomic(resolve(data, 'latest.json'), json(latest));
+  for (const h of out.histories) writeAtomic(resolve(data, 'history', `${h.symbol}.json`), json(h));
+  return { date, dailyPath, dailyCreated, reportPath, frozenReportPath };
 }
 
 /** Attest the daily file via lane C's exported attestDaily (dynamic import; skipped without a key). */

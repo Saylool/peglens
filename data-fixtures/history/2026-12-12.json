@@ -462,5 +462,13 @@
   "callsToday": 36,
   "limit": 250
  },
- "attribution": "Data by CoinGecko API"
+ "attribution": "Data by CoinGecko API",
+ "reports": {
+  "latest": "report/2026-12-12T1327Z.md",
+  "daily": "report/2026-12-12.md"
+ },
+ "frozenReport": {
+  "path": "report/2026-12-12.md",
+  "sha256": "f182adaac1387b04843111a37d470873411e74718f9998869b280617c96c625a"
+ }
 }

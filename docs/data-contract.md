@@ -56,3 +56,63 @@ export interface AttestFile { version: 1; items: Attestation[]; }
 
 // data/report/<YYYY-MM-DD>.md — plain-text daily peg report (lane B writes, web shows)
 ```
+
+## v1.1 additions (lane B, 2026-12-12 improvement round; all additive, old readers keep working)
+
+Fields written by `scripts/snapshot.ts` (live) and `data-fixtures/coingecko/build-fixtures.ts` (sample).
+
+```ts
+// --- every JSON file a LIVE run writes (latest.json, history/<symbol>.json, history/<date>.json, findings/*.json)
+producer?: 'peglens-snapshot/v1';   // live-run signature; absent in fixtures. Files without it are never read
+                                    // as history or attested (snapshot.ts moves them to data/.legacy-<ts>/).
+// --- fixture files only
+sample?: true; sampleNote?: string; // synthetic market side; sampleNote has no "SAMPLE DATA" prefix (UI adds it)
+
+// --- TokenSnapshot (latest.json tokens[]), added in fix round 2
+pricingVenue: VenueQuote | null;    // the pool whose SOL quote priced discountPct (pool-sol-quote only);
+                                    // null for usd-ratio, stables, ref. topVenues stays the 3 largest pools.
+
+// --- LatestFile, new
+reports: {
+  latest: string;                   // 'report/<YYYY-MM-DD>T<HHMM>Z.md' written by THIS run (immutable, one per run)
+  daily: string;                    // 'report/<YYYY-MM-DD>.md' frozen daily report, written once with the daily file
+};
+
+// --- data/history/<YYYY-MM-DD>.json (daily file, the one the devnet memo hashes) = LatestFile + producer + :
+frozenReport: { path: string; sha256: string };  // 'report/<date>.md' and its sha256 -> the memo binds the
+                                                 // daily JSON, which binds the frozen report text.
+
+// --- HistoryPoint
+kind: 'modeled' | 'sampled' | 'market';
+//   modeled = backfilled fair value (lane A) at an epoch start, with errorBandPct; marketRate = same-UTC-day
+//             CoinGecko close when available (marketSource says which), discountPct vs the modeled fair value.
+//   sampled = one live snapshot run: on-chain fairRate read at t + the market quote of that run.
+//   market  = NEW: daily CoinGecko market close with no on-chain fair value at that time. LST: fairRate null,
+//             discountPct null (marketRate in SOL). Stablecoins: fairRate 1, discountPct = (price - 1) x 100.
+//             Kept even when a token has no modeled line (e.g. mSOL), so every token has ~30 daily points.
+//             Rebuilt every run from the last 31 days; the current (partial) UTC day is excluded.
+marketSource: 'onchain-pool' | 'usd-ratio' | 'aggregate' | null;
+//   onchain-pool = GeckoTerminal on-chain pool data (LST: SOL-quoted pool / OHLCV in SOL; stable: on-chain token_price)
+//   usd-ratio    = LST USD / wSOL USD from one on-chain token_price response (no liquid SOL pool)
+//   aggregate    = CoinGecko aggregated CEX+DEX price (/coins/{id}/market_chart); NOT a Solana on-chain observation
+//   null         = no market value in this point (marketRate null)
+reserveUsd: number | null;          // sampled points: reserve of the pool behind marketRate (pricingVenue);
+                                    // null for usd-ratio, aggregate, market and modeled points.
+
+// --- data/findings/<YYYY-MM-DD>-<symbol>.json (+ .md), written by `npm run finding` (scripts/finding.ts)
+interface FindingFile {
+  version: 1; producer: 'peglens-snapshot/v1'; generatedAt: string; symbol: string; mint: string;
+  verdict: 'discount' | 'premium' | 'near-fair-value';   // near-fair-value when every |gap| < nearFairPct
+  nearFairPct: number;                                   // threshold used (default 0.10 %)
+  samples: number;                                       // live sampled points used (>= 2)
+  window: { from: string; to: string; hours: number };
+  gapPct: { first: number; last: number; changePp: number; mean: number; min: number; max: number };
+  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number };
+  fairRate: { first: number; last: number }; marketRate: { first: number; last: number };
+  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number }>; // exact samples used; each gap recomputes as marketRate/fairRate-1
+  inputs: Array<{ path: string; sha256: string }>;       // history file, latest.json, daily file(s), frozen report(s); sha at finding time
+  attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
+  headline: string;                                      // one plain sentence, same text as the .md title line
+}
+```
+- Served paths: `npm run dev` and `vite build` expose the root `data/` folder at `/data/` (dist/data on build), excluding `cache/`, `budget.json*` and `.legacy-*`. `npm run demo` serves `data-fixtures/` there instead.

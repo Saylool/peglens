@@ -3,42 +3,23 @@
 //        npm run demo -- --check      (start, fetch the pages + data files once, stop; exit 1 on failure)
 // Zero CoinGecko calls, zero keys, zero RPC calls. Nothing is written to data/, so demo data can never
 // mix with live snapshots (fixtures are also flagged "sample": true; snapshot.ts purges any leftovers).
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, extname, resolve, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer, type Plugin } from 'vite';
+import { createServer } from 'vite';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEMO_DATA = resolve(ROOT, 'data-fixtures');
-const MIME: Record<string, string> = { '.json': 'application/json', '.md': 'text/plain; charset=utf-8' };
-
-/** Serves /data/* (and /embed/../data/*) from a data folder (default: the fixtures); Vite's root is web/. */
-export function dataPlugin(dir = DEMO_DATA): Plugin {
-  return {
-    name: 'peglens-data',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        const url = decodeURIComponent((req.url ?? '').split('?')[0]);
-        const i = url.indexOf('/data/');
-        if (i < 0) return next();
-        const file = resolve(dir, url.slice(i + 6));
-        if (url.slice(i + 6).startsWith('coingecko/') || url.slice(i + 6).startsWith('accounts/') || !file.startsWith(dir + sep) || !existsSync(file) || !statSync(file).isFile()) { res.statusCode = 404; res.end('not found'); return; }
-        res.setHeader('content-type', MIME[extname(file)] ?? 'application/octet-stream');
-        createReadStream(file).pipe(res);
-      });
-    },
-  };
-}
-
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (!existsSync(resolve(DEMO_DATA, 'latest.json'))) throw new Error('data-fixtures/latest.json missing');
   if (JSON.parse(readFileSync(resolve(DEMO_DATA, 'latest.json'), 'utf8')).sample !== true) throw new Error('data-fixtures/latest.json is not flagged sample');
   console.log('[demo] serving data-fixtures/ as /data/ - SAMPLE DATA: market-side prices are synthetic, on-chain fair rates are real. data/ is not touched.');
   const check = args.includes('--check');
+  // vite.config.ts's peglens-data plugin serves PEGLENS_DATA_DIR at /data/ (default: root data/).
+  process.env.PEGLENS_DATA_DIR = DEMO_DATA;
   const server = await createServer({
     configFile: resolve(ROOT, 'vite.config.ts'),
-    plugins: [dataPlugin()],
     server: { port: check ? 0 : 5173, host: '127.0.0.1', strictPort: !check, watch: check ? null : undefined },
     logLevel: check ? 'error' : 'info',
   });
@@ -52,11 +33,16 @@ async function main(): Promise<void> {
       const r = await fetch(base + p);
       if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
     }
+    for (const p of ['/data/coingecko/coin-ids.json', '/data/accounts/epoch-info.json']) {
+      if ((await fetch(base + p)).status !== 404) throw new Error(`${p} must not be served`);
+    }
     const latest = await (await fetch(`${base}/data/latest.json`)).json() as { tokens: unknown[]; attribution: string; sample?: boolean };
     if (latest.sample !== true) throw new Error('served latest.json is not flagged sample');
     const date = (latest as unknown as { generatedAt: string }).generatedAt.slice(0, 10);
-    const rep = await fetch(`${base}/data/report/${date}.md`);
-    if (!rep.ok) throw new Error('report missing');
+    const reports = (latest as unknown as { reports?: { latest: string; daily: string } }).reports;
+    for (const r of [`report/${date}.md`, reports?.latest, reports?.daily]) {
+      if (!r || !(await fetch(`${base}/data/${r}`)).ok) throw new Error(`report missing: ${r}`);
+    }
     if (latest.tokens.length < 12 || latest.attribution !== 'Data by CoinGecko API') throw new Error('latest.json content check failed');
     console.log(`[demo] check ok: pages + data served at ${base} (${latest.tokens.length} tokens)`);
   } finally {

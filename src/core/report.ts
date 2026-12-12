@@ -50,8 +50,8 @@ export function buildReport(latest: LatestFile, opts: ReportOpts = {}): string {
     const worst = [...stables].sort((a, b) => Math.abs(b.discountPct as number) - Math.abs(a.discountPct as number))[0];
     const maxAbs = Math.abs(worst.discountPct as number);
     lines.push(maxAbs < 0.1
-      ? `- All ${stables.length} stablecoins within ${Math.max(0.01, Math.ceil(maxAbs * 100) / 100).toFixed(2)}% of $1 (largest: ${worst.symbol} ${pct(worst.discountPct as number)}).`
-      : `- Largest stablecoin peg deviation: **${worst.symbol} ${pct(worst.discountPct as number)}**.`);
+      ? `- All ${stables.length} stablecoins within ${Math.max(0.01, Math.ceil(maxAbs * 100) / 100).toFixed(2)}% of $1 on Solana on-chain prices (largest: ${worst.symbol} ${pct(worst.discountPct as number)}).`
+      : `- Largest stablecoin peg deviation (Solana on-chain price): **${worst.symbol} ${pct(worst.discountPct as number)}**.`);
   }
   const stale = latest.tokens.filter((t) => t.stale).map((t) => t.symbol);
   if (stale.length) lines.push(`- Stale inputs (pool not updated this epoch or cached CoinGecko value): ${stale.join(', ')}.`);

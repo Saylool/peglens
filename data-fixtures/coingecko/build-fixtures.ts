@@ -7,17 +7,17 @@
 // Market-side numbers (prices, pools, reserves, OHLCV, charts) are invented: no CoinGecko key existed when this
 // was written. Pool addresses are deterministic fake 32-byte keys. Re-record from the real API once a key exists.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PublicKey } from '@solana/web3.js';
 import { createBudget } from '../../src/core/budget';
 import { createCoinGeckoClient, WSOL_MINT, type FetchFn } from '../../src/core/coingecko';
 import { decodeFairRate } from '../../src/core/fairvalue';
-import { buildReport } from '../../src/core/report';
 import { TOKENS } from '../../src/core/tokens';
 import type { FairRate } from '../../src/core/types';
-import { coinIdMap, collect, type CoinIdsFile } from '../../scripts/snapshot';
+import { coinIdMap, collect, writeOutputs, type CoinIdsFile } from '../../scripts/snapshot';
 import { fixtureReply } from './routes';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -176,11 +176,11 @@ const SAMPLE = {
   // No 'SAMPLE DATA' prefix: the web banner adds it.
   sampleNote: 'CoinGecko market-side numbers (prices, pools, reserves, history) are synthetic fixtures. On-chain fair rates are real (mainnet slot 480621920, epoch 1112); fair-value history before that point is modeled.',
 };
-const dump = (x: object) => JSON.stringify({ ...SAMPLE, ...x }, null, 1) + '\n';
-writeFileSync(join(FIX, 'latest.json'), dump(out.latest));
-for (const h of out.histories) writeFileSync(join(FIX, 'history', `${h.symbol}.json`), dump(h));
-const date = out.latest.generatedAt.slice(0, 10);
-writeFileSync(join(FIX, 'history', `${date}.json`), dump(out.latest));
-writeFileSync(join(FIX, 'report', `${date}.md`), buildReport(out.latest, { sample: true }));
+// Same writer as a live run (scripts/snapshot.ts writeOutputs), unsigned and flagged sample.
+const tmpRoot = mkdtempSync(join(tmpdir(), 'peglens-fixtures-'));
+writeOutputs(tmpRoot, out, { sign: false, extra: SAMPLE, sampleReport: true });
+rmSync(join(FIX, 'latest.json'), { force: true });
+for (const f of ['latest.json', 'history', 'report']) cpSync(join(tmpRoot, 'data', f), join(FIX, f), { recursive: true });
+rmSync(tmpRoot, { recursive: true, force: true });
 console.log(`[fixtures] ${files.size} raw files, ${out.histories.length} histories, http calls ${cg.stats.httpCalls}, files in history/: ${readdirSync(join(FIX, 'history')).length}`);
 for (const t of out.latest.tokens) console.log(`  ${t.symbol.padEnd(8)} fair=${t.fairRate} mkt=${t.marketRateInSol ?? t.marketPriceUsd} disc=${t.discountPct} ${t.marketMethod}`);

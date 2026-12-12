@@ -33,4 +33,4 @@ PegLens is a static data product. A board ranks eight Solana LSTs (jitoSOL, bSOL
 - Video is 3:00 or shorter and plays without sign-in.
 - One track only.
 - Token count in the description (8 LSTs) matches the built app; if mSOL was cut, edit the list here and in the README.
-- No placeholder left anywhere: `<LIVE_URL>`, `<VIDEO_URL>`, `<REPO_URL>`, `<X_HANDLE>`, `<FEEDBACK>`, screenshots in the README, and the `LICENSE` file exists.
+- No placeholder left anywhere: `<LIVE_URL>`, `<VIDEO_URL>`, `<REPO_URL>`, `<X_HANDLE>` (README: TODO-SAMET markers), `<FEEDBACK>`, screenshots in the README, and the `LICENSE` file exists.

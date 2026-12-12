@@ -1,6 +1,13 @@
 // Pure math for PegLens (data contract v1). No I/O.
 // LST discount = market LST/SOL rate / fair rate - 1 (in %); stablecoin deviation = price - 1 (in %).
-import type { FairRate, TokenMeta, TokenSnapshot, VenueQuote } from './types';
+import type { FairRate, HistoryPoint, LatestFile, TokenMeta, TokenSnapshot, VenueQuote } from './types';
+
+// Contract v1.1 additions (docs/data-contract.md). Kept here until src/core/types.ts adopts them.
+export type MarketSource = 'onchain-pool' | 'usd-ratio' | 'aggregate';
+export type HistoryPointV11 = Omit<HistoryPoint, 'kind'> & { kind: 'modeled' | 'sampled' | 'market'; marketSource: MarketSource | null; reserveUsd: number | null };
+export interface HistoryFileV11 { version: 1; mint: string; symbol: string; points: HistoryPointV11[]; }
+export interface ReportPaths { latest: string; daily: string; }
+export type LatestFileV11 = LatestFile & { reports?: ReportPaths };
 import type { Pool, TokenPrice } from './coingecko';
 import { WSOL_MINT } from './coingecko';
 
