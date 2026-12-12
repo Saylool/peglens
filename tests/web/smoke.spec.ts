@@ -37,6 +37,16 @@ await step('board: >=8 rows, attribution, no console errors', async () => {
   await shot(page, 'board-light');
   await page.context().close();
 });
+await step('sample badge shows iff latest.json has sample:true', async () => {
+  const isSample = (await (await fetch(`${url}/data/latest.json`)).json()).sample === true;
+  for (const pth of ['/index.html', '/stables.html', '/token.html?t=jitoSOL', '/embed/index.html?t=jitoSOL', '/method.html']) {
+    const { page } = await open('light', pth);
+    await page.waitForSelector('h1, .card');
+    await page.waitForTimeout(300);
+    assert.equal((await page.locator('.tag.sample, .sample-banner').count()) > 0, isSample, `${pth} sample badge`);
+    await page.context().close();
+  }
+});
 await step('board: dark + mobile', async () => {
   const d = await open('dark', '/index.html?theme=dark');
   await d.page.waitForSelector('#board tbody tr');

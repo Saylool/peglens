@@ -87,3 +87,5 @@ tr.click:focus-visible{outline-offset:-2px}
 .legend.sm{margin-top:6px;gap:12px}
 @media(max-width:700px){.share{grid-template-columns:1fr}.hm{display:none}.brand{font-size:16px}}
 body.embed .chart.sm{height:175px}
+.tag.sample{background:var(--warn);color:var(--bg);border-color:var(--warn);margin-left:0}
+.sample-banner{border:1px dashed var(--warn);color:var(--warn);padding:8px 12px;border-radius:8px;font-size:13px;margin:0 0 14px}

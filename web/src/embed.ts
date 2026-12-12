@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, pct, num, tone, stableTone, thin, attribution, applyThemeFromUrl, ageText, staleAge, cssVar, sym as enc } from './lib';
+import { $, el, loadLatest, loadHistory, pct, num, tone, stableTone, thin, attribution, applyThemeFromUrl, ageText, staleAge, sampleBadge, cssVar, sym as enc } from './lib';
 import { heroChart, devChart } from './chart';
 
 applyThemeFromUrl();
@@ -21,6 +21,8 @@ let chart: Chart | null = null;
   if (thin(tok)) flags.append(el('span', { class: 'tag' }, 'thin liquidity'));
   const sd = staleAge(latest.generatedAt);
   if (sd) flags.append(sd);
+  const sb = sampleBadge(latest);
+  if (sb) flags.prepend(sb);
   flags.append(el('span', { class: 'meta' }, `data ${ageText(latest.generatedAt).text}`));
   app.replaceChildren(el('div', { class: 'card' },
     el('div', { class: 'emb-head' }, el('b', {}, tok.symbol), el('span', { class: `big ${lst ? tone(tok.discountPct) : stableTone(tok.discountPct)}` }, pct(tok.discountPct, lst ? 2 : 3))),

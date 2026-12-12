@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym } from './lib';
+import { $, el, loadLatest, loadReport, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, copyButton, staleAge, sym, sampleBadge, sampleBanner } from './lib';
 
 nav('board');
 const app = $('#app');
@@ -11,9 +11,10 @@ const app = $('#app');
   const age = ageText(latest.generatedAt);
   app.replaceChildren();
   app.append(
+    sampleBanner(latest) ?? '',
     el('h1', {}, 'How far do Solana LSTs drift from fair value?'),
     el('p', { class: 'lede' }, 'Fair value is read straight from each stake pool account on Solana. Market price comes from CoinGecko pools. The board ranks the gap, widest discount first.'),
-    el('p', { class: 'meta' }, `${lsts.length} liquid staking tokens · data age ${age.text} `, staleAge(latest.generatedAt)),
+    el('p', { class: 'meta' }, `${lsts.length} liquid staking tokens · data age ${age.text} `, staleAge(latest.generatedAt), sampleBadge(latest)),
   );
 
   const rows = lsts.map((t) => {
@@ -24,7 +25,7 @@ const app = $('#app');
     const href = `./token.html?t=${sym(t.symbol)}`;
     const tr = el('tr', { class: 'click', tabindex: '0' },
       el('td', {}, el('a', { href }, t.symbol), flags),
-      el('td', { class: `disc ${tone(t.discountPct)}` }, pct(t.discountPct)),
+      el('td', { class: `disc ${tone(t.discountPct)}` }, pct(t.discountPct), sampleBadge(latest)),
       el('td', { class: 'hm' }, num(t.fairRate, 6)),
       el('td', {}, num(t.marketRateInSol, 6)),
       el('td', {}, usd(top?.reserveUsd ?? null)),

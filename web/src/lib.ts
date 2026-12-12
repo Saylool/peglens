@@ -123,3 +123,11 @@ export function applyThemeFromUrl(): void {
 
 /** Stablecoin tone: beyond +/-0.02% from $1 is colored. */
 export const stableTone = (v: number | null): string => (v === null ? 'flat' : v <= -0.02 ? 'neg' : v >= 0.02 ? 'pos' : 'flat');
+
+/** Amber SAMPLE badge, shown only when a data file is flagged `sample: true`. */
+export function sampleBadge(d: { sample?: boolean; sampleNote?: string } | null | undefined): HTMLElement | null {
+  return d?.sample ? el('span', { class: 'tag sample', title: d.sampleNote ?? 'Sample data, not real market prices' }, 'SAMPLE') : null;
+}
+export function sampleBanner(d: { sample?: boolean; sampleNote?: string } | null | undefined): HTMLElement | null {
+  return d?.sample ? el('p', { class: 'sample-banner', role: 'note' }, el('b', {}, 'SAMPLE DATA. '), d.sampleNote ?? 'These numbers are illustrative, not live market prices.') : null;
+}

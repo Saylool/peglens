@@ -18,11 +18,11 @@ export interface TokenSnapshot {
   stale: boolean;
 }
 
-export interface LatestFile { version: 1; generatedAt: string; currentEpoch: number; solUsd: number | null; tokens: TokenSnapshot[]; budget: { callsToday: number; limit: number }; attribution: 'Data by CoinGecko API'; }
+export interface LatestFile { version: 1; generatedAt: string; currentEpoch: number; solUsd: number | null; tokens: TokenSnapshot[]; budget: { callsToday: number; limit: number }; attribution: 'Data by CoinGecko API'; sample?: boolean; sampleNote?: string; }
 
 // data/history/<symbol>.json  (one file per token, last 31 days, daily points + sampled points)
 export interface HistoryPoint { t: string; fairRate: number | null; marketRate: number | null; discountPct: number | null; kind: 'modeled' | 'sampled'; errorBandPct: number | null; }
-export interface HistoryFile { version: 1; mint: string; symbol: string; points: HistoryPoint[]; }
+export interface HistoryFile { version: 1; mint: string; symbol: string; points: HistoryPoint[]; sample?: boolean; sampleNote?: string; }
 
 // data/attest.json (lane C)
 export interface Attestation { date: string; sha256: string; memo: string; signature: string; cluster: 'devnet'; explorerUrl: string; }

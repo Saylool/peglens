@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadAttest, nav, footer } from './lib';
+import { $, el, loadLatest, loadAttest, nav, footer, sampleBanner } from './lib';
 import { TOKENS } from '../../src/core/tokens';
 
 nav('method');
@@ -7,6 +7,7 @@ const app = $('#app');
 (async () => {
   const [latest, attest] = await Promise.all([loadLatest().catch(() => null), loadAttest()]);
   app.replaceChildren(
+    sampleBanner(latest) ?? '',
     el('h1', {}, 'Method'),
     el('p', { class: 'lede' }, 'Every number on PegLens comes from a public Solana account or a CoinGecko endpoint. Nothing is entered by hand.'),
     el('h2', {}, 'Fair value'),
@@ -17,7 +18,7 @@ const app = $('#app');
     el('div', { class: 'formula' }, 'discount = market LST/SOL / fair rate − 1'),
     el('p', {}, 'The market rate is the LST/SOL quote of the token’s top SOL-quoted pool on CoinGecko’s on-chain data. If no pool quote exists we use the ratio of the LST and wSOL USD prices from the same response; the board shows which method was used. Stablecoin deviation is simply price − 1.'),
     el('h2', {}, 'Modeled vs sampled history'),
-    el('p', {}, 'Solana RPC has no historical account state, so the past 30 days of fair value are backfilled from the current rate and the previous-epoch rate, assuming constant per-epoch growth. These points are drawn dashed with an error band. From the first snapshot onward every run records the real on-chain rate; those points are solid (sampled). Market-side history is always real CoinGecko data.'),
+    el('p', {}, 'Solana RPC has no historical account state, so the past 30 days of fair value are backfilled from the current rate and the previous-epoch rate, assuming constant per-epoch growth. These points are drawn dashed with an error band. From the first snapshot onward every run records the real on-chain rate; those points are solid (sampled). ' + (latest?.sample ? 'In this build the history files are SAMPLE data and do not come from CoinGecko; with live snapshots the market-side history is real CoinGecko data.' : 'Market-side history is always real CoinGecko data.')),
     el('h2', {}, 'CoinGecko call budget'),
     el('p', {}, latest ? `Today ${latest.budget.callsToday} of ${latest.budget.limit} calls used (Demo plan, 10,000 calls per month). A guard stops calls at the daily limit and serves the last cached value, flagged stale.` : 'A guard keeps usage under 250 calls per day and serves cached values, flagged stale, when exhausted.'),
     el('h2', {}, 'Accounts read'),

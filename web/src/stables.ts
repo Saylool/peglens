@@ -1,5 +1,5 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, attribution, showError, cssVar, stableTone, thin, ageText, staleAge, sampleBadge, sampleBanner } from './lib';
 import { devChart } from './chart';
 
 nav('stables');
@@ -11,13 +11,14 @@ const charts: Chart[] = [];
   if (!latest) return;
   const st = latest.tokens.filter((t) => t.kind === 'stable').sort((a, b) => Math.abs(b.discountPct ?? 0) - Math.abs(a.discountPct ?? 0));
   app.replaceChildren(
+    sampleBanner(latest) ?? '',
     el('h1', {}, 'Stablecoin pegs on Solana'),
     el('p', { class: 'lede' }, 'Deviation from $1.00, from CoinGecko pool prices. Sorted by the current gap.'),
-    el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text} `, staleAge(latest.generatedAt)),
+    el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text} `, staleAge(latest.generatedAt), sampleBadge(latest)),
   );
   const rows = st.map((t) => el('tr', {},
     el('td', {}, t.symbol, t.stale ? el('span', { class: 'tag stale' }, 'stale') : null, thin(t) ? el('span', { class: 'tag' }, 'thin liquidity') : null),
-    el('td', {}, t.marketPriceUsd === null ? 'n/a' : `$${num(t.marketPriceUsd, 4)}`),
+    el('td', {}, t.marketPriceUsd === null ? 'n/a' : `$${num(t.marketPriceUsd, 4)}`, sampleBadge(latest)),
     el('td', { class: `disc ${stableTone(t.discountPct)}` }, pct(t.discountPct, 3)),
     el('td', {}, usd(t.topVenues[0]?.reserveUsd ?? null)),
     el('td', {}, t.topVenues[0]?.dex ?? 'n/a'),

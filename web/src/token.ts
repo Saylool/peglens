@@ -1,6 +1,6 @@
 import type { Chart } from 'chart.js';
 import type { VenueQuote } from '../../src/core/types';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc } from './lib';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc, sampleBadge, sampleBanner } from './lib';
 import { heroChart } from './chart';
 
 nav('board');
@@ -28,18 +28,20 @@ function bestVenue(vs: VenueQuote[]): VenueQuote | null {
   document.title = `PegLens | ${tok.symbol}`;
 
   app.append(
+    sampleBanner(latest) ?? '',
     el('h1', {}, `${tok.symbol} vs its on-chain value`),
     el('p', { class: 'lede' }, `One ${tok.symbol} is redeemable for ${num(tok.fairRate, 6)} SOL according to its stake pool. The market quotes ${num(tok.marketRateInSol, 6)} SOL.`),
   );
   const flags = el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text} `, staleAge(latest.generatedAt));
+  flags.append(sampleBadge(latest) ?? '');
   if (tok.stale) flags.append(el('span', { class: 'tag stale' }, 'stale'));
   if (thin(tok)) flags.append(el('span', { class: 'tag' }, 'thin liquidity'));
   app.append(flags);
 
   const stats = [
-    stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct)),
+    stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct), latest.sample),
     stat(num(tok.fairRate, 6), 'Fair rate (SOL)'),
-    stat(num(tok.marketRateInSol, 6), 'Market rate (SOL)'),
+    stat(num(tok.marketRateInSol, 6), 'Market rate (SOL)', '', latest.sample),
     stat(usd(tok.topVenues[0]?.reserveUsd ?? null), 'Top pool reserve'),
   ];
   // CoinGecko /simple/price (CEX+DEX aggregate) vs the on-chain pool price, when both exist.
@@ -115,6 +117,6 @@ function shareCard(symbol: string): HTMLElement {
   );
 }
 
-function stat(value: string, label: string, cls = ''): HTMLElement {
-  return el('div', { class: 'stat' }, el('b', { class: cls }, value), el('span', {}, label));
+function stat(value: string, label: string, cls = '', sample = false): HTMLElement {
+  return el('div', { class: 'stat' }, el('b', { class: cls }, value), el('span', {}, label), sample ? el('span', { class: 'tag sample' }, 'SAMPLE') : null);
 }
