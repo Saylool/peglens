@@ -60,3 +60,29 @@ body.embed .card{padding:14px}
 .emb-head .big{font:700 24px var(--mono)}
 .emb-sub{font:12px var(--mono);color:var(--mute);margin-bottom:6px}
 @media(max-width:640px){main{padding:20px 14px}.links{gap:12px}.chart{height:260px}td,th{padding:9px 7px}}
+/* fix round 1 */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#nav{flex-wrap:wrap}
+.links{flex-wrap:wrap}
+.btn{font:600 12px var(--sans);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.done{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.sm{padding:3px 10px;border-radius:999px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;gap:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.links2{display:flex;gap:14px;flex-wrap:wrap}
+.tag.good{border-color:var(--pos);color:var(--pos)}
+tr.click{cursor:pointer}
+td.go{color:var(--mute);width:1%}
+tr.click:focus-visible{outline-offset:-2px}
+.scroll{background:linear-gradient(to right,var(--panel) 30%,transparent) left center/32px 100% no-repeat local,linear-gradient(to left,var(--panel) 30%,transparent) right center/32px 100% no-repeat local,linear-gradient(to right,var(--line),transparent) left center/10px 100% no-repeat scroll,linear-gradient(to left,var(--line),transparent) right center/10px 100% no-repeat scroll}
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:18px;align-items:start}
+.sharecol{min-width:0}
+.code{width:100%;font:12px/1.5 var(--mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+.emb-flags{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;min-height:18px}
+.emb-flags .tag{margin-left:0}
+.emb-flags .meta{margin:0}
+.legend.sm{margin-top:6px;gap:12px}
+@media(max-width:700px){.share{grid-template-columns:1fr}.hm{display:none}.brand{font-size:16px}}

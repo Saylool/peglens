@@ -19,7 +19,7 @@ const shot = async (page: import('playwright').Page, name: string) => {
 };
 
 async function open(theme: 'light' | 'dark', p: string, viewport = { width: 1200, height: 900 }) {
-  const ctx = await browser.newContext({ viewport, colorScheme: theme });
+  const ctx = await browser.newContext({ viewport, colorScheme: theme, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -63,6 +63,42 @@ await step('token page: chart canvas, venues, attribution', async () => {
   await shot(d.page, 'token-hSOL-dark');
   await d.page.context().close();
 });
+await step('share: copy embed code + copy report, stable embed works', async () => {
+  const { page, errors } = await open('light', '/token.html?t=jitoSOL');
+  await page.waitForSelector('#embed-code');
+  const code = await page.locator('#embed-code').inputValue();
+  assert.ok(code.startsWith('<iframe') && code.includes('/embed/index.html?t=jitoSOL'));
+  await page.getByRole('button', { name: 'Copy iframe' }).click();
+  await page.getByRole('button', { name: 'Copied!' }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
+  await page.getByRole('button', { name: 'dark', exact: true }).click();
+  assert.ok((await page.locator('#embed-code').inputValue()).includes('theme=dark'));
+  await page.frameLocator('#embed-preview').locator('.chart canvas').waitFor();
+  await shot(page, 'token-share-light');
+  await page.context().close();
+  const b = await open('light', '/index.html');
+  await b.page.waitForSelector('#report');
+  await b.page.getByRole('button', { name: 'Copy report' }).click();
+  assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), (await b.page.locator('#report').innerText()).trim());
+  await b.page.context().close();
+  const s = await open('light', '/embed/index.html?t=USDC', { width: 480, height: 420 });
+  await s.page.waitForSelector('.chart canvas');
+  assert.ok((await s.page.locator('a:text("PegLens")').getAttribute('href'))!.includes('stables.html'));
+  assert.equal(s.errors.length, 0, s.errors.join('; '));
+  await s.page.waitForTimeout(300);
+  await shot(s.page, 'embed-stable-light');
+  await s.page.context().close();
+  assert.equal(errors.length, 0, errors.join('; '));
+});
+await step('board: row click + mobile shows discount', async () => {
+  const { page } = await open('light', '/index.html', { width: 390, height: 800 });
+  await page.waitForSelector('#board tbody tr');
+  const box = await page.locator('#board th:has-text("Discount")').boundingBox();
+  assert.ok(box && box.x + box.width <= 390, 'discount column inside 390px viewport');
+  await page.locator('#board tbody tr').first().click({ position: { x: 5, y: 5 } });
+  await page.waitForURL(/token\.html\?t=/);
+  await page.context().close();
+});
 await step('stables page: chart canvases + attribution', async () => {
   const { page, errors } = await open('light', '/stables.html');
   await page.waitForSelector('.chart canvas');
@@ -75,8 +111,8 @@ await step('stables page: chart canvases + attribution', async () => {
 });
 await step('method page: verify link + attribution', async () => {
   const { page, errors } = await open('light', '/method.html');
-  await page.waitForSelector('#attest tbody tr');
-  assert.ok((await page.locator('#attest a').first().getAttribute('href'))!.includes('explorer.solana.com'));
+  await page.waitForSelector('#attest-table tbody tr');
+  assert.ok((await page.locator('#attest-table a').first().getAttribute('href'))!.includes('explorer.solana.com'));
   assert.ok((await page.locator('body').innerText()).includes('Data by CoinGecko API'));
   assert.equal(errors.length, 0, errors.join('; '));
   await shot(page, 'method-light');

@@ -1,5 +1,6 @@
 import type { Chart } from 'chart.js';
-import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD } from './lib';
+import type { VenueQuote } from '../../src/core/types';
+import { $, el, loadLatest, loadHistory, nav, footer, pct, num, usd, ageText, tone, thin, attribution, showError, MIN_RESERVE_USD, copyButton, staleAge, sym as enc } from './lib';
 import { heroChart } from './chart';
 
 nav('board');
@@ -7,13 +8,21 @@ const app = $('#app');
 const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
 let chart: Chart | null = null;
 
+/** Cheapest liquid venue (deepest buy discount); falls back to cheapest overall when every pool is thin. */
+function bestVenue(vs: VenueQuote[]): VenueQuote | null {
+  const priced = vs.filter((v) => v.priceInSol !== null);
+  const liquid = priced.filter((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
+  const pool = liquid.length ? liquid : priced;
+  return pool.reduce<VenueQuote | null>((b, v) => (b === null || v.priceInSol! < b.priceInSol! ? v : b), null);
+}
+
 (async () => {
   const latest = await loadLatest().catch((e) => { showError(`Could not load data: ${e.message}`); return null; });
   if (!latest) return;
   const tok = latest.tokens.find((t) => t.symbol.toLowerCase() === sym.toLowerCase() && t.kind === 'lst');
   app.replaceChildren();
   const pick = el('div', { class: 'pick' });
-  for (const t of latest.tokens.filter((x) => x.kind === 'lst')) pick.append(el('a', { href: `./token.html?t=${t.symbol}`, ...(tok && t.symbol === tok.symbol ? { 'aria-current': 'page' } : {}) }, t.symbol));
+  for (const t of latest.tokens.filter((x) => x.kind === 'lst')) pick.append(el('a', { href: `./token.html?t=${enc(t.symbol)}`, ...(tok && t.symbol === tok.symbol ? { 'aria-current': 'page' } : {}) }, t.symbol));
   app.append(pick);
   if (!tok) { showError(`Unknown token "${sym}".`); return; }
   document.title = `PegLens | ${tok.symbol}`;
@@ -22,45 +31,84 @@ let chart: Chart | null = null;
     el('h1', {}, `${tok.symbol} vs its on-chain value`),
     el('p', { class: 'lede' }, `One ${tok.symbol} is redeemable for ${num(tok.fairRate, 6)} SOL according to its stake pool. The market quotes ${num(tok.marketRateInSol, 6)} SOL.`),
   );
-  const flags = el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text}`);
+  const flags = el('p', { class: 'meta' }, `data age ${ageText(latest.generatedAt).text} `, staleAge(latest.generatedAt));
   if (tok.stale) flags.append(el('span', { class: 'tag stale' }, 'stale'));
   if (thin(tok)) flags.append(el('span', { class: 'tag' }, 'thin liquidity'));
   app.append(flags);
-  app.append(el('div', { class: 'stats' },
+
+  const stats = [
     stat(pct(tok.discountPct), 'Discount to fair value', tone(tok.discountPct)),
     stat(num(tok.fairRate, 6), 'Fair rate (SOL)'),
     stat(num(tok.marketRateInSol, 6), 'Market rate (SOL)'),
     stat(usd(tok.topVenues[0]?.reserveUsd ?? null), 'Top pool reserve'),
-  ));
+  ];
+  // CoinGecko /simple/price (CEX+DEX aggregate) vs the on-chain pool price, when both exist.
+  if (tok.aggregatedPriceUsd !== null && tok.marketPriceUsd !== null && tok.marketPriceUsd > 0) {
+    const gap = (tok.aggregatedPriceUsd / tok.marketPriceUsd - 1) * 100;
+    stats.push(stat(`$${num(tok.aggregatedPriceUsd, 2)}`, `Aggregated price (CEX+DEX), ${pct(gap)} vs pools`));
+  }
+  app.append(el('div', { class: 'stats' }, ...stats));
 
   const canvas = el('canvas', { 'aria-label': `${tok.symbol} fair value vs market price, 31 days` }) as HTMLCanvasElement;
-  const wrap = el('div', { class: 'chart' }, canvas);
   const legend = el('div', { class: 'legend' },
     el('span', {}, el('i', { class: 'sw', style: 'color:var(--accent)' }), 'Fair value, solid = sampled on-chain'),
     el('span', {}, el('i', { class: 'sw dash', style: 'color:var(--accent)' }), 'Fair value, dashed = modeled (backfilled)'),
-    el('span', {}, el('i', { class: 'sw', style: 'color:var(--neg)' }), 'Market (CoinGecko), shaded = discount'),
+    el('span', {}, el('i', { class: 'sw', style: 'color:var(--neg)' }), 'Market (CoinGecko); shading: red = discount, green = premium'),
   );
-  app.append(el('h2', {}, 'Fair value vs market, 31 days'), el('div', { class: 'card' }, wrap, legend, el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: './method.html' }, 'Modeled vs sampled?'))));
+  app.append(el('h2', {}, 'Fair value vs market, 31 days'), el('div', { class: 'card' }, el('div', { class: 'chart' }, canvas), legend,
+    el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: './method.html' }, 'Modeled vs sampled?'))));
   loadHistory(tok.symbol).then((h) => {
     const draw = () => { chart?.destroy(); chart = heroChart(canvas, h); };
     draw();
     document.addEventListener('themechange', draw);
   }).catch((e) => showError(`History unavailable: ${e.message}`));
 
-  const rows = tok.topVenues.map((v) => el('tr', {},
-    el('td', {}, v.dex),
-    el('td', {}, num(v.priceInSol, 6)),
-    el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? el('span', { class: 'tag' }, 'thin') : null),
-    el('td', {}, usd(v.volume24hUsd)),
-    el('td', {}, v.priceInSol !== null && tok.fairRate ? pct((v.priceInSol / tok.fairRate - 1) * 100) : 'n/a'),
-  ));
+  const best = bestVenue(tok.topVenues);
+  const rows = tok.topVenues.map((v) => {
+    const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
+    return el('tr', {},
+      el('td', {}, v.dex, best && v.poolAddress === best.poolAddress ? el('span', { class: 'tag good', title: 'Cheapest liquid pool: biggest discount to fair value' }, 'best buy') : null),
+      el('td', {}, num(v.priceInSol, 6)),
+      el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? el('span', { class: 'tag' }, 'thin') : null),
+      el('td', {}, usd(v.volume24hUsd)),
+      el('td', { class: `disc ${tone(vs)}` }, pct(vs)),
+    );
+  });
   app.append(el('h2', {}, 'Top venues'), el('div', { class: 'card' },
     el('div', { class: 'scroll' }, el('table', { id: 'venues' },
       el('thead', {}, el('tr', {}, ...['Venue', 'Price (SOL)', 'Reserve', '24h volume', 'vs fair'].map((h) => el('th', {}, h)))),
       el('tbody', {}, ...rows))),
-    el('div', { class: 'cardfoot' }, attribution(), el('a', { class: 'attr', href: `./embed/index.html?t=${tok.symbol}` }, 'Embed card'))));
+    el('div', { class: 'cardfoot' }, attribution())));
+
+  app.append(el('h2', {}, 'Share this card'), shareCard(tok.symbol));
   footer(latest);
 })();
+
+function shareCard(symbol: string): HTMLElement {
+  let theme: 'auto' | 'light' | 'dark' = 'auto';
+  const url = () => { const u = new URL(`./embed/index.html?t=${enc(symbol)}${theme === 'auto' ? '' : `&theme=${theme}`}`, location.href); return u.href; };
+  const snippet = () => `<iframe src="${url()}" width="420" height="360" loading="lazy" style="border:0" title="PegLens ${symbol}"></iframe>`;
+  const code = el('textarea', { id: 'embed-code', class: 'code', readonly: '', rows: '3', 'aria-label': 'Embed code' }) as HTMLTextAreaElement;
+  const preview = el('iframe', { id: 'embed-preview', width: '420', height: '360', style: 'border:0;max-width:100%', title: `PegLens ${symbol} preview` }) as HTMLIFrameElement;
+  const refresh = () => { code.value = snippet(); preview.src = url(); };
+  const seg = el('div', { class: 'seg' });
+  for (const t of ['auto', 'light', 'dark'] as const) {
+    const b = el('button', { type: 'button', class: 'btn sm', ...(t === theme ? { 'aria-pressed': 'true' } : { 'aria-pressed': 'false' }) }, t);
+    b.addEventListener('click', () => { theme = t; seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); refresh(); });
+    seg.append(b);
+  }
+  refresh();
+  return el('div', { class: 'card share' },
+    el('div', { class: 'sharecol' },
+      el('p', { class: 'meta' }, 'Paste this into any page that allows iframes. The card updates with the data.'),
+      el('div', { class: 'row' }, el('span', { class: 'meta' }, 'Theme'), seg),
+      code,
+      el('div', { class: 'row' }, copyButton('Copy iframe', () => code.value), copyButton('Copy link', () => url()),
+        el('a', { class: 'attr', href: url(), id: 'embed-open', target: '_blank', rel: 'noopener' }, 'Open card')),
+    ),
+    el('div', { class: 'sharecol' }, preview),
+  );
+}
 
 function stat(value: string, label: string, cls = ''): HTMLElement {
   return el('div', { class: 'stat' }, el('b', { class: cls }, value), el('span', {}, label));

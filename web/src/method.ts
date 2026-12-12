@@ -1,4 +1,4 @@
-import { $, el, loadLatest, loadAttest, nav, footer, attribution } from './lib';
+import { $, el, loadLatest, loadAttest, nav, footer } from './lib';
 import { TOKENS } from '../../src/core/tokens';
 
 nav('method');
@@ -22,23 +22,22 @@ const app = $('#app');
     el('p', {}, latest ? `Today ${latest.budget.callsToday} of ${latest.budget.limit} calls used (Demo plan, 10,000 calls per month). A guard stops calls at the daily limit and serves the last cached value, flagged stale.` : 'A guard keeps usage under 250 calls per day and serves cached values, flagged stale, when exhausted.'),
     el('h2', {}, 'Accounts read'),
   );
-  const rows = TOKENS.filter((t) => t.fairValueAccount).map((t) => el('tr', {},
+  const rows = TOKENS.filter((t) => t.fairValueAccount && (!latest || latest.tokens.some((x) => x.mint === t.mint))).map((t) => el('tr', {},
     el('td', {}, t.symbol),
     el('td', {}, el('a', { href: `https://explorer.solana.com/address/${t.fairValueAccount}`, target: '_blank', rel: 'noopener' }, t.fairValueAccount!)),
     el('td', {}, t.program ?? ''),
   ));
   app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...['Token', 'Fair-value account (mainnet)', 'Program'].map((h) => el('th', {}, h)))), el('tbody', {}, ...rows)))));
 
-  app.append(el('h2', {}, 'Verify (devnet attestations)'), el('p', {}, 'Once per UTC day the SHA-256 of the daily data file is written to Solana devnet as an SPL Memo. Recompute it with npm run verify <date> and compare.'));
+  app.append(el('h2', { id: 'attest' }, 'Verify (devnet attestations)'), el('p', {}, 'Once per UTC day the SHA-256 of the daily data file is written to Solana devnet as an SPL Memo. Recompute it with npm run verify <date> and compare.'));
   if (attest.items.length === 0) app.append(el('p', { class: 'meta' }, 'No attestations published yet.'));
   else {
     const arows = attest.items.slice().reverse().map((a) => el('tr', {},
       el('td', {}, a.date),
       el('td', {}, el('span', { class: 'mono', title: a.sha256 }, `${a.sha256.slice(0, 10)}...${a.sha256.slice(-6)}`)),
-      el('td', {}, el('a', { href: a.explorerUrl, target: '_blank', rel: 'noopener' }, 'Verify on Explorer (devnet)')),
+      el('td', {}, a.explorerUrl.startsWith('https://') ? el('a', { href: a.explorerUrl, target: '_blank', rel: 'noopener' }, 'Verify on Explorer (devnet)') : 'invalid link'),
     ));
-    app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, el('table', { id: 'attest' }, el('thead', {}, el('tr', {}, ...['Date', 'SHA-256', 'Memo'].map((h) => el('th', {}, h)))), el('tbody', {}, ...arows)))));
+    app.append(el('div', { class: 'card' }, el('div', { class: 'scroll' }, el('table', { id: 'attest-table' }, el('thead', {}, el('tr', {}, ...['Date', 'SHA-256', 'Memo'].map((h) => el('th', {}, h)))), el('tbody', {}, ...arows)))));
   }
-  app.append(el('div', { class: 'cardfoot' }, attribution()));
   footer(latest);
 })();

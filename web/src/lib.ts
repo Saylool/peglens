@@ -60,6 +60,23 @@ export function attribution(): HTMLElement {
   return a;
 }
 
+/** Copy text to the clipboard; falls back to execCommand when the async API is unavailable. */
+export async function copyText(text: string): Promise<void> {
+  try { await navigator.clipboard.writeText(text); return; } catch { /* fall through */ }
+  const ta = el('textarea', { style: 'position:fixed;opacity:0' }) as HTMLTextAreaElement;
+  ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+}
+export function copyButton(label: string, getText: () => string): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'btn' }, label) as HTMLButtonElement;
+  b.addEventListener('click', async () => { await copyText(getText()); b.textContent = 'Copied!'; b.classList.add('done'); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 1600); });
+  return b;
+}
+/** Red "stale" tag when the snapshot is older than STALE_AGE_MIN. */
+export function staleAge(iso: string): HTMLElement | null {
+  return ageText(iso).minutes > STALE_AGE_MIN ? el('span', { class: 'tag stale', title: `Snapshot older than ${STALE_AGE_MIN} min` }, 'stale data') : null;
+}
+export const sym = (s: string) => encodeURIComponent(s);
+
 export function nav(active: string): void {
   const items: [string, string, string][] = [['board', './index.html', 'Board'], ['stables', './stables.html', 'Stablecoins'], ['method', './method.html', 'Method']];
   const n = $('#nav');
@@ -67,7 +84,7 @@ export function nav(active: string): void {
   n.append(el('a', { href: './index.html', class: 'brand' }, el('span', { class: 'mark' }), 'PegLens'));
   const links = el('div', { class: 'links' });
   for (const [k, h, l] of items) links.append(el('a', { href: h, ...(k === active ? { 'aria-current': 'page' } : {}) }, l));
-  const btn = el('button', { class: 'theme', type: 'button', 'aria-label': 'Toggle light or dark theme' }, '◐');
+  const btn = el('button', { class: 'theme', type: 'button', title: 'Toggle theme', 'aria-label': 'Toggle light or dark theme' }, '◐');
   btn.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
