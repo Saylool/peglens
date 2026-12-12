@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allVenues, buildToken, buildTokenSnapshot, discountPct, marketRateLst, poolPriceInSol, selectPoolsForMulti, stableDeviationPct, topVenues, type SnapshotInputs } from '../src/core/compute';
+import { allVenues, buildToken, buildTokenSnapshot, discountPct, marketRateLst, poolPriceInSol, rankLstQuotes, selectPoolsForMulti, stableDeviationPct, topVenues, type SnapshotInputs } from '../src/core/compute';
 import { WSOL_MINT, type Pool } from '../src/core/coingecko';
 import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
@@ -109,7 +109,7 @@ describe('top venues keep the contract reserve order (fix 6)', () => {
     expect(r.snapshot.marketRateInSol).toBe(1.312);
     expect(topVenues(allVenues(pools, JITO.mint)).map((v) => v.poolAddress)).toEqual(['U1', 'U2', 'U3']);
     const md = buildReport({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens: [{ ...r.snapshot, fairRate: 1.32, discountPct: -0.6 }], budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
-    expect(md).toContain('orca SOL pool, reserve $60k');
+    expect(md).toContain('Ranked · orca SOL pool | $60k');
   });
   it('usd-ratio and stablecoin rows have pricingVenue null', () => {
     expect(buildToken(inputs({ price: { mint: JITO.mint, priceUsd: 186, reserveUsd: null, volume24hUsd: null } })).snapshot.pricingVenue).toBeNull();
@@ -159,17 +159,26 @@ describe('daily report discount sign (fix 9)', () => {
     return { mint: symbol, symbol, kind: 'lst', fairRate: 1.2, marketPriceUsd: null, aggregatedPriceUsd: null, marketRateInSol: rate, marketMethod: 'pool-sol-quote', discountPct: d, pricingVenue: venue, topVenues: [venue], stale: false };
   };
   const latest = (tokens: TokenSnapshot[]): Omit<LatestFile, 'reports'> => ({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens, budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });
-  it('mixed basket: widest discount is the most negative, premiums listed separately', () => {
-    const md = buildReport(latest([row('A', 0.4), row('B', -0.3), row('C', -1.2, 2e4)]));
-    expect(md).toContain('Widest LST discount: **C -1.20%**');
-    expect(md).toContain('thin pool');
-    expect(md).toContain('Deepest liquid discount: **B -0.30%**');
-    expect(md).toContain('Trading above fair value: A +0.40%');
+  it('ranks direct pool quotes and excludes larger USD ratios, thin, inactive and stale quotes', () => {
+    const valid = row('B', -0.3);
+    const legacy = { ...row('legacy', -0.2), pricingVenue: null };
+    const zero = row('inactive', -2);
+    zero.pricingVenue!.volume24hUsd = 0;
+    const ratio = { ...row('fallback', -3), marketMethod: 'usd-ratio' as const, pricingVenue: null };
+    const tokens = [row('A', 0.4), ratio, valid, row('thin', -1.2, 2e4), zero, { ...row('stale', -4), stale: true }, legacy];
+    const { ranked, indicative, unavailable } = rankLstQuotes(tokens);
+    expect(ranked.map((item) => item.symbol)).toEqual(['B', 'legacy', 'A']);
+    expect(indicative.map((item) => item.symbol)).toEqual(['fallback', 'thin', 'inactive']);
+    expect(unavailable.map((item) => item.symbol)).toEqual(['stale']);
+    const md = buildReport(latest(tokens));
+    expect(md).toContain('Widest ranked SOL pool discount: **B -0.30%**');
+    expect(md).toContain('Indicative · on-chain USD ratio');
+    expect(md).toContain('Quoted above fair value: A +0.40%');
   });
   it('all at par or premium: no discount headline', () => {
     const md = buildReport(latest([row('A', 0.4), row('B', 0.1), row('C', 0)]));
-    expect(md).not.toContain('Widest LST discount');
-    expect(md).toContain('No LST trades below its on-chain fair value');
-    expect(md).toContain('Trading above fair value: B +0.10%, A +0.40%');
+    expect(md).not.toContain('Widest ranked SOL pool discount');
+    expect(md).toContain('All ranked SOL pool quotes were at or above');
+    expect(md).toContain('Quoted above fair value: B +0.10%, A +0.40%');
   });
 });

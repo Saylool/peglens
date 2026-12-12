@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import type { AttestFile, FindingIndex, HistoryFile, LatestFile } from '../../src/core/types';
+import { isDirectPoolSample, rankLstQuotes } from '../../src/core/compute';
 import { serve } from './serve';
 
 const shots = process.env.SHOTS;
@@ -39,7 +40,7 @@ async function open(theme: 'light' | 'dark', p: string, viewport = { width: 1200
 
 async function checkSources(page: import('playwright').Page) {
   await page.locator('#foot a').waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Data by CoinGecko API', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('link', { name: 'Data by Coingecko API', exact: true }).count(), 1);
   assert.match(await page.locator('#foot').innerText(), /On-chain data: Solana mainnet/);
 }
 
@@ -81,21 +82,21 @@ await step('board: dark + mobile', async () => {
   await shot(m.page, 'board-mobile');
   await m.page.context().close();
 });
-await step('peg strips: zero-centered bps, one dot per quoted token, sampled 24h ranges', async () => {
+await step('peg strips: zero-centered bps and qualifying sampled ranges', async () => {
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
   for (const kind of ['lst', 'stable'] as const) {
     const { page } = await open('dark', kind === 'lst' ? '/index.html' : '/stables.html');
     const strip = page.locator('[data-peg-strip]');
     await strip.waitFor();
     assert.match(await strip.locator('.axis-zero').innerText(), kind === 'lst' ? /0\s+Fair value/ : /0\s+\$1\.00/);
-    const tokens = latest.tokens.filter((t) => t.kind === kind);
+    const tokens = kind === 'lst' ? rankLstQuotes(latest.tokens).ranked : latest.tokens.filter((t) => t.kind === kind);
     assert.equal(await strip.locator('.peg-lane').count(), tokens.length);
     assert.equal(await strip.locator('.peg-dot').count(), tokens.filter((t) => t.discountPct !== null).length);
     for (const token of tokens) {
       const lane = strip.locator(`.peg-lane[data-symbol="${token.symbol}"]`);
       const history = await (await fetch(`${url}/data/history/${token.symbol}.json`)).json() as HistoryFile;
       const end = Date.parse(latest.generatedAt);
-      const samples = history.points.filter((p) => p.kind === 'sampled' && p.discountPct !== null &&
+      const samples = history.points.filter((p) => p.kind === 'sampled' && p.discountPct !== null && (kind === 'stable' || isDirectPoolSample(p)) &&
         Date.parse(p.t) <= end && Date.parse(p.t) > end - 24 * 3600_000);
       assert.equal(await lane.locator('.peg-range').count(), samples.length >= 2 ? 1 : 0, token.symbol);
       if (kind === 'lst') {
@@ -179,7 +180,7 @@ await step('chart: date-range title, hidden unresolved modeled points', async ()
   await shot(m.page, 'token-mSOL-range');
   await m.page.context().close();
 });
-await step('board: pricing-basis labels + 24 h finding permalink', async () => {
+await step('board: pricing-basis labels and finding permalink', async () => {
   const { page, errors } = await open('light', '/index.html');
   await page.waitForSelector('#board tbody tr');
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
@@ -198,7 +199,7 @@ await step('board: pricing-basis labels + 24 h finding permalink', async () => {
   if (item) {
     const finding = page.locator('.insight-finding');
     await finding.waitFor();
-    assert.match(await finding.innerText(), /24 h finding/);
+    assert.match(await finding.innerText(), /Recent finding/);
     const headline = (await finding.locator('p').textContent()) ?? '';
     assert.ok(headline.startsWith(`${item.symbol} averaged `));
     assert.ok(headline.endsWith(` over ${item.window.hours.toFixed(1)} h.`));
@@ -213,6 +214,39 @@ await step('board: pricing-basis labels + 24 h finding permalink', async () => {
   }
   assert.equal(errors.filter((e) => !e.includes('404')).length, 0, errors.join('; '));
   await shot(page, 'board-findings');
+  await page.context().close();
+});
+await step('board: extreme USD fallback stays out of the rank, peg strip, heatmap and headline', async () => {
+  const { page } = await open('dark', '/index.html');
+  const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
+  const jito = latest.tokens.find((t) => t.symbol === 'jitoSOL')!;
+  const fallback = { ...jito, symbol: 'BNSOL', marketMethod: 'usd-ratio', pricingVenue: null, discountPct: -9, stale: false };
+  const direct = { ...jito, marketMethod: 'pool-sol-quote', pricingVenue: { ...jito.topVenues[0], reserveUsd: 150_000, volume24hUsd: 1_000 },
+    marketRateInSol: 1.1994, fairRate: 1.2, discountPct: -0.05, stale: false };
+  const point = { t: latest.generatedAt, fairRate: 1.2, marketRate: 1.1994, discountPct: -0.05,
+    kind: 'sampled', errorBandPct: null, marketSource: 'onchain-pool', reserveUsd: 150_000 };
+  await page.route('**/data/history/jitoSOL.json', (route) => route.fulfill({ json: {
+    points: [{ ...point, t: new Date(Date.parse(latest.generatedAt) - 1).toISOString() },
+      { ...point, discountPct: -5, marketSource: 'aggregate', reserveUsd: null }],
+  } }));
+  await page.route('**/data/history/BNSOL.json', (route) => route.fulfill({ json: {
+    points: [{ ...point, discountPct: -9, marketSource: 'usd-ratio', reserveUsd: null }],
+  } }));
+  let tokens = [fallback, direct];
+  await page.route('**/data/latest.json', (route) => route.fulfill({ json: { ...latest, tokens } }));
+  await page.reload();
+  await page.waitForSelector('#board tbody tr[data-symbol]');
+  assert.equal(await page.locator('[data-quote-group="ranked"] tr[data-symbol]').getAttribute('data-symbol'), 'jitoSOL');
+  assert.equal(await page.locator('[data-quote-group="indicative"] tr[data-symbol="BNSOL"] .rank').textContent(), '—');
+  assert.deepEqual(await page.locator('.peg-lane').evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.symbol)), ['jitoSOL']);
+  assert.match(await page.locator('#insight-title').innerText(), /1 qualifying SOL pool quote within/);
+  assert.equal(await page.locator('[data-heatmap] tr[data-symbol="BNSOL"] .heat-cell').count(), 0);
+  assert.equal(await page.locator('[data-heatmap] tr[data-symbol="jitoSOL"] .heat-cell.sampled').getAttribute('data-gap'), '-0.05');
+  tokens = [fallback];
+  await page.reload();
+  await page.waitForSelector('#board tbody tr[data-symbol]');
+  assert.match(await page.locator('#insight-title').innerText(), /No qualifying SOL pool quotes/);
+  assert.equal(await page.locator('.peg-dot').count(), 0);
   await page.context().close();
 });
 await step('share: copy embed code + copy report, stable embed works', async () => {
@@ -301,7 +335,7 @@ await step('board: row click + mobile shows deviation', async () => {
   await page.waitForSelector('#board tbody tr');
   const box = await page.locator('#board th:has-text("Deviation (bps)")').boundingBox();
   assert.ok(box && box.x + box.width <= 390, 'deviation column inside 390px viewport');
-  await page.locator('#board tbody tr').first().click({ position: { x: 5, y: 5 } });
+  await page.locator('#board tbody tr[data-symbol]').first().click({ position: { x: 5, y: 5 } });
   await page.waitForURL(/token\.html\?t=/);
   await page.context().close();
 });
@@ -350,9 +384,8 @@ await step('insight: timestamp, source, raw data and the near-fair-value wording
   await insight.waitFor();
   assert.equal(await insight.locator('time').first().getAttribute('datetime'), latest.generatedAt);
   assert.equal(await insight.getByRole('link', { name: 'Raw JSON' }).getAttribute('href'), './data/latest.json');
-  const observed = latest.tokens.filter((t) => t.kind === 'lst' && !t.stale && t.discountPct !== null);
-  const outliers = observed.filter((t) => Math.abs(t.discountPct!) >= .1).sort((a, b) => Math.abs(b.discountPct!) - Math.abs(a.discountPct!));
-  const lead = outliers.find((t) => t.marketMethod === 'pool-sol-quote' && t.pricingVenue) ?? outliers[0];
+  const lead = rankLstQuotes(latest.tokens).ranked.filter((t) => Math.abs(t.discountPct) >= .1)
+    .sort((a, b) => Math.abs(b.discountPct) - Math.abs(a.discountPct))[0];
   if (lead) {
     const headline = await insight.locator('h2').innerText();
     assert.ok(headline.startsWith(lead.symbol + ' was '));
@@ -364,7 +397,8 @@ await step('insight: timestamp, source, raw data and the near-fair-value wording
   await page.route('**/data/latest.json', (route) => route.fulfill({ json: { ...latest, tokens: within } }));
   await page.reload();
   await insight.waitFor();
-  assert.equal(await insight.locator('h2').innerText(), `All ${within.filter((t) => t.kind === 'lst').length} LSTs within ±10 bps of fair value.`);
+  const count = rankLstQuotes(within).ranked.length;
+  assert.equal(await insight.locator('h2').innerText(), `${count} qualifying SOL pool ${count === 1 ? 'quote' : 'quotes'} within ±10 bps of fair value.`);
   assert.equal(await page.getByRole('heading', { name: 'Daily archive' }).count(), 0);
   await page.getByRole('link', { name: /Reports and daily archive/ }).click();
   await page.getByRole('heading', { name: 'Daily archive' }).waitFor();
@@ -377,7 +411,7 @@ await step('heatmap, peg and chart: exact values, mouse and keyboard inspection'
   const map = page.locator('[data-heatmap]');
   await map.waitFor();
   assert.equal(await map.locator('thead th').count(), 31);
-  assert.equal(await map.locator('tbody tr').count(), await page.locator('.peg-lane').count());
+  assert.equal(await map.locator('tbody tr').count(), await page.locator('#board tbody tr[data-symbol]').count());
   assert.ok(await map.locator('.heat-cell.modeled').count() > 0);
   assert.ok(await map.locator('.heat-cell.sampled').count() > 0);
   assert.ok(await map.locator('td.heat-missing:empty').count() > 0);
@@ -390,7 +424,8 @@ await step('heatmap, peg and chart: exact values, mouse and keyboard inspection'
   await dot.press('Escape');
   await tooltip.waitFor({ state: 'hidden' });
 
-  const cell = map.locator('.heat-cell[tabindex="0"]');
+  const navigable = map.locator('tbody tr').filter({ has: page.locator('td:has(.heat-cell) ~ td .heat-cell') }).first();
+  const cell = navigable.locator('.heat-cell').first();
   await cell.focus();
   await tooltip.waitFor();
   assert.match(await tooltip.innerText(), /bps[\s\S]*Basis/);

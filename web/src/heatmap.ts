@@ -1,6 +1,7 @@
 import type { HistoryFile, HistoryPoint, TokenSnapshot } from '../../src/core/types';
 import { bps, el, inBps, sym, tokenLogo } from './lib';
 import { historyReadout, inspectPoint } from './observation';
+import { isDirectPoolSample } from '../../src/core/compute';
 
 const DAY = 86_400_000;
 const DAYS = 30;
@@ -12,7 +13,8 @@ const usable = (p: HistoryPoint) => p.discountPct !== null && Number.isFinite(p.
 function dailyPairs(history: HistoryFile | undefined): Map<string, HistoryPoint> {
   const days = new Map<string, HistoryPoint>();
   for (const point of history?.points ?? []) {
-    if (!usable(point) || point.kind === 'market') continue;
+    const modeledPool = point.kind === 'modeled' && point.marketSource === 'onchain-pool' && usable(point);
+    if (!modeledPool && !isDirectPoolSample(point)) continue;
     const day = point.t.slice(0, 10);
     const current = days.get(day);
     if (!current || (current.kind === point.kind && point.t > current.t)
@@ -38,7 +40,7 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
     return el('th', { scope: 'col', 'aria-label': days[i] }, i % 5 === 0 || i === DAYS - 1 ? el('span', {}, label) : null);
   });
   const buttons = new Map<number, HTMLButtonElement>();
-  const rows = tokens.map((token, row) => el('tr', {},
+  const rows = tokens.map((token, row) => el('tr', { 'data-symbol': token.symbol },
     el('th', { scope: 'row' }, el('a', { href: `./token.html?t=${sym(token.symbol)}` }, tokenLogo(token), token.symbol)),
     ...days.map((day, col) => {
       const point = pairs[row].get(day);
@@ -81,6 +83,6 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
         el('table', { 'aria-describedby': 'heat-basis' },
           el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Token'), ...columnHeads)),
           el('tbody', {}, ...rows))),
-      el('p', { class: 'meta', id: 'heat-basis' }, 'Latest matched snapshot per UTC day, or a daily market close against the modeled fair rate. Use arrow keys to move between observations.'))
+      el('p', { class: 'meta', id: 'heat-basis' }, 'SOL pool data only. Each UTC day shows the latest qualifying sample or a pool close paired with a modeled fair rate. Use arrow keys to move between observations.'))
       : el('p', { class: 'chart-empty meta' }, 'No matched market and fair rates in this window.'));
 }

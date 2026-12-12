@@ -1,6 +1,5 @@
 import type { Chart } from 'chart.js';
-import type { VenueQuote } from '../../src/core/types';
-import { isUsableSolQuote } from '../../src/core/compute';
+import { pricingVenue } from '../../src/core/compute';
 import { $, el, loadLatest, loadHistory, nav, footer, bps, pct, num, usd, deviationTone, tone, thin, showError, MIN_RESERVE_USD, copyButton, sym as enc, sampleBanner, pricingPool, methodLabel, isUsdRatio, footnote, pageHeading, snapshotMeta, scrollTable, tableHead, chartKey, tokenLogo, snapshotUnavailable } from './lib';
 import { deviationChart, rateChart, prepareHistory } from './chart';
 import { erratumNote, loadErrata } from './errata';
@@ -10,14 +9,6 @@ nav('board');
 footer(null);
 const app = $('#app');
 const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
-
-/** Cheapest liquid venue (deepest buy discount); falls back to cheapest overall when every pool is thin. */
-function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | null {
-  const priced = vs.filter((v) => isUsableSolQuote(v, marketRate));
-  const liquid = priced.filter((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
-  const pool = liquid.length ? liquid : priced;
-  return pool.reduce<VenueQuote | null>((b, v) => (b === null || v.priceInSol! < b.priceInSol! ? v : b), null);
-}
 
 (async () => {
   const latest = await loadLatest().catch(snapshotUnavailable);
@@ -34,8 +25,8 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
   document.title = `PegLens | ${tok.symbol}`;
 
   const ratio = isUsdRatio(tok.marketMethod);
-  const pp = pricingPool(tok);
-  const subtitle = 'Market deviation from on-chain redemption value.';
+  const pp = pricingVenue(tok) ?? pricingPool(tok);
+  const subtitle = 'Market deviation from the on-chain reference rate.';
   const meta = snapshotMeta(latest);
   if (tok.stale) meta.append(el('span', { class: 'status' }, 'Stale source'));
   if (thin(tok)) meta.append(el('span', { class: 'status' }, 'Thin liquidity'));
@@ -45,7 +36,7 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
     metric('Deviation', el('span', { class: `metric-lead ${deviationTone(tok.discountPct)}` }, bps(tok.discountPct),
       tok.discountPct === null ? null : el('small', {}, ' bps')), 'Fair value = 0 bps'),
     metric('Fair rate (SOL)', num(tok.fairRate, 6)),
-    metric('Market rate (SOL)', num(tok.marketRateInSol, 6), methodLabel(tok.marketMethod)),
+    metric('Market rate (SOL)', num(tok.marketRateInSol, 6), ratio ? `Indicative · ${methodLabel(tok.marketMethod)}` : methodLabel(tok.marketMethod)),
     metric(ratio ? 'Deepest pool reserve' : 'Pricing pool reserve', usd(pp?.reserveUsd ?? null), pp?.dex),
   ];
   if (tok.aggregatedPriceUsd !== null && tok.marketPriceUsd !== null && tok.marketPriceUsd > 0) {
@@ -105,27 +96,24 @@ function bestVenue(vs: VenueQuote[], marketRate: number | null): VenueQuote | nu
     rateHolder.replaceChildren(el('p', { class: 'chart-empty meta' }, 'Rate history unavailable.'));
   });
 
-  const best = bestVenue(tok.topVenues, tok.marketRateInSol);
-  const bestThin = (tok.pricingVenue ? (pp?.reserveUsd ?? 0) : (best?.reserveUsd ?? 0)) < MIN_RESERVE_USD;
   const rows = tok.topVenues.map((v) => {
     const vs = v.priceInSol !== null && tok.fairRate ? (v.priceInSol / tok.fairRate - 1) * 100 : null;
     return el('tr', {},
       el('th', { scope: 'row' }, v.dex,
-        pp && v.poolAddress === pp.poolAddress ? footnote('venue-pricing', '1', ratio ? 'Deepest pool for liquidity context' : 'Pool behind the discount') : null,
-        best && v.poolAddress === best.poolAddress ? footnote('venue-best', '2', bestThin ? 'Cheapest quote with thin liquidity' : 'Cheapest liquid quote') : null),
+        pp && v.poolAddress === pp.poolAddress ? footnote('venue-pricing', '1', ratio ? 'Deepest pool for liquidity context' : 'Pool behind the discount') : null),
       el('td', {}, num(v.priceInSol, 6)),
-      el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? footnote('venue-thin', '3', 'Reserve below $50,000') : null),
+      el('td', {}, usd(v.reserveUsd), (v.reserveUsd ?? 0) < MIN_RESERVE_USD ? footnote('venue-thin', '2', 'Reserve below $50,000') : null),
       el('td', {}, usd(v.volume24hUsd)),
       el('td', { class: `disc ${tone(vs)}` }, bps(vs)),
     );
   });
-  app.append(el('h2', {}, 'Top venues'), el('p', { class: 'table-hint meta' }, 'Scroll for volume and deviation →'),
+  app.append(el('h2', {}, 'Pools by reserve'), el('p', { class: 'table-hint meta' }, 'Scroll for volume and deviation →'),
     scrollTable(el('table', { id: 'venues' },
-      tableHead('Venue', 'Price (SOL)', 'Reserve', '24h volume', 'vs fair (bps)'), el('tbody', {}, ...rows)), 'Top venues'),
+      tableHead('Venue', 'Price (SOL)', 'Reserve', '24h volume', 'vs fair (bps)'), el('tbody', {}, ...rows)), 'Pools by reserve'),
     el('div', { class: 'table-notes' },
       pp ? el('span', { id: 'venue-pricing' }, el('sup', {}, '1'), ratio ? ' Deepest pool for liquidity context.' : ' Pricing pool.') : null,
-      best ? el('span', { id: 'venue-best' }, el('sup', {}, '2'), bestThin ? ' Cheapest quote with thin liquidity.' : ' Cheapest liquid quote.') : null,
-      tok.topVenues.some((v) => (v.reserveUsd ?? 0) < MIN_RESERVE_USD) ? el('span', { id: 'venue-thin' }, el('sup', {}, '3'), ' Reserve below $50k.') : null),
+      tok.topVenues.some((v) => (v.reserveUsd ?? 0) < MIN_RESERVE_USD) ? el('span', { id: 'venue-thin' }, el('sup', {}, '2'), ' Reserve below $50k.') : null,
+      el('span', {}, 'Prices are spot observations. Execution depends on size, fees and liquidity.')),
     el('h2', {}, 'Share this card'), shareCard(tok.symbol));
 })();
 

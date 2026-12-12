@@ -80,7 +80,7 @@ export function thin(t: TokenSnapshot): boolean {
 }
 
 export function attribution(): HTMLElement {
-  const a = el('a', { href: CG_URL, target: '_blank', rel: 'noopener' }, 'Data by CoinGecko API');
+  const a = el('a', { href: CG_URL, target: '_blank', rel: 'noopener' }, 'Data by Coingecko API');
   a.className = 'attr';
   return a;
 }
@@ -203,7 +203,7 @@ export async function loadFindings() {
       item.verdict.replace(/-/g, ' '),
       `gap ${bps(gapPct.first)} to ${bps(gapPct.last)} bps`,
       `${item.samples} ${sample ? 'sample observations' : 'live samples'} over ${window.hours.toFixed(1)} h`,
-      `basis: Solana pool SOL quote${basis.dex ? ` (${basis.dex})` : ''}`,
+      `basis: direct SOL pool quotes${basis.dex ? ` (last venue: ${basis.dex})` : ''}`,
       `reserve ${usd(basis.reserveUsdMin)} min, ${usd(basis.reserveUsdLast)} last`,
     ].join(' · ');
     const inputs = item.inputs.flatMap(({ path }) => {

@@ -1,7 +1,8 @@
 // Pure helpers for the PegLens devnet memo attestation (no network, no env access).
 import { createHash } from 'node:crypto';
 import { Keypair, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
-import type { Attestation, AttestFile } from './types';
+import type { Attestation, AttestFile, TokenSnapshot } from './types';
+import { rankLstQuotes } from './compute';
 
 export const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 export const MEMO_MAX_BYTES = 566;
@@ -27,19 +28,16 @@ export function assertDevnetUrl(url: string): string {
   return url;
 }
 
-interface DiscountRow { symbol?: unknown; discountPct?: unknown }
-
-/** Top 3 tokens by absolute discount, e.g. "hSOL=-2.3,mSOL=-0.45,bbSOL=-0.4". Reads LatestFile-shaped JSON; "none" if absent. */
+/** Optional memo preview from ranked SOL pool quotes. The daily file hash is the proof. */
 export function topDiscounts(fileJson: unknown, n = 3): string {
   const tokens = (fileJson as { tokens?: unknown })?.tokens;
   if (!Array.isArray(tokens)) return 'none';
-  const rows = (tokens as DiscountRow[])
-    .filter((t) => t && typeof t === 'object' && typeof t.symbol === 'string' && typeof t.discountPct === 'number' && Number.isFinite(t.discountPct))
-    .map((t) => ({ s: (t.symbol as string).replace(/[^A-Za-z0-9]/g, ''), d: t.discountPct as number }))
-    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
+  const { ranked } = rankLstQuotes(tokens.filter((token): token is TokenSnapshot =>
+    token && token.kind === 'lst' && typeof token.symbol === 'string' && Array.isArray(token.topVenues)));
+  const rows = ranked.sort((a, b) => Math.abs(b.discountPct) - Math.abs(a.discountPct))
     .slice(0, n);
   if (rows.length === 0) return 'none';
-  return rows.map((r) => `${r.s}=${Number(r.d.toFixed(2))}`).join(',');
+  return rows.map((r) => `${r.symbol.replace(/[^A-Za-z0-9]/g, '')}=${Number(r.discountPct.toFixed(2))}`).join(',');
 }
 
 export function buildMemo(date: string, sha256: string, top3: string): string {

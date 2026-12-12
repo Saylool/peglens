@@ -261,7 +261,8 @@ describe('snapshot pipeline on fixtures', () => {
     const out = await run();
     const md = buildReport(out.latest, { sample: true });
     expect(md).toContain('SAMPLE DATA');
-    expect(md).toContain('Widest LST discount: **hSOL -2.30%**');
+    expect(md).toMatch(/Widest ranked SOL pool discount: \*\*(?!hSOL)/);
+    expect(md).toContain('Indicative · on-chain USD ratio');
   });
 
   it('attestation is skipped without DEVNET_ATTESTER_KEY', async () => {

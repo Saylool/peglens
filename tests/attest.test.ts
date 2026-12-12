@@ -31,12 +31,14 @@ describe('attest-core', () => {
     expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     expect(sha256Hex(Buffer.from('abc'))).toBe(sha256Hex('abc'));
   });
-  it('picks top 3 by absolute discount', () => {
-    const f = { tokens: [
-      { symbol: 'a', discountPct: -0.1 }, { symbol: 'hSOL', discountPct: -2.3 },
-      { symbol: 'c', discountPct: 0.13 }, { symbol: 'd', discountPct: -0.45 }, { symbol: 'e', discountPct: null },
-    ] };
-    expect(topDiscounts(f)).toBe('hSOL=-2.3,d=-0.45,c=0.13');
+  it('picks the three largest eligible SOL pool gaps for the memo preview', () => {
+    const quote = (symbol: string, discountPct: number) => ({
+      symbol, discountPct, kind: 'lst', marketMethod: 'pool-sol-quote', marketRateInSol: 1,
+      topVenues: [{ priceInSol: 1, reserveUsd: 100_000, volume24hUsd: 100 }], stale: false,
+    });
+    const f = { tokens: [quote('a', -0.1), quote('b', -0.2), quote('c', 0.13), quote('d', -0.45),
+      { ...quote('hSOL', -2.3), marketMethod: 'usd-ratio' }] };
+    expect(topDiscounts(f)).toBe('d=-0.45,b=-0.2,c=0.13');
     expect(topDiscounts({})).toBe('none');
   });
   it('builds a memo instruction signed by payer', () => {
@@ -247,7 +249,7 @@ describe('fix round 2', () => {
     expect(() => assertDevnetUrl('http://api.devnet.solana.com')).toThrow(/refusing/);
   });
   it('topDiscounts ignores null/non-object entries', () => {
-    expect(topDiscounts({ tokens: [null, 5, 'x', { symbol: 'a', discountPct: -1 }] })).toBe('a=-1');
+    expect(topDiscounts({ tokens: [null, 5, 'x', { symbol: 'a', discountPct: -1 }] })).toBe('none');
   });
   it('an index record with empty signature or wrong cluster is not reused', async () => {
     stubKey();

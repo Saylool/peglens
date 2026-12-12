@@ -214,8 +214,9 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
     const usdByDay = id ? chart.get(id) : undefined;
     const today = i.now.toISOString().slice(0, 10);
     const inWindow = (d: string) => Date.parse(`${d}T00:00:00Z`) >= cutoff && d !== today;
-    // A stale market quote is not a new observation: the sample keeps the fresh on-chain fair rate only.
+    // Preserve each fresh side, but emit a gap only when both sides are usable.
     const mStale = marketStale.get(t.mint) ?? true;
+    const fStale = t.kind === 'lst' && (fairByMint.get(t.mint)?.stale ?? true);
     const pv = snap.pricingVenue;
     const lstMarketSource: MarketSource | null = snap.marketMethod === 'pool-sol-quote' ? 'onchain-pool'
       : snap.marketMethod === 'aggregate-usd-ratio' ? 'aggregate'
@@ -225,8 +226,8 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       : snap.marketPriceUsd !== null ? 'onchain-pool' : null;
     const curMarket = mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd;
     const current: HistoryPoint = {
-      t: i.now.toISOString(), fairRate: snap.fairRate, marketRate: curMarket,
-      discountPct: mStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
+      t: i.now.toISOString(), fairRate: fStale ? null : snap.fairRate, marketRate: curMarket,
+      discountPct: mStale || fStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
       marketSource: curMarket === null ? null : curSource,
       reserveUsd: curMarket !== null && curSource === 'onchain-pool' && t.kind === 'lst' ? pv?.reserveUsd ?? null : null,
     };

@@ -240,6 +240,7 @@ tr.click { cursor: pointer; }
 tr.click:hover, tr.click:focus-within { background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
 .market-table { min-width: 820px; }
 .market-table tbody :is(td, th) { padding-block: 6px; }
+.market-table .quote-group th { color: var(--mute); font-size: 11px; text-align: left; background: var(--panel); }
 .market-table th:nth-child(2) { text-align: left; }
 .market-table td:nth-child(4), .market-table th:nth-child(4) { text-align: center; }
 .rank { width: 1%; color: var(--mute); }

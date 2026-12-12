@@ -1,6 +1,6 @@
 // Pure math for PegLens (data contract v1). No I/O.
 // LST discount = market LST/SOL rate / fair rate - 1 (in %); stablecoin deviation = price - 1 (in %).
-import type { FairRate, TokenMeta, TokenSnapshot, VenueQuote } from './types';
+import type { FairRate, HistoryPoint, TokenMeta, TokenSnapshot, VenueQuote } from './types';
 import type { Pool, TokenPrice } from './coingecko';
 import { WSOL_MINT } from './tokens';
 
@@ -8,6 +8,44 @@ import { WSOL_MINT } from './tokens';
 export const MIN_RESERVE_USD = 50_000;
 export const MAX_VENUES = 3;
 const MAX_MARKET_REFERENCE_DRIFT = 0.01;
+export const FINDING_WINDOW_MS = 24 * 3600_000;
+
+export function hasDeviation<T extends { discountPct: number | null }>(row: T): row is T & { discountPct: number } {
+  return row.discountPct !== null && Number.isFinite(row.discountPct);
+}
+
+/** Resolve the actual SOL pricing venue, including older snapshots that only have topVenues. */
+export function pricingVenue(token: TokenSnapshot): VenueQuote | null {
+  if (token.marketMethod !== 'pool-sol-quote' || token.marketRateInSol === null) return null;
+  return token.pricingVenue ?? token.topVenues.find((v) => v.priceInSol === token.marketRateInSol) ?? null;
+}
+
+export function rankLstQuotes(tokens: TokenSnapshot[]) {
+  const ranked: (TokenSnapshot & { discountPct: number })[] = [];
+  const indicative: TokenSnapshot[] = [];
+  const unavailable: TokenSnapshot[] = [];
+  for (const token of tokens) {
+    if (token.kind !== 'lst') continue;
+    const venue = pricingVenue(token);
+    if (!token.stale && hasDeviation(token) && venue && (venue.reserveUsd ?? 0) >= MIN_RESERVE_USD && venue.volume24hUsd !== 0) {
+      ranked.push(token);
+    } else if (!token.stale && hasDeviation(token)) {
+      indicative.push(token);
+    } else {
+      unavailable.push(token);
+    }
+  }
+  return { ranked: ranked.sort((a, b) => a.discountPct - b.discountPct), indicative, unavailable };
+}
+
+export function isDirectPoolSample(point: HistoryPoint, minReserve = MIN_RESERVE_USD): point is HistoryPoint & {
+  fairRate: number; marketRate: number; discountPct: number; reserveUsd: number;
+} {
+  return point.kind === 'sampled' && point.marketSource === 'onchain-pool' && hasDeviation(point)
+    && point.fairRate !== null && point.fairRate > 0 && Number.isFinite(point.fairRate)
+    && point.marketRate !== null && point.marketRate > 0 && Number.isFinite(point.marketRate)
+    && point.reserveUsd !== null && Number.isFinite(point.reserveUsd) && point.reserveUsd >= minReserve;
+}
 
 /** Round to 4 decimals of a percent (0.01 bp) so tiny float noise does not change the JSON. */
 export function round4(x: number): number { return Math.round(x * 1e4) / 1e4; }

@@ -1,38 +1,33 @@
-# Superteam Earn submission draft (Long Tail, Analytics, Data & Media)
+# Superteam Earn submission draft
 
-Field names follow the listing's form. Samet fills the fields marked TODO-SAMET before submitting.
+**Track** · Long Tail: Analytics, Data & Media with Coingecko Data
 
-**Track:** Long Tail: Analytics, Data & Media with Coingecko Data (one track only).
+**Project** · PegLens
 
-**Public GitHub repository:** [github.com/Saylool/peglens](https://github.com/Saylool/peglens)
+**Public repository** · [github.com/Saylool/peglens](https://github.com/Saylool/peglens)
 
-**Demo video (up to 3 minutes, link viewable by anyone):** TODO-SAMET
+**Live app** · [saylool.github.io/peglens](https://saylool.github.io/peglens/)
 
-**Live app:** [saylool.github.io/peglens](https://saylool.github.io/peglens/) (paste the URL at the top of the description if the form has no separate live app field)
+**Samet gate · Demo video** · Add the public, sign-in-free video URL (three minutes or less).
 
-**Project name and one-line pitch:**
-PegLens: every Solana liquid staking token has a provable on-chain value; PegLens shows how far the market price drifts from it, and where stablecoins drift from $1.
+**Samet gate · X post** · Publish the post, tag @coingecko_api and @superteam, and add its URL. Enter the posting handle if the form asks for it.
 
-**What role does Coingecko API play in your project?**
-CoinGecko provides every market number. Batched onchain token prices drive the board. Pool data per token gives the best-venue table with reserve and 24 h volume. Pool OHLCV and coin market charts give 30 days of market history. Aggregated simple prices are compared with onchain prices. The call budget is about 129 calls per day on the Demo plan, with a guard that serves cached values when the limit nears. The browser never calls the API; a scheduled job writes JSON files and the site reads them. "Data by CoinGecko API" is shown on every view and embed.
+## What role does Coingecko API play?
 
-**How does your project use Solana?**
-Fair value is computed from raw mainnet stake pool accounts (SPL stake pool programs and the Marinade state) read over RPC: total lamports divided by pool token supply. The market discount is measured against that value. Each day the data file's sha256 is written in an SPL Memo transaction on devnet and linked to Solana Explorer; `npm run verify <date>` checks it. Mainnet access is read-only.
+CoinGecko supplies the market data. Direct LST/SOL pool observations, reported reserves and volume drive the ranked board. Batched on-chain USD prices and coin-level aggregate prices provide indicative ratios and a cross-rate check. Pool OHLCV and daily coin price history supply up to 30 days of market data. A scheduled job publishes the data as JSON for the browser to read. Each app view and embed links the credit “Data by Coingecko API.”
 
-[2026-12-12 devnet memo on Solana Explorer](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet)
+## How does PegLens use Solana?
 
-**Description (for the project page):**
-PegLens is a static data product. A board ranks eight Solana LSTs (jitoSOL, bSOL, JupSOL, mSOL, bbSOL, hSOL, vSOL, BNSOL) by their discount to fair value, with liquidity next to each number. A token page shows fair value against market price over 30 days and the cheapest venue. A stablecoin page shows USDC, USDT, PYUSD and USDS against $1. An embeddable chart and a daily plain-text peg report make the data easy to share. The 30-day fair-value history before the first snapshot is modeled from on-chain epoch growth and drawn dashed with an error band; every point after launch is sampled from the chain. The method page lists the limits. New project, built from 1 Dec 2026.
+PegLens reads mainnet accounts to compute reference rates for seven SPL stake-pool LSTs and forks, using total lamports divided by pool token supply. It reads mSOL’s separately encoded Q32 price from Marinade’s state. A devnet SPL Memo records the daily snapshot’s SHA-256 hash. After `npm ci`, run `npm run verify -- 2026-12-12 --published` to check the published daily file against the memo and its signer. [12 Dec 2026 devnet transaction](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet)
 
-**Team members' X handles:** TODO-SAMET
+## Project description
 
-**Feedback on building with Coingecko API (optional):**
-`<FEEDBACK placeholder; suggestions based on what we hit: cache lifetime per endpoint was hard to find in the docs; the monthly credit cap per plan could be stated next to the rate limit>`
+PegLens compares the market with the on-chain reference rate for eight Solana LSTs: jitoSOL, BNSOL, bSOL, vSOL, JupSOL, hSOL, bbSOL and mSOL. It ranks qualifying direct SOL pool quotes and lists USD cross-rates separately as indicative. Token pages distinguish sampled rates from modeled earlier history and show each pool’s reserves and reported volume. The Stablecoins page tracks USDC, USDT, PYUSD and USDS against $1. Findings, embeddable charts and text reports make the observations shareable.
 
-## Checks before submit
-- Repo is public, README placeholders replaced, `.env.example` has no values.
-- Live URL loads and `latest.json` is under 60 minutes old.
-- Video is 3:00 or shorter and plays without sign-in.
-- One track only.
-- Token count in the description (8 LSTs) matches the built app; if mSOL was cut, edit the list here and in the README.
-- Fill the video and X handles marked TODO-SAMET here and in the README. Fill or remove the optional feedback placeholder. Check that the README screenshots render and the `LICENSE` file exists.
+On 12 Dec 2026, bbSOL averaged 18.61 bps below its on-chain reference rate across six direct SOL pool observations over 3.7 hours. Withdrawal costs, liquidity and epoch timing can produce small gaps. [Observation data](https://raw.githubusercontent.com/Saylool/peglens/298b703d4d25c3802eebb277e83b8e4b143271a6/data/findings/2026-12-12-bbSOL.json) · [Method](https://saylool.github.io/peglens/method.html)
+
+PegLens is an original project first committed on 12 Dec 2026 during the Long Tail build window.
+
+## Feedback on building with Coingecko API
+
+An example showing how constituent timestamps and pricing pools vary across tokens in a single batched on-chain USD response would help builders decide when USD cross-rates are comparable.

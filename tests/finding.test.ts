@@ -10,7 +10,7 @@ import { decodeFairRate } from '../src/core/fairvalue';
 import { TOKENS } from '../src/core/tokens';
 import { fixtureReply } from '../data-fixtures/coingecko/routes';
 import { coinIdMap, collect, isLiveJson, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
-import { buildFinding, FindingError, recheckFinding, writeFinding } from '../scripts/finding';
+import { buildFinding, FindingError, recheckFinding, usableSamples, writeFinding } from '../scripts/finding';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');
@@ -105,7 +105,7 @@ describe('finding generator', () => {
     const { root } = await liveRoot(2);
     const { finding, markdown } = buildFinding({ root, symbol: 'BNSOL' });
     expect(finding.verdict).toBe('near-fair-value');
-    expect(markdown).toMatch(/near its on-chain fair value/);
+    expect(markdown).toMatch(/observed near its on-chain fair value/);
   });
 
   it('auto-picks a liquid LST; refuses thin/usd-ratio tokens and a single sample', async () => {
@@ -114,6 +114,16 @@ describe('finding generator', () => {
     expect(() => buildFinding({ root, symbol: 'hSOL' })).toThrow(FindingError);
     const one = await liveRoot(1);
     expect(() => buildFinding({ root: one.root, symbol: 'jitoSOL' })).toThrow(/>= 2 live sampled points/);
+  });
+
+  it('uses distinct direct samples inside the trailing window and ignores modeled or USD-derived prices', async () => {
+    const { root } = await liveRoot(2);
+    const h = JSON.parse(readFileSync(join(root, 'data/history/jitoSOL.json'), 'utf8')) as HistoryFile;
+    const [a, b] = h.points.filter((p) => p.kind === 'sampled');
+    h.points.push(a, { ...a, t: '2026-12-11T12:00:00Z' }, { ...b, t: '2026-12-12T18:00:00Z' },
+      { ...a, t: '2026-12-12T13:00:00Z', marketSource: 'usd-ratio' },
+      { ...a, t: '2026-12-12T13:01:00Z', marketSource: 'aggregate' });
+    expect(usableSamples(h, b.t).map((p) => p.t)).toEqual([a.t, b.t]);
   });
 
   it('refuses sample: true data and unsigned (legacy) data', () => {

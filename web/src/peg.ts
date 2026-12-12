@@ -1,6 +1,7 @@
 import type { HistoryFile, TokenSnapshot } from '../../src/core/types';
 import { bps, cssVar, deviationTone, el, inBps, loadHistory, methodLabel, num, pricingPool, sym, timestamp, tokenLogo, usd } from './lib';
 import { inspectPoint } from './observation';
+import { FINDING_WINDOW_MS, isDirectPoolSample } from '../../src/core/compute';
 
 interface RecentPoint { time: number; gap: number }
 
@@ -10,12 +11,12 @@ export async function tokenHistories(tokens: TokenSnapshot[]): Promise<Map<strin
   return new Map(entries.flat());
 }
 
-export function recentHistory(histories: Map<string, HistoryFile>, generatedAt: string): Map<string, RecentPoint[]> {
+export function recentHistory(histories: Map<string, HistoryFile>, generatedAt: string, directPoolsOnly = false): Map<string, RecentPoint[]> {
   const end = Date.parse(generatedAt);
   const recent = (h: HistoryFile): RecentPoint[] => h.points
-    .flatMap((p) => p.kind === 'sampled' && p.discountPct !== null && Number.isFinite(p.discountPct)
+    .flatMap((p) => p.kind === 'sampled' && p.discountPct !== null && Number.isFinite(p.discountPct) && (!directPoolsOnly || isDirectPoolSample(p))
       ? [{ time: Date.parse(p.t), gap: p.discountPct }] : [])
-    .filter((p) => p.time > end - 24 * 3600_000 && p.time <= end)
+    .filter((p) => p.time > end - FINDING_WINDOW_MS && p.time <= end)
     .sort((a, b) => a.time - b.time);
   return new Map(Array.from(histories, ([symbol, history]) => [symbol, recent(history)]));
 }
@@ -86,13 +87,16 @@ export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoi
   const strip = el('section', { class: 'peg-strip', 'data-peg-strip': '', 'aria-labelledby': 'peg-title' },
     el('div', { class: 'peg-heading' }, el('h2', { id: 'peg-title' }, stable ? 'Distance from $1.00' : 'Distance from fair value'),
       el('span', { class: 'meta' }, 'Basis points')),
-    el('div', { class: 'peg-frame' }, axis, lines, el('ol', { class: 'peg-lanes', 'aria-label': 'Tokens and deviations in basis points' }, ...rows)),
-    el('div', { class: 'peg-key' },
+    tokens.length ? el('div', { class: 'peg-frame' }, axis, lines,
+      el('ol', { class: 'peg-lanes', 'aria-label': 'Tokens and deviations in basis points' }, ...rows))
+      : el('p', { class: 'chart-empty meta' }, 'No qualifying SOL pool quotes in this snapshot.'),
+    tokens.length ? el('div', { class: 'peg-key' },
       el('span', {}, el('i', { class: 'key-dot neg' }), 'Discount'),
       el('span', {}, el('i', { class: 'key-dot pos' }), 'Premium'),
       el('span', {}, el('i', { class: 'key-dot sizing' }), 'Size = pool reserve'),
       sizes.some((size) => size === null) ? el('span', {}, el('i', { class: 'key-dot open' }), 'No pricing pool') : null,
-      rangePresent ? el('span', {}, el('i', { class: 'key-range' }), '24h sampled range') : null));
+      rangePresent ? el('span', {}, el('i', { class: 'key-range' }), '24h sampled range') : null,
+      stable ? null : el('span', {}, 'Ranked SOL pool quotes')) : null);
   document.querySelector('#peg')?.replaceWith(strip);
   return limit;
 }

@@ -1,36 +1,29 @@
 import type { Attestation, LatestFile, TokenSnapshot } from '../../src/core/types';
-import { ageText, bps, deviationTone, el, findingHref, inBps, loadFindings, methodLabel, STALE_AGE_MIN, sym, tokenLogo, usd, utcTime } from './lib';
+import { ageText, bps, deviationTone, el, findingHref, inBps, loadFindings, STALE_AGE_MIN, sym, tokenLogo, usd, utcTime } from './lib';
+import { pricingVenue } from '../../src/core/compute';
 
 const TOLERANCE_BPS = 10;
-const knownGap = (token: TokenSnapshot): token is TokenSnapshot & { discountPct: number } =>
-  !token.stale && token.discountPct !== null && Number.isFinite(token.discountPct);
 
-export function currentInsight(latest: LatestFile, tokens: TokenSnapshot[]) {
-  const observed = tokens.filter(knownGap);
-  const outliers = observed.filter((token) => Math.abs(inBps(token.discountPct)) >= TOLERANCE_BPS)
-    .sort((a, b) => Math.abs(b.discountPct) - Math.abs(a.discountPct));
-  // Prefer a quote with an identified pricing pool. USD ratios remain eligible when no such quote breaks the band.
-  const lead = outliers.find((token) => token.marketMethod === 'pool-sol-quote' && token.pricingVenue) ?? outliers[0];
+export function currentInsight(latest: LatestFile, ranked: (TokenSnapshot & { discountPct: number })[]) {
+  const lead = [...ranked].sort((a, b) => Math.abs(b.discountPct) - Math.abs(a.discountPct))
+    .find((token) => Math.abs(inBps(token.discountPct)) >= TOLERANCE_BPS);
   const label = latest.sample ? 'Sample snapshot' : 'Snapshot insight';
   const timeLabel = ageText(latest.generatedAt).minutes > STALE_AGE_MIN ? 'Stale snapshot' : null;
   const links = el('div', { class: 'insight-links' },
     lead ? el('a', { href: `./token.html?t=${sym(lead.symbol)}` }, `${lead.symbol} details`) : null,
     el('a', { href: findingHref('latest.json')!, target: '_blank', rel: 'noopener' }, 'Raw JSON'));
-  const pool = lead?.marketMethod === 'pool-sol-quote' ? lead.pricingVenue : null;
-  let headline: (HTMLElement | string)[] = ['No comparable LST quotes in this snapshot.'];
-  let basis = 'Waiting for matched market and on-chain fair rates.';
-  if (lead) {
+  const pool = lead ? pricingVenue(lead) : null;
+  let headline: (HTMLElement | string)[] = ['No qualifying SOL pool quotes in this snapshot.'];
+  let basis = 'Indicative rates are available in the market table when reported.';
+  if (lead && pool) {
     const below = lead.discountPct < 0;
     headline = [`${lead.symbol} was `, el('em', { class: deviationTone(lead.discountPct) }, bps(Math.abs(lead.discountPct), 1).replace('+', ''), ' bps'),
       ` ${below ? 'below' : 'above'} on-chain fair value`,
       pool?.reserveUsd != null ? ` in a ${usd(pool.reserveUsd)} pool.` : '.'];
-    basis = pool ? `${pool.dex} LST/SOL quote · Largest observed pool-quoted gap`
-      : `${methodLabel(lead.marketMethod)} · Largest observed gap`;
-  } else if (observed.length) {
-    headline = [observed.length === tokens.length
-      ? `All ${tokens.length} LSTs within ±${TOLERANCE_BPS} bps of fair value.`
-      : `${observed.length} of ${tokens.length} LSTs had comparable quotes, all within ±${TOLERANCE_BPS} bps of fair value.`];
-    basis = 'Market quotes and USD ratios compared with on-chain redemption rates.';
+    basis = `${pool.dex} LST/SOL quote · Largest observed pool-quoted gap`;
+  } else if (ranked.length) {
+    headline = [`${ranked.length} qualifying SOL pool ${ranked.length === 1 ? 'quote' : 'quotes'} within ±${TOLERANCE_BPS} bps of fair value.`];
+    basis = 'Direct SOL pool quotes compared with on-chain reference rates.';
   }
   const finding = el('div', { class: 'insight-finding', hidden: '' });
   const card = el('section', { class: 'insight', 'aria-labelledby': 'insight-title', 'data-insight': '' },
@@ -54,7 +47,7 @@ export function addInsightFinding(place: HTMLElement, latest: LatestFile, findin
   if (!item) return;
   const mean = bps(Math.abs(item.meanGap), 1).replace('+', '');
   const relation = Number(mean) === 0 ? 'at fair value' : `${mean} bps ${item.meanGap < 0 ? 'below' : 'above'} fair value`;
-  place.append(el('span', { class: 'insight-kicker' }, item.sample ? '24 h finding · Sample' : '24 h finding'),
+  place.append(el('span', { class: 'insight-kicker' }, item.sample ? 'Recent finding · Sample' : 'Recent finding'),
     el('p', {}, `${item.symbol} averaged ${relation} over ${item.hours.toFixed(1)} h.`),
     el('div', { class: 'meta' }, `${item.samples} ${item.sample ? 'sample' : 'live'} observations · Solana pool quotes`),
     el('div', { class: 'insight-links' },
