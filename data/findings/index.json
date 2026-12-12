@@ -5,17 +5,17 @@
   {
    "date": "2026-12-12",
    "symbol": "bbSOL",
-   "title": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:12Z (1.9 h, 4 snapshots).",
+   "title": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:41Z (2.4 h, 5 snapshots).",
    "json": "findings/2026-12-12-bbSOL.json",
    "md": "findings/2026-12-12-bbSOL.md",
    "memoSignature": "4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd",
-   "generatedAt": "2026-12-12T17:14:17.620Z",
+   "generatedAt": "2026-12-12T17:43:06.524Z",
    "verdict": "discount",
-   "samples": 4,
+   "samples": 5,
    "window": {
     "from": "2026-12-12T15:17:59.490Z",
-    "to": "2026-12-12T17:12:54.977Z",
-    "hours": 1.9154
+    "to": "2026-12-12T17:41:48.738Z",
+    "hours": 2.397
    },
    "gapPct": {
     "first": -0.1859,
@@ -35,11 +35,11 @@
    "inputs": [
     {
      "path": "data/history/bbSOL.json",
-     "sha256": "95dcbb4c1dd48228bc4e367a91a3dc1e5c7714c461d059d956e7ae494a2cde68"
+     "sha256": "383918a03ffe8fc9637bf555d0254f61e2c8f9e783705998d269c0a04629fb96"
     },
     {
      "path": "data/latest.json",
-     "sha256": "2190d7907d9208951e970401e291d4192c7dcc085f9e6a019eabd30c5a0fccb2"
+     "sha256": "aba4d7c028c35a02be38bdbfe603bac1f3121c80c17b718931c025c0983eb11a"
     },
     {
      "path": "data/history/2026-12-12.json",
@@ -58,7 +58,7 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:12Z (1.9 h, 4 snapshots)."
+   "headline": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:41Z (2.4 h, 5 snapshots)."
   }
  ]
 }
