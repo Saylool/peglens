@@ -5,7 +5,7 @@ PegLens compares Solana liquid staking token (LST) market prices with on-chain r
 [Open the live board](https://saylool.github.io/peglens/) · [Method](https://saylool.github.io/peglens/method.html) · [Latest findings](https://saylool.github.io/peglens/reports.html#findings)
 
 - **Finding, 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain reference rate in six direct SOL pool observations over 3.7 hours (15:17–18:58 UTC). Pool reserve was $1.49M at the last observation. [Finding](https://saylool.github.io/peglens/reports.html#finding-2026-12-12-bbSOL) · [Observation data](https://raw.githubusercontent.com/Saylool/peglens/298b703d4d25c3802eebb277e83b8e4b143271a6/data/findings/2026-12-12-bbSOL.json)
-- **On-network proof.** [12 Dec 2026 SPL Memo on Solana devnet](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet) · [Verify from the public data branch](#on-network-proof)
+- **On-network proof.** [12 Dec 2026 SPL Memos on Solana devnet](#on-network-proof)
 
 PegLens is an original project built for the Superteam × CoinGecko Long Tail Hackathon, Analytics, Data & Media track. Its first commit was on 12 Dec 2026, within the build window that opened on 1 Dec 2026. [First commit](https://github.com/Saylool/peglens/commit/7d60a43) · [Track rules](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
 
@@ -14,9 +14,13 @@ PegLens is an original project built for the Superteam × CoinGecko Long Tail Ha
 
 ## On-network proof
 
-| UTC date | Solana devnet transaction |
+The public `attest.json` index is the source of truth for recorded daily proofs. [Published attestation index](https://github.com/Saylool/peglens/blob/data/data/attest.json)
+
+| UTC date | Solana devnet transactions |
 |---|---|
-| 2026-12-12 | [Verify on Solana Explorer](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet) |
+| 2026-12-12 | [Original memo](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet) · [Second memo](https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G&#57;DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet) |
+
+A ranking-policy change altered the top-three preview, and the old retry check sent a second memo for the same frozen file and SHA-256.
 
 Devnet attester public key: `6YjvA5REe2DBB6rkqcaEh59WXPoMJ4krpzT6YmvQpc5g`. From this checkout, run:
 
@@ -24,7 +28,7 @@ Devnet attester public key: `6YjvA5REe2DBB6rkqcaEh59WXPoMJ4krpzT6YmvQpc5g`. From
 npm ci && npm run verify -- 2026-12-12 --published
 ```
 
-This downloads the daily file and attestation index from the public `data` branch and checks the file’s SHA-256, date and transaction signer against the memo on devnet. The daily file also contains the frozen report’s SHA-256. The memo proves which file was recorded. The finding above uses later direct pool observations. See [the 12 Dec correction](#known-issues) for the pricing error in the frozen file. [Published attestation index](https://github.com/Saylool/peglens/blob/data/data/attest.json)
+This downloads the daily file and attestation index from the public `data` branch and checks the file’s SHA-256, date and transaction signer against a recorded memo on devnet. Pass `--signature <signature>` to check a specific signature from the index. The daily file also contains the frozen report’s SHA-256. The memo proves which file was recorded. The finding above uses later direct pool observations. See the pricing correction for the frozen file. [12 Dec correction](#known-issues)
 
 ## Screenshots
 

@@ -1,6 +1,6 @@
 // Pure helpers for the PegLens devnet memo attestation (no network, no env access).
 import { createHash } from 'node:crypto';
-import { Keypair, PublicKey, Transaction, TransactionInstruction } from '@solana/web3.js';
+import { Keypair, PublicKey, Transaction, TransactionInstruction, type ParsedTransactionWithMeta } from '@solana/web3.js';
 import type { Attestation, AttestFile, TokenSnapshot } from './types';
 import { rankLstQuotes } from './compute';
 
@@ -52,6 +52,13 @@ export function buildMemo(date: string, sha256: string, top3: string): string {
 export function parseMemo(memo: string): { date: string; sha256: string; top3: string } | null {
   const m = /^peglens:v1:(\d{4}-\d{2}-\d{2}):([0-9a-f]{64}):(.*)$/.exec(memo);
   return m ? { date: m[1], sha256: m[2], top3: m[3] } : null;
+}
+
+export function readChainMemo(tx: ParsedTransactionWithMeta): string | null {
+  for (const ix of tx.transaction.message.instructions) {
+    if ('parsed' in ix && ix.programId.equals(MEMO_PROGRAM_ID) && typeof ix.parsed === 'string') return ix.parsed;
+  }
+  return null;
 }
 
 export function buildMemoTx(payer: PublicKey, memo: string): Transaction {
@@ -112,7 +119,20 @@ export function parseDailySnapshot(raw: Uint8Array): unknown {
   return json;
 }
 
-export function mergeAttestation(file: AttestFile | null, item: Attestation): AttestFile {
+export function mergeAttestation(file: AttestFile | null, item: Attestation, primary: 'existing' | 'incoming' = 'existing'): AttestFile {
+  const existing = file?.items.find((entry) => entry.date === item.date && entry.sha256 === item.sha256
+    && entry.cluster === item.cluster && entry.signature);
+  if (existing) {
+    const [first, later] = primary === 'incoming' ? [item, existing] : [existing, item];
+    const seen = new Set([first.signature]);
+    const previous = [];
+    for (const { signature, memo, explorerUrl } of [...(first.previous ?? []), later, ...(later.previous ?? [])]) {
+      if (seen.has(signature)) continue;
+      seen.add(signature);
+      previous.push({ signature, memo, explorerUrl });
+    }
+    item = previous.length ? { ...first, previous } : first;
+  }
   const items = (file?.items ?? []).filter((x) => x.date !== item.date);
   items.push(item);
   items.sort((a, b) => a.date.localeCompare(b.date));

@@ -45,7 +45,7 @@ export interface AttestOpts {
   send?: (tx: Transaction, kp: Keypair) => Promise<string>;
 }
 
-function readIndex(outPath: string): AttestFile | null {
+export function readIndex(outPath: string): AttestFile | null {
   if (!existsSync(outPath)) return null;
   let j: AttestFile;
   try { j = JSON.parse(readFileSync(outPath, 'utf8')); } catch { throw new Error('data/attest.json is not valid JSON; fix it before attesting'); }
@@ -53,7 +53,7 @@ function readIndex(outPath: string): AttestFile | null {
   return j;
 }
 
-function writeAtomic(path: string, text: string): void {
+export function writeAtomic(path: string, text: string): void {
   const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, text);
   renameSync(tmp, path);
@@ -62,21 +62,20 @@ function writeAtomic(path: string, text: string): void {
 export async function attestDaily(dateFile: string, opts: AttestOpts = {}): Promise<Attestation> {
   const root = opts.root ?? ROOT;
   const { date, path } = resolveDailyFile(dateFile, root);
-  // Everything that can fail offline is checked before any funding or send step.
   const raw = readFileSync(path);
   const sha = sha256Hex(raw);
+  const outPath = resolve(root, 'data/attest.json');
+  const prev = readIndex(outPath);
+
+  // The memo preview can change when the ranking policy changes.
+  const existing = prev?.items.find((i) => i.date === date && i.sha256 === sha
+    && typeof i.signature === 'string' && i.signature.length > 0 && i.cluster === 'devnet');
+  if (existing) return existing;
+
   const memo = buildMemo(date, sha, topDiscounts(parseDailySnapshot(raw)));
   const key = process.env.DEVNET_ATTESTER_KEY;
   if (!key) throw new Error('DEVNET_ATTESTER_KEY is not set (run: npm run attest -- --new-key)');
   const kp = parseKeypair(key);
-  const outPath = resolve(root, 'data/attest.json');
-  const prev = readIndex(outPath);
-
-  // Safe retry: an already recorded attestation for the same date and hash is reused, not re-sent.
-  const existing = prev?.items.find((i) => i.date === date && i.sha256 === sha && i.memo === memo
-    && typeof i.signature === 'string' && i.signature.length > 0 && i.cluster === 'devnet');
-  if (existing) return existing;
-
   const conn = opts.conn ?? devnetConnection();
   await ensureFunds(conn, kp);
   const send = opts.send ?? ((tx, k) => sendAndConfirmTransaction(conn as Connection, tx, [k], { commitment: 'confirmed' }));

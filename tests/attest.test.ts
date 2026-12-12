@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Keypair } from '@solana/web3.js';
 import {
-  MEMO_PROGRAM_ID, assertDevnetUrl, buildMemo, buildMemoTx, parseMemo, parseKeypair, sha256Hex, topDiscounts,
+  MEMO_PROGRAM_ID, assertDevnetUrl, buildMemo, buildMemoTx, explorerUrl, parseMemo, parseKeypair, sha256Hex, topDiscounts,
 } from '../src/core/attest-core';
+import type { AttestFile } from '../src/core/types';
 import { attestDaily, newKey } from '../scripts/attest';
+import { backfillAttestationHistory } from '../scripts/attest-backfill-history';
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { verifyDate } from '../scripts/verify';
@@ -79,7 +81,7 @@ const okConn = {
   getLatestBlockhash: async () => ({ blockhash: 'b', lastValidBlockHeight: 1 }), confirmTransaction: async () => ({}) as never,
 };
 function stubTx(memo: string | null) {
-  return { meta: { err: null }, transaction: { message: { instructions: memo === null ? [] : [{ program: 'spl-memo', parsed: memo }] } } } as never;
+  return { meta: { err: null }, transaction: { message: { instructions: memo === null ? [] : [{ programId: MEMO_PROGRAM_ID, parsed: memo }] } } } as never;
 }
 
 describe('fix 2: malformed secrets never reach output', () => {
@@ -186,15 +188,23 @@ describe('fix 6: safe retries', () => {
     await expect(attestDaily('2026-12-12', { root, conn: okConn, send: async () => { sends++; return 's'; } })).rejects.toThrow(/attest.json/);
     expect(sends).toBe(0);
   });
-  it('rerun with same date and hash reuses the record and does not send', async () => {
-    stubKey();
+  it('reuses the same date and hash even when the memo preview would change', async () => {
+    vi.stubEnv('DEVNET_ATTESTER_KEY', undefined);
     const root = mkRoot(SNAP);
-    let sends = 0;
-    const send = async () => { sends++; return `S${sends}`; };
-    const a1 = await attestDaily('2026-12-12', { root, conn: okConn, send });
-    const a2 = await attestDaily('2026-12-12', { root, conn: okConn, send });
-    expect(sends).toBe(1);
-    expect(a2).toEqual(a1);
+    const date = '2026-12-12';
+    const sha256 = sha256Hex(SNAP);
+    const memo = buildMemo(date, sha256, 'hSOL=-2.3');
+    const item = { date, sha256, memo, signature: 'SIG1', cluster: 'devnet', explorerUrl: explorerUrl('SIG1') };
+    const path = join(root, 'data/attest.json');
+    const original = JSON.stringify({ version: 1, items: [item] });
+    writeFileSync(path, original);
+    const send = vi.fn();
+    const getBalance = vi.fn(okConn.getBalance);
+    expect(topDiscounts(JSON.parse(SNAP))).toBe('none');
+    expect(await attestDaily(date, { root, conn: { ...okConn, getBalance }, send })).toEqual(item);
+    expect(getBalance).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(readFileSync(path, 'utf8')).toBe(original);
   });
   it('changed file for the same date sends again and replaces the record; no tmp file left', async () => {
     stubKey();
@@ -208,6 +218,77 @@ describe('fix 6: safe retries', () => {
     expect(idx.items).toHaveLength(1);
     expect(idx.items[0].signature).toBe('S2');
     expect(readdirSync(join(root, 'data')).filter((f: string) => f.endsWith('.tmp'))).toEqual([]);
+  });
+});
+
+describe('attestation history', () => {
+  const date = '2026-12-12';
+  const sha256 = sha256Hex(SNAP);
+  const originalMemo = buildMemo(date, sha256, 'BNSOL=-5.52');
+  const secondMemo = buildMemo(date, sha256, 'hSOL=-2.06');
+
+  function setup() {
+    const root = mkRoot(SNAP);
+    const path = join(root, 'data/attest.json');
+    const published = {
+      date, sha256, memo: secondMemo,
+      signature: '4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnm' + 'KWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb',
+      cluster: 'devnet',
+      previous: [{ signature: 'THIRD', memo: buildMemo(date, sha256, 'none'), explorerUrl: explorerUrl('THIRD') }],
+    } as const;
+    const otherDay = { ...published, date: '2026-12-13', signature: 'OTHER', previous: undefined };
+    writeFileSync(path, JSON.stringify({ version: 1, items: [
+      { ...published, explorerUrl: explorerUrl(published.signature) }, { ...otherDay, explorerUrl: explorerUrl(otherDay.signature) },
+    ] }));
+    const getParsedTransaction = vi.fn(async (signature: string) => {
+      if (signature === published.signature) return stubTx(secondMemo);
+      if (signature.startsWith('4BuiwX4g') && signature.endsWith('oKUVRqhbDPXd')) return stubTx(originalMemo);
+      return null;
+    });
+    return { root, path, getParsedTransaction, otherDay, published };
+  }
+
+  it('promotes the earliest verified memo and retains later distinct signatures on repeated backfills', async () => {
+    const { path, getParsedTransaction, otherDay, published } = setup();
+    const result = await backfillAttestationHistory(path, { getParsedTransaction });
+    expect(result).toMatchObject({ date, sha256, memo: originalMemo, explorerUrl: explorerUrl(result.signature) });
+    expect(result.signature).toMatch(/^4BuiwX4g/);
+    expect(result.previous).toEqual([
+      { signature: published.signature, memo: secondMemo, explorerUrl: explorerUrl(published.signature) },
+      published.previous[0],
+    ]);
+    expect(getParsedTransaction).toHaveBeenCalledTimes(2);
+    const firstWrite = readFileSync(path, 'utf8');
+    const saved = JSON.parse(firstWrite) as AttestFile;
+    expect(saved.items).toEqual([result, { ...otherDay, explorerUrl: explorerUrl(otherDay.signature) }]);
+    await backfillAttestationHistory(path, { getParsedTransaction });
+    expect(readFileSync(path, 'utf8')).toBe(firstWrite);
+  });
+
+  it('leaves the index intact if either on-chain hash differs', async () => {
+    const { path, getParsedTransaction } = setup();
+    const original = readFileSync(path, 'utf8');
+    getParsedTransaction.mockResolvedValueOnce(stubTx(buildMemo(date, SHA, 'none')));
+    await expect(backfillAttestationHistory(path, { getParsedTransaction })).rejects.toThrow(/SHA-256/);
+    expect(readFileSync(path, 'utf8')).toBe(original);
+  });
+
+  it('verifies either recorded signature, falling back to history if the primary is unavailable', async () => {
+    const { root, path, getParsedTransaction } = setup();
+    const { signature, previous: [second] = [] } = await backfillAttestationHistory(path, { getParsedTransaction });
+    for (const recorded of [signature, second.signature]) {
+      expect(await verifyDate(date, root, { getParsedTransaction }, false, recorded)).toMatchObject({
+        status: 'match', detail: expect.stringContaining(recorded),
+      });
+    }
+    getParsedTransaction.mockClear().mockResolvedValueOnce(null);
+    expect(await verifyDate(date, root, { getParsedTransaction })).toMatchObject({
+      status: 'match', detail: expect.stringContaining(second.signature),
+    });
+    expect(getParsedTransaction.mock.calls.map(([candidate]) => candidate)).toEqual([signature, second.signature]);
+    getParsedTransaction.mockClear();
+    expect((await verifyDate(date, root, { getParsedTransaction }, false, 'OTHER')).status).toBe('error');
+    expect(getParsedTransaction).not.toHaveBeenCalled();
   });
 });
 

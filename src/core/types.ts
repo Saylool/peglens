@@ -93,5 +93,11 @@ export interface SampleFindingIndex extends Omit<FindingIndex, 'producer'> {
 }
 
 // data/attest.json (lane C)
-export interface Attestation { date: string; sha256: string; memo: string; signature: string; cluster: 'devnet'; explorerUrl: string; }
+export interface AttestationMemo { signature: string; memo: string; explorerUrl: string; }
+export interface Attestation extends AttestationMemo {
+  date: string;
+  sha256: string;
+  cluster: 'devnet';
+  previous?: AttestationMemo[];
+}
 export interface AttestFile { version: 1; items: Attestation[]; }

@@ -52,11 +52,21 @@ export interface HistoryPoint { t: string; fairRate: number | null; marketRate: 
 export interface HistoryFile { version: 1; mint: string; symbol: string; points: HistoryPoint[]; }
 
 // data/attest.json (lane C)
-export interface Attestation { date: string; sha256: string; memo: string; signature: string; cluster: 'devnet'; explorerUrl: string; }
+export interface AttestationMemo { signature: string; memo: string; explorerUrl: string; }
+export interface Attestation extends AttestationMemo {
+  date: string;
+  sha256: string;
+  cluster: 'devnet';
+  previous?: AttestationMemo[];
+}
 export interface AttestFile { version: 1; items: Attestation[]; }
 
 // data/report/<YYYY-MM-DD>.md — plain-text daily peg report (lane B writes, web shows)
 ```
+
+`data/attest.json` retains one entry per UTC date. The `date` and `sha256` fields identify the frozen snapshot for retry and verification. The top-level `signature`, `memo` and `explorerUrl` identify the earliest devnet transaction for that date and hash. When additional transactions attest the same bytes, `previous` retains their distinct signatures, on-chain memo text and explorer URLs. Older entries without `previous` represent a single proof. The board links to the primary transaction, and `npm run verify` can check any recorded signature for the date. A replacement hash starts a new entry for that date.
+
+To restore the known 2026-12-12 history, run `npx tsx scripts/attest-backfill-history.ts <path-to-attest.json>` on a working copy of the index. The script checks both on-chain memos against the entry’s date and SHA-256 before writing the merged index.
 
 ## v1.1 additions (lane B, 2026-12-12 improvement round; all additive, old readers keep working)
 
