@@ -8,3 +8,8 @@ data/cache/
 data/.demo
 data/budget.json.lock
 data/.legacy-*/
+ekip/**/*.log
+ekip/**/*.log.try*
+ekip/**/*.session-id
+ekip/**/*.pid
+ekip/**/*.status
