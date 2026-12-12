@@ -5,41 +5,41 @@
   {
    "date": "2026-12-12",
    "symbol": "bbSOL",
-   "title": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T16:02Z (0.7 h, 3 snapshots).",
+   "title": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:12Z (1.9 h, 4 snapshots).",
    "json": "findings/2026-12-12-bbSOL.json",
    "md": "findings/2026-12-12-bbSOL.md",
    "memoSignature": "4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd",
-   "generatedAt": "2026-12-12T16:04:11.909Z",
+   "generatedAt": "2026-12-12T17:14:17.620Z",
    "verdict": "discount",
-   "samples": 3,
+   "samples": 4,
    "window": {
     "from": "2026-12-12T15:17:59.490Z",
-    "to": "2026-12-12T16:02:49.561Z",
-    "hours": 0.7472
+    "to": "2026-12-12T17:12:54.977Z",
+    "hours": 1.9154
    },
    "gapPct": {
     "first": -0.1859,
-    "last": -0.1859,
-    "changePp": 0,
-    "mean": -0.1859,
-    "min": -0.1859,
+    "last": -0.1862,
+    "changePp": -0.0003,
+    "mean": -0.186,
+    "min": -0.1862,
     "max": -0.1859
    },
    "basis": {
     "marketSource": "onchain-pool",
     "pool": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
     "dex": "byreal",
-    "reserveUsdMin": 1505156.4602,
-    "reserveUsdLast": 1505575.4973
+    "reserveUsdMin": 1497888.1877,
+    "reserveUsdLast": 1497888.1877
    },
    "inputs": [
     {
      "path": "data/history/bbSOL.json",
-     "sha256": "b8e8f2d0615bf6de900a988bd7e98e5b386948a754b93dee778ab95fbc96a98f"
+     "sha256": "95dcbb4c1dd48228bc4e367a91a3dc1e5c7714c461d059d956e7ae494a2cde68"
     },
     {
      "path": "data/latest.json",
-     "sha256": "4eb6e5b22ba341c040e70fe18d9a7a3ff7e9a645e1c18653815046e607e6645d"
+     "sha256": "2190d7907d9208951e970401e291d4192c7dcc085f9e6a019eabd30c5a0fccb2"
     },
     {
      "path": "data/history/2026-12-12.json",
@@ -58,7 +58,7 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T16:02Z (0.7 h, 3 snapshots)."
+   "headline": "bbSOL traded at a discount to its on-chain fair value: -0.19% -> -0.19% (mean -0.19%) over 2026-12-12T15:17Z to 2026-12-12T17:12Z (1.9 h, 4 snapshots)."
   }
  ]
 }
