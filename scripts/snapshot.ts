@@ -53,28 +53,51 @@ function isSampleFile(path: string): boolean {
   return isSampleJson(readJson<unknown>(path));
 }
 
-/**
- * Remove synthetic demo leftovers from root/data before a live run, so sample points never enter the
- * real history and a sample daily file is never attested. Only files whose own content proves they are
- * samples are removed (JSON with `"sample": true`, or a report with the SAMPLE banner line). A legacy
- * data/.demo marker is only dropped itself: files without the flag are kept byte-for-byte, because a
- * stale marker may sit next to real snapshots taken after the demo. Returns the removed paths.
- */
-export function purgeSampleData(root: string): string[] {
+/** Signature on every JSON this script writes; files without it were not produced by a live run. */
+export const LIVE_PRODUCER = 'peglens-snapshot/v1';
+export function isLiveJson(j: unknown): boolean {
+  return !!j && typeof j === 'object' && (j as { producer?: unknown }).producer === LIVE_PRODUCER && !isSampleJson(j);
+}
+/** Entries of data/ that are run state, not published data; they are never moved. */
+const KEEP_IN_DATA = new Set(['budget.json', 'budget.json.lock', 'cache', '.gitkeep']);
+
+/** Why data/ cannot be trusted as live history (null = every published file is a signed live file). */
+export function legacyReason(root: string): string | null {
   const data = resolve(root, 'data');
-  const removed: string[] = [];
-  const drop = (p: string) => { rmSync(p, { force: true }); removed.push(p); };
-  if (existsSync(resolve(data, '.demo'))) drop(resolve(data, '.demo'));
-  for (const f of ['latest.json', 'attest.json']) {
-    const p = resolve(data, f);
-    if (existsSync(p) && isSampleFile(p)) drop(p);
+  if (!existsSync(data)) return null;
+  if (existsSync(resolve(data, '.demo'))) return 'demo marker data/.demo present';
+  const latest = resolve(data, 'latest.json');
+  if (existsSync(latest) && !isLiveJson(readJson<unknown>(latest))) return 'data/latest.json has no live-snapshot signature';
+  const hist = resolve(data, 'history');
+  if (existsSync(hist)) for (const f of readdirSync(hist)) {
+    if (f.endsWith('.json') && !isLiveJson(readJson<unknown>(resolve(hist, f)))) return `data/history/${f} has no live-snapshot signature`;
   }
-  for (const dir of ['history', 'report']) {
-    const d = resolve(data, dir);
-    if (!existsSync(d)) continue;
-    for (const f of readdirSync(d)) { const p = resolve(d, f); if (isSampleFile(p)) drop(p); }
+  const rep = resolve(data, 'report');
+  if (existsSync(rep)) for (const f of readdirSync(rep)) {
+    if (isSampleFile(resolve(rep, f))) return `data/report/${f} is a SAMPLE report`;
   }
-  return removed;
+  return null;
+}
+
+/**
+ * Before a live run: if data/ holds anything not provably written by a live run (demo marker, unsigned
+ * or sample JSON, sample report), move ALL published contents (latest, history, report, attest, anything
+ * else except budget/cache) to data/.legacy-<timestamp>/ and start live data fresh. Nothing is deleted
+ * and nothing old can be read as history or attested. Returns the quarantine folder and moved entries.
+ */
+export function quarantineLegacyData(root: string, now = new Date()): { dir: string | null; moved: string[]; reason: string | null } {
+  const reason = legacyReason(root);
+  if (!reason) return { dir: null, moved: [], reason: null };
+  const data = resolve(root, 'data');
+  const dir = resolve(data, `.legacy-${now.toISOString().replace(/[:.]/g, '-')}`);
+  mkdirSync(dir, { recursive: true });
+  const moved: string[] = [];
+  for (const f of readdirSync(data)) {
+    if (KEEP_IN_DATA.has(f) || f.startsWith('.legacy-')) continue;
+    renameSync(resolve(data, f), resolve(dir, f));
+    moved.push(f);
+  }
+  return { dir, moved, reason };
 }
 
 const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -240,12 +263,12 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
 export function writeOutputs(root: string, out: CollectOutput): { date: string; dailyPath: string; dailyCreated: boolean } {
   const data = resolve(root, 'data');
   const date = out.latest.generatedAt.slice(0, 10);
-  const json = (x: unknown) => JSON.stringify(x, null, 1) + '\n';
+  const json = (x: object) => JSON.stringify({ producer: LIVE_PRODUCER, ...x }, null, 1) + '\n';
   writeAtomic(resolve(data, 'latest.json'), json(out.latest));
   for (const h of out.histories) writeAtomic(resolve(data, 'history', `${h.symbol}.json`), json(h));
   const dailyPath = resolve(data, 'history', `${date}.json`);
-  // A sample daily file (left by a demo) is replaced by the live one; a live daily file is never rewritten.
-  const dailyCreated = !existsSync(dailyPath) || isSampleFile(dailyPath);
+  // An unsigned daily file (demo/legacy) is replaced by the live one; a signed live daily file is never rewritten.
+  const dailyCreated = !existsSync(dailyPath) || !isLiveJson(readJson<unknown>(dailyPath));
   if (dailyCreated) writeAtomic(dailyPath, json(out.latest));
   writeAtomic(resolve(data, 'report', `${date}.md`), buildReport(out.latest));
   return { date, dailyPath, dailyCreated };
@@ -255,7 +278,7 @@ export function writeOutputs(root: string, out: CollectOutput): { date: string; 
 export async function maybeAttest(date: string, root: string, log: (m: string) => void): Promise<void> {
   if (!process.env.DEVNET_ATTESTER_KEY) { log('attest: DEVNET_ATTESTER_KEY not set, skipped'); return; }
   const daily = resolve(root, 'data/history', `${date}.json`);
-  if (!existsSync(daily) || isSampleFile(daily)) { log('attest: daily file missing or SAMPLE data, skipped'); return; }
+  if (!existsSync(daily) || !isLiveJson(readJson<unknown>(daily))) { log('attest: daily file missing or not a signed live snapshot (SAMPLE/legacy), skipped'); return; }
   let mod: { attestDaily?: (dateFile: string, opts?: { root?: string }) => Promise<{ signature: string; explorerUrl: string }> };
   try { mod = await import('./attest'); } catch { log('attest: scripts/attest.ts not available, skipped'); return; }
   if (typeof mod.attestDaily !== 'function') { log('attest: attestDaily export missing, skipped'); return; }
@@ -284,15 +307,15 @@ async function main(): Promise<void> {
   const budget = createBudget({ file: resolve(ROOT, 'data/budget.json') });
   const cg = createCoinGeckoClient({ budget, cacheDir: resolve(ROOT, 'data/cache') });
   // Only after the client exists (key present): a run that cannot fetch never touches data/.
-  const purged = purgeSampleData(ROOT);
-  if (purged.length) log(`removed ${purged.length} SAMPLE-flagged files from data/ before the live run`);
+  const q = quarantineLegacyData(ROOT, now);
+  if (q.dir) log(`${q.reason}: moved ${q.moved.length} entries to ${q.dir.slice(ROOT.length + 1)}; live data starts fresh`);
   const coinIds = coinIdMap(TOKENS, readJson<CoinIdsFile>(resolve(ROOT, COIN_IDS_FILE)));
 
   const out = await collect({
     cg, tokens: TOKENS, coinIds, fairRates, now, log,
     timing,
     currentEpoch: fr.epoch,
-    previousHistory: (s) => { const h = readJson<HistoryFile>(resolve(ROOT, 'data/history', `${s}.json`)); return isSampleJson(h) ? null : h; },
+    previousHistory: (s) => { const h = readJson<HistoryFile>(resolve(ROOT, 'data/history', `${s}.json`)); return isLiveJson(h) ? h : null; },
   });
   const w = writeOutputs(ROOT, out);
   log(`wrote data/latest.json, ${out.histories.length} history files, report ${w.date}; CoinGecko http=${cg.stats.httpCalls} cache=${cg.stats.cacheHits} stale=${cg.stats.staleServed}; budget ${out.latest.budget.callsToday}/${out.latest.budget.limit}`);

@@ -1,0 +1,135 @@
+{
+ "version": 1,
+ "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+ "symbol": "jitoSOL",
+ "points": [
+  {
+   "t": "2026-11-13T11:01:44.376Z",
+   "fairRate": 1.313719528,
+   "marketRate": 1.311111643,
+   "discountPct": -0.1985,
+   "kind": "modeled",
+   "errorBandPct": 0.14
+  },
+  {
+   "t": "2026-11-15T11:01:44.376Z",
+   "fairRate": 1.313906982,
+   "marketRate": 1.308708913,
+   "discountPct": -0.3956,
+   "kind": "modeled",
+   "errorBandPct": 0.13
+  },
+  {
+   "t": "2026-11-17T11:01:44.376Z",
+   "fairRate": 1.314094463,
+   "marketRate": 1.306148655,
+   "discountPct": -0.6047,
+   "kind": "modeled",
+   "errorBandPct": 0.12
+  },
+  {
+   "t": "2026-11-19T11:01:44.376Z",
+   "fairRate": 1.31428197,
+   "marketRate": 1.306484782,
+   "discountPct": -0.5933,
+   "kind": "modeled",
+   "errorBandPct": 0.11
+  },
+  {
+   "t": "2026-11-21T11:01:44.376Z",
+   "fairRate": 1.314469505,
+   "marketRate": 1.309393718,
+   "discountPct": -0.3861,
+   "kind": "modeled",
+   "errorBandPct": 0.1
+  },
+  {
+   "t": "2026-11-23T11:01:44.376Z",
+   "fairRate": 1.314657066,
+   "marketRate": 1.313136291,
+   "discountPct": -0.1157,
+   "kind": "modeled",
+   "errorBandPct": 0.09
+  },
+  {
+   "t": "2026-11-25T11:01:44.376Z",
+   "fairRate": 1.314844654,
+   "marketRate": 1.308521306,
+   "discountPct": -0.4809,
+   "kind": "modeled",
+   "errorBandPct": 0.08
+  },
+  {
+   "t": "2026-11-27T11:01:44.376Z",
+   "fairRate": 1.315032268,
+   "marketRate": 1.30958353,
+   "discountPct": -0.4143,
+   "kind": "modeled",
+   "errorBandPct": 0.07
+  },
+  {
+   "t": "2026-11-29T11:01:44.376Z",
+   "fairRate": 1.31521991,
+   "marketRate": 1.309438554,
+   "discountPct": -0.4396,
+   "kind": "modeled",
+   "errorBandPct": 0.06
+  },
+  {
+   "t": "2026-12-01T11:01:44.376Z",
+   "fairRate": 1.315407578,
+   "marketRate": 1.309071021,
+   "discountPct": -0.4817,
+   "kind": "modeled",
+   "errorBandPct": 0.05
+  },
+  {
+   "t": "2026-12-03T11:01:44.376Z",
+   "fairRate": 1.315595273,
+   "marketRate": 1.310104442,
+   "discountPct": -0.4174,
+   "kind": "modeled",
+   "errorBandPct": 0.04
+  },
+  {
+   "t": "2026-12-05T11:01:44.376Z",
+   "fairRate": 1.315782995,
+   "marketRate": 1.312200167,
+   "discountPct": -0.2723,
+   "kind": "modeled",
+   "errorBandPct": 0.03
+  },
+  {
+   "t": "2026-12-07T11:01:44.376Z",
+   "fairRate": 1.315970743,
+   "marketRate": 1.30865198,
+   "discountPct": -0.5561,
+   "kind": "modeled",
+   "errorBandPct": 0.02
+  },
+  {
+   "t": "2026-12-09T11:01:44.376Z",
+   "fairRate": 1.316158519,
+   "marketRate": 1.308664964,
+   "discountPct": -0.5694,
+   "kind": "modeled",
+   "errorBandPct": 0.01
+  },
+  {
+   "t": "2026-12-11T11:01:44.376Z",
+   "fairRate": 1.316346321,
+   "marketRate": 1.3107442,
+   "discountPct": -0.4256,
+   "kind": "modeled",
+   "errorBandPct": 0
+  },
+  {
+   "t": "2026-12-12T13:27:52.376Z",
+   "fairRate": 1.316346320771,
+   "marketRate": 1.311739108648,
+   "discountPct": -0.35,
+   "kind": "sampled",
+   "errorBandPct": null
+  }
+ ]
+}

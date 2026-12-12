@@ -9,7 +9,7 @@ import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
 import type { LatestFile } from '../src/core/types';
 import { fixtureReply } from '../data-fixtures/coingecko/routes';
-import { coinIdMap, collect, isSampleJson, maybeAttest, purgeSampleData, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
+import { coinIdMap, collect, isLiveJson, isSampleJson, LIVE_PRODUCER, maybeAttest, quarantineLegacyData, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');
@@ -294,57 +294,80 @@ describe('snapshot pipeline on fixtures', () => {
     for (const f of readdirSync(join(FIX, 'report'))) expect(readFileSync(join(FIX, 'report', f), 'utf8')).toContain('SAMPLE DATA');
   });
 
-  it('demo -> live transition: sample files are purged, live samples kept, the attested daily file is live (fix 1)', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'peglens-root-'));
+  // Round 3: the real unlabeled demo files from commit 0cac6fe (no `sample` field), copied verbatim.
+  const LEGACY = join(CG, 'legacy-0cac6fe');
+  const legacyRoot = (marker: boolean) => {
+    const root = mkdtempSync(join(tmpdir(), 'peglens-legacy-'));
     const data = join(root, 'data');
-    // Legacy demo layout: fixtures copied into data/ plus the .demo marker, and one real earlier sample file.
-    mkdirSync(data, { recursive: true });
-    for (const d of ['history', 'report']) cpSync(join(FIX, d), join(data, d), { recursive: true });
-    cpSync(join(FIX, 'latest.json'), join(data, 'latest.json'));
-    writeFileSync(join(data, '.demo'), 'demo');
-    const removed = purgeSampleData(root);
-    expect(removed.length).toBeGreaterThan(10);
-    expect(existsSync(join(data, 'latest.json'))).toBe(false);
-    expect(readdirSync(join(data, 'history'))).toEqual([]);
+    for (const d of ['history', 'report']) cpSync(join(LEGACY, d), join(data, d), { recursive: true });
+    cpSync(join(LEGACY, 'latest.json'), join(data, 'latest.json'));
+    writeFileSync(join(data, 'budget.json'), JSON.stringify({ version: 1, day: '2026-12-12', callsToday: 7, month: '2026-12', callsMonth: 7, limit: 250 }));
+    if (marker) writeFileSync(join(data, '.demo'), 'data/ was filled by npm run demo\n');
+    return { root, data };
+  };
+  const snapshotFiles = (dir: string) => Object.fromEntries(['latest.json', 'history/2026-12-12.json', 'history/jitoSOL.json', 'report/2026-12-12.md'].map((f) => [f, readFileSync(join(dir, f))]));
 
-    // Round 2 fix 1: a stale .demo marker next to a sample daily (12-12) and an unflagged live daily (12-13):
-    // only the flagged file goes, the live file and its report survive byte-for-byte.
-    const rootM = mkdtempSync(join(tmpdir(), 'peglens-root-'));
-    mkdirSync(join(rootM, 'data/history'), { recursive: true }); mkdirSync(join(rootM, 'data/report'), { recursive: true });
-    writeFileSync(join(rootM, 'data/.demo'), 'demo');
-    cpSync(join(FIX, 'history', '2026-12-12.json'), join(rootM, 'data/history/2026-12-12.json'));
-    cpSync(join(FIX, 'report', '2026-12-12.md'), join(rootM, 'data/report/2026-12-12.md'));
-    const liveDaily = JSON.stringify({ version: 1, generatedAt: '2026-12-13T00:30:00.000Z', tokens: [] }, null, 1) + '\n';
-    const liveReport = buildReport({ ...(await run()).latest, generatedAt: '2026-12-13T00:30:00.000Z' });
-    writeFileSync(join(rootM, 'data/history/2026-12-13.json'), liveDaily);
-    writeFileSync(join(rootM, 'data/report/2026-12-13.md'), liveReport);
-    writeFileSync(join(rootM, 'data/latest.json'), liveDaily);
-    const gone = purgeSampleData(rootM).map((p) => p.split('/').slice(-2).join('/'));
-    expect(gone.sort()).toEqual(['data/.demo', 'history/2026-12-12.json', 'report/2026-12-12.md']);
-    expect(readFileSync(join(rootM, 'data/history/2026-12-13.json'), 'utf8')).toBe(liveDaily);
-    expect(readFileSync(join(rootM, 'data/report/2026-12-13.md'), 'utf8')).toBe(liveReport);
-    expect(readFileSync(join(rootM, 'data/latest.json'), 'utf8')).toBe(liveDaily);
+  it('legacy unlabeled demo dir (0cac6fe) is quarantined: old data kept byte-for-byte, never read or attested (round 3)', async () => {
+    const { root, data } = legacyRoot(true);
+    expect(isSampleJson(JSON.parse(readFileSync(join(data, 'latest.json'), 'utf8')))).toBe(false); // truly unlabeled
+    const before = snapshotFiles(data);
+    const q = quarantineLegacyData(root, NOW);
+    expect(q.reason).toMatch(/\.demo/);
+    expect(q.moved.sort()).toEqual(['.demo', 'history', 'latest.json', 'report']);
+    expect(snapshotFiles(q.dir!)).toEqual(before);                       // preserved byte-for-byte
+    expect(readdirSync(data).sort()).toEqual([q.dir!.split('/').pop(), 'budget.json'].sort()); // budget kept
 
-    // Flag-based purge without the marker keeps live files.
-    const out = await run();
-    writeOutputs(root, out);
-    cpSync(join(FIX, 'history', 'USDC.json'), join(data, 'history', 'PYUSD.json')); // a stray sample file
-    const purged = purgeSampleData(root);
-    expect(purged.map((p) => p.split('/').pop())).toEqual(['PYUSD.json']);
-    expect(existsSync(join(data, 'history', 'jitoSOL.json'))).toBe(true);
+    // Live run on the same day with a distinctive SOL price: everything published is the live run's.
+    const prevRead = (sym: string) => { const p = join(data, 'history', `${sym}.json`); const h = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null; return isLiveJson(h) ? h : null; };
+    const out1 = await collect({ cg: client(), tokens: TOKENS, coinIds, fairRates, now: NOW, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: NOW.getTime() }, previousHistory: prevRead });
+    const w1 = writeOutputs(root, { ...out1, latest: { ...out1.latest, solUsd: 999 } });
+    expect(w1.dailyCreated).toBe(true);
+    const daily1 = readFileSync(w1.dailyPath);
+    expect(JSON.parse(daily1.toString())).toMatchObject({ producer: LIVE_PRODUCER, solUsd: 999 });
+    expect(JSON.parse(readFileSync(join(data, 'latest.json'), 'utf8')).solUsd).toBe(999);
+    // The old synthetic sampled points of jitoSOL did not enter the new history: only this run's sample.
+    const legacySampled = JSON.parse(readFileSync(join(q.dir!, 'history/jitoSOL.json'), 'utf8')).points.filter((p: { kind: string }) => p.kind === 'sampled').map((p: { t: string }) => p.t);
+    expect(legacySampled.length).toBeGreaterThan(0);
+    const live1 = JSON.parse(readFileSync(join(data, 'history/jitoSOL.json'), 'utf8'));
+    expect(live1.points.filter((p: { kind: string }) => p.kind === 'sampled').map((p: { t: string }) => p.t)).toEqual([NOW.toISOString()]);
 
-    // A sample daily file for today is replaced by the live one (and only that one is attestable).
-    const root2 = mkdtempSync(join(tmpdir(), 'peglens-root-'));
-    mkdirSync(join(root2, 'data/history'), { recursive: true });
-    cpSync(join(FIX, 'history', '2026-12-12.json'), join(root2, 'data/history/2026-12-12.json'));
-    const live = { ...out, latest: { ...out.latest, solUsd: 999 } };
-    const w = writeOutputs(root2, live);
-    expect(w.dailyCreated).toBe(true);
-    const daily = JSON.parse(readFileSync(w.dailyPath, 'utf8'));
-    expect(daily.solUsd).toBe(999);
-    expect(isSampleJson(daily)).toBe(false);
+    // Second live run 30 min later: no new quarantine, first daily kept byte-for-byte, live samples accumulate.
+    const later = new Date(NOW.getTime() + 30 * 60_000);
+    expect(quarantineLegacyData(root, later).dir).toBeNull();
+    const out2 = await collect({ cg: client({ now: () => later }), tokens: TOKENS, coinIds, fairRates, now: later, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex + 4500, slotsInEpoch: epoch.slotsInEpoch, nowMs: later.getTime() }, previousHistory: prevRead });
+    const w2 = writeOutputs(root, out2);
+    expect(w2.dailyCreated).toBe(false);
+    expect(readFileSync(w2.dailyPath)).toEqual(daily1);
+    expect(JSON.parse(readFileSync(join(data, 'history/jitoSOL.json'), 'utf8')).points.filter((p: { kind: string }) => p.kind === 'sampled').length).toBe(2);
 
-    // maybeAttest refuses a sample daily file even with a key set.
+    // Attest candidate: the signed live daily file goes on to lane C's attestDaily (here it stops at the
+    // fake key, before any network call); the legacy daily file is refused.
+    const saved = process.env.DEVNET_ATTESTER_KEY;
+    process.env.DEVNET_ATTESTER_KEY = '[1,2,3]';
+    const logs: string[] = [];
+    await maybeAttest('2026-12-12', root, (m) => logs.push(m));
+    const legacyOnly = legacyRoot(false);
+    await maybeAttest('2026-12-12', legacyOnly.root, (m) => logs.push(m));
+    if (saved === undefined) delete process.env.DEVNET_ATTESTER_KEY; else process.env.DEVNET_ATTESTER_KEY = saved;
+    expect(logs[0]).toMatch(/attest failed/);           // reached attestDaily with the live file
+    expect(logs[1]).toMatch(/not a signed live snapshot/);
+  });
+
+  it('unsigned or sample files trigger quarantine even without the .demo marker; signed live data does not', async () => {
+    const { root } = legacyRoot(false);
+    expect(quarantineLegacyData(root, NOW).reason).toMatch(/no live-snapshot signature/);
+
+    const fresh = mkdtempSync(join(tmpdir(), 'peglens-live-'));
+    writeOutputs(fresh, await run());
+    expect(quarantineLegacyData(fresh, NOW).dir).toBeNull();
+    cpSync(join(FIX, 'history', 'USDC.json'), join(fresh, 'data/history/PYUSD.json')); // current SAMPLE-flagged fixture
+    const q = quarantineLegacyData(fresh, NOW);
+    expect(q.reason).toMatch(/PYUSD\.json/);
+    expect(existsSync(join(q.dir!, 'history/jitoSOL.json'))).toBe(true);
+    expect(existsSync(join(fresh, 'data/history'))).toBe(false);
+  });
+
+  it('a sample daily file is never attested', async () => {
     const root3 = mkdtempSync(join(tmpdir(), 'peglens-root-'));
     mkdirSync(join(root3, 'data/history'), { recursive: true });
     cpSync(join(FIX, 'history', '2026-12-12.json'), join(root3, 'data/history/2026-12-12.json'));
@@ -353,6 +376,6 @@ describe('snapshot pipeline on fixtures', () => {
     const logs: string[] = [];
     await maybeAttest('2026-12-12', root3, (m) => logs.push(m));
     if (saved === undefined) delete process.env.DEVNET_ATTESTER_KEY; else process.env.DEVNET_ATTESTER_KEY = saved;
-    expect(logs[0]).toMatch(/SAMPLE data, skipped/);
+    expect(logs[0]).toMatch(/not a signed live snapshot/);
   });
 });
