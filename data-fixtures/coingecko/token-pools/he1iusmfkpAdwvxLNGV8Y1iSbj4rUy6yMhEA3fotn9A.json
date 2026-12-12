@@ -1,0 +1,119 @@
+{
+ "data": [
+  {
+   "id": "solana_YZjfxQ1qFx4s655UEqs97rdDujBw3ABKoutnfrnAKfQ",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "167.006472222757",
+    "base_token_price_native_currency": "1.17304539034",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.17304539034",
+    "quote_token_price_base_token": "0.852481931419",
+    "address": "YZjfxQ1qFx4s655UEqs97rdDujBw3ABKoutnfrnAKfQ",
+    "name": "hSOL / SOL",
+    "pool_name": "hSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.168"
+    },
+    "volume_usd": {
+     "m5": "63.75",
+     "m15": "191.26",
+     "m30": "382.53",
+     "h1": "765.05",
+     "h6": "4590.32",
+     "h24": "18361.27"
+    },
+    "reserve_in_usd": "31000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_3kouP6AJXjaKjNzy7svptL82hZf4ywcT5EsurSBbrEgs",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "166.994238802878",
+    "base_token_price_native_currency": "1.17295946339",
+    "quote_token_price_usd": "1",
+    "quote_token_price_native_currency": "0.007023951675",
+    "base_token_price_quote_token": "166.994238802878",
+    "quote_token_price_base_token": "0.005988230535",
+    "address": "3kouP6AJXjaKjNzy7svptL82hZf4ywcT5EsurSBbrEgs",
+    "name": "hSOL / USDC",
+    "pool_name": "hSOL / USDC",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "-0.044"
+    },
+    "volume_usd": {
+     "m5": "23.54",
+     "m15": "70.62",
+     "m30": "141.23",
+     "h1": "282.47",
+     "h6": "1694.79",
+     "h24": "6779.18"
+    },
+    "reserve_in_usd": "18500",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": []
+}

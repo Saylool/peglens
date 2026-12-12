@@ -1,0 +1,119 @@
+{
+ "data": [
+  {
+   "id": "solana_2KuiUj7WGH6fBKRpUMs7M7ZrMwffNG5NLJFNR2vvw8tc",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.99968",
+    "base_token_price_native_currency": "0.007021704011",
+    "quote_token_price_usd": "1",
+    "quote_token_price_native_currency": "0.007023951675",
+    "base_token_price_quote_token": "0.99968",
+    "quote_token_price_base_token": "1.000320102433",
+    "address": "2KuiUj7WGH6fBKRpUMs7M7ZrMwffNG5NLJFNR2vvw8tc",
+    "name": "PYUSD / USDC",
+    "pool_name": "PYUSD / USDC",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.083"
+    },
+    "volume_usd": {
+     "m5": "10123.64",
+     "m15": "30370.93",
+     "m30": "60741.86",
+     "h1": "121483.72",
+     "h6": "728902.31",
+     "h24": "2915609.25"
+    },
+    "reserve_in_usd": "4800000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_Q3CNgGZ1kKf2ZBcwbJEnuPxhuwQkdFQFKQ6who2JCDo",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "0.999053139395",
+    "base_token_price_native_currency": "0.007017300972",
+    "quote_token_price_usd": "1",
+    "quote_token_price_native_currency": "0.007023951675",
+    "base_token_price_quote_token": "0.999053139395",
+    "quote_token_price_base_token": "1.000947758",
+    "address": "Q3CNgGZ1kKf2ZBcwbJEnuPxhuwQkdFQFKQ6who2JCDo",
+    "name": "PYUSD / USDC",
+    "pool_name": "PYUSD / USDC",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.293"
+    },
+    "volume_usd": {
+     "m5": "1279.87",
+     "m15": "3839.61",
+     "m30": "7679.21",
+     "h1": "15358.43",
+     "h6": "92150.55",
+     "h24": "368602.2"
+    },
+    "reserve_in_usd": "1250000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": []
+}

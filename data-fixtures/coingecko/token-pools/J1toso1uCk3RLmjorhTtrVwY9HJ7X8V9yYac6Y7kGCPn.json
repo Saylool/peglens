@@ -1,0 +1,176 @@
+{
+ "data": [
+  {
+   "id": "solana_4TyngaB5Hf7AiKo4HuaMguzVj8a6Lb1AMMmHu1wiHGBo",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "186.752296898259",
+    "base_token_price_native_currency": "1.311739108648",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.311739108648",
+    "quote_token_price_base_token": "0.762346714684",
+    "address": "4TyngaB5Hf7AiKo4HuaMguzVj8a6Lb1AMMmHu1wiHGBo",
+    "name": "jitoSOL / SOL",
+    "pool_name": "jitoSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "-0.067"
+    },
+    "volume_usd": {
+     "m5": "7588.29",
+     "m15": "22764.87",
+     "m30": "45529.74",
+     "h1": "91059.49",
+     "h6": "546356.94",
+     "h24": "2185427.75"
+    },
+    "reserve_in_usd": "4200000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_5fhiarAvExwESnzSkU24zNUFqowkvqSbxPyGNGgw91PT",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "186.719722834775",
+    "base_token_price_native_currency": "1.311510310001",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.311510310001",
+    "quote_token_price_base_token": "0.762479709366",
+    "address": "5fhiarAvExwESnzSkU24zNUFqowkvqSbxPyGNGgw91PT",
+    "name": "jitoSOL / SOL",
+    "pool_name": "jitoSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.264"
+    },
+    "volume_usd": {
+     "m5": "3181.83",
+     "m15": "9545.49",
+     "m30": "19090.97",
+     "h1": "38181.94",
+     "h6": "229091.65",
+     "h24": "916366.61"
+    },
+    "reserve_in_usd": "1555000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium-clmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_HpiTwbLfEMhpwjbTWdQjFjdVeSg9kmCEq1AgPF3piKe6",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "186.538277918417",
+    "base_token_price_native_currency": "1.310235849676",
+    "quote_token_price_usd": "1",
+    "quote_token_price_native_currency": "0.007023951675",
+    "base_token_price_quote_token": "186.538277918417",
+    "quote_token_price_base_token": "0.005360830019",
+    "address": "HpiTwbLfEMhpwjbTWdQjFjdVeSg9kmCEq1AgPF3piKe6",
+    "name": "jitoSOL / USDC",
+    "pool_name": "jitoSOL / USDC",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.344"
+    },
+    "volume_usd": {
+     "m5": "2320.08",
+     "m15": "6960.25",
+     "m30": "13920.5",
+     "h1": "27841",
+     "h6": "167046.01",
+     "h24": "668184.06"
+    },
+    "reserve_in_usd": "954000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": []
+}

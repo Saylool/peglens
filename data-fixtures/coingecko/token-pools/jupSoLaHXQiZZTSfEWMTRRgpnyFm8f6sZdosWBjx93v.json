@@ -1,0 +1,119 @@
+{
+ "data": [
+  {
+   "id": "solana_E58hLJqWdvwoerTJ2zCv9beZQHA8eA7Ky5e2ff4HDjnV",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "173.740466692019",
+    "base_token_price_native_currency": "1.220344642074",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.220344642074",
+    "quote_token_price_base_token": "0.819440644489",
+    "address": "E58hLJqWdvwoerTJ2zCv9beZQHA8eA7Ky5e2ff4HDjnV",
+    "name": "JupSOL / SOL",
+    "pool_name": "JupSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "-0.057"
+    },
+    "volume_usd": {
+     "m5": "7030.07",
+     "m15": "21090.21",
+     "m30": "42180.42",
+     "h1": "84360.83",
+     "h6": "506164.98",
+     "h24": "2024659.92"
+    },
+    "reserve_in_usd": "2870000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_FZmAkuZvnSychtpHfQDpYQ398JAiezDXvq1XZipL2qmZ",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "173.597344021887",
+    "base_token_price_native_currency": "1.219339355355",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.219339355355",
+    "quote_token_price_base_token": "0.820116233933",
+    "address": "FZmAkuZvnSychtpHfQDpYQ398JAiezDXvq1XZipL2qmZ",
+    "name": "JupSOL / SOL",
+    "pool_name": "JupSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "-0.232"
+    },
+    "volume_usd": {
+     "m5": "996.42",
+     "m15": "2989.27",
+     "m30": "5978.54",
+     "h1": "11957.09",
+     "h6": "71742.53",
+     "h24": "286970.13"
+    },
+    "reserve_in_usd": "640000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": []
+}

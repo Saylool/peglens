@@ -1,0 +1,119 @@
+{
+ "data": [
+  {
+   "id": "solana_JBWp5tNPPkBRVHne2DRTPRkzHw8JXHef29KA4SgFDxkW",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "162.877823153822",
+    "base_token_price_native_currency": "1.144045958796",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.144045958796",
+    "quote_token_price_base_token": "0.874090758602",
+    "address": "JBWp5tNPPkBRVHne2DRTPRkzHw8JXHef29KA4SgFDxkW",
+    "name": "BNSOL / SOL",
+    "pool_name": "BNSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "-0.027"
+    },
+    "volume_usd": {
+     "m5": "865.95",
+     "m15": "2597.86",
+     "m30": "5195.72",
+     "h1": "10391.43",
+     "h6": "62348.6",
+     "h24": "249394.41"
+    },
+    "reserve_in_usd": "910000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_5qV84XoKV4ELaHJ6LNoCMuTT88p3cSh3fELy4gTDp13T",
+   "type": "pool",
+   "attributes": {
+    "base_token_price_usd": "162.937720408171",
+    "base_token_price_native_currency": "1.144466674216",
+    "quote_token_price_usd": "142.37",
+    "quote_token_price_native_currency": "1",
+    "base_token_price_quote_token": "1.144466674216",
+    "quote_token_price_base_token": "0.873769435606",
+    "address": "5qV84XoKV4ELaHJ6LNoCMuTT88p3cSh3fELy4gTDp13T",
+    "name": "BNSOL / SOL",
+    "pool_name": "BNSOL / SOL",
+    "pool_fee_percentage": null,
+    "pool_created_at": "2025-03-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "price_change_percentage": {
+     "m5": "0.01",
+     "m15": "0.02",
+     "m30": "0.01",
+     "h1": "0.03",
+     "h6": "0.05",
+     "h24": "0.05"
+    },
+    "volume_usd": {
+     "m5": "1032.45",
+     "m15": "3097.35",
+     "m30": "6194.7",
+     "h1": "12389.41",
+     "h6": "74336.45",
+     "h24": "297345.82"
+    },
+    "reserve_in_usd": "402000",
+    "locked_liquidity_percentage": null
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ],
+ "included": []
+}
