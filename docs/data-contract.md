@@ -107,8 +107,8 @@ marketSource: 'onchain-pool' | 'usd-ratio' | 'aggregate' | null;
 //   usd-ratio    = LST USD / wSOL USD from one on-chain token_price response (no liquid SOL pool)
 //   aggregate    = CoinGecko aggregated CEX+DEX prices (/simple/price for samples, /coins/{id}/market_chart for daily closes)
 //   null         = no market value in this point (marketRate null)
-reserveUsd: number | null;          // sampled points: reserve of the pool behind marketRate (pricingVenue);
-                                    // null for usd-ratio, aggregate, market and modeled points.
+reserveUsd: number | null;          // reserve of the sampled SOL venue, null for other observations
+volume24hUsd?: number | null;       // reported 24 h volume of that venue, absent in older history
 
 // A live TokenSnapshot may also use marketMethod 'aggregate-usd-ratio' for a fallback LST/SOL ratio
 // from the LST and SOL USD prices in the same /simple/price response. pricingVenue is null.
@@ -121,9 +121,9 @@ interface FindingFile {
   samples: number;                                       // live sampled points used (>= 2)
   window: { from: string; to: string; hours: number };
   gapPct: { first: number; last: number; changePp: number; mean: number; min: number; max: number };
-  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number };
+  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number; volume24hUsdMin?: number };
   fairRate: { first: number; last: number }; marketRate: { first: number; last: number };
-  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number }>; // exact samples used; each gap recomputes as marketRate/fairRate-1
+  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number; volume24hUsd?: number }>; // exact samples used; each gap recomputes as marketRate/fairRate-1
   inputs: Array<{ path: string; sha256: string }>;       // history file, latest.json, daily file(s), frozen report(s); sha at finding time
   attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
   headline: string;                                      // one plain sentence, same text as the .md title line
@@ -149,5 +149,6 @@ interface FindingIndexItem {
 - Finding revisions are written before the index is replaced. Follow the index for the matching JSON and Markdown. Older revisions remain available to readers with a cached index.
 - `data/archive.json` lists the UTC dates with both a frozen daily JSON and report.
 - Stablecoin `marketMethod: 'aggregate-usd'` identifies the CoinGecko aggregate used for `marketPriceUsd` and the deviation. A missing aggregate gives a null market price and deviation. Stablecoin `topVenues` contains screened reserve context. Stablecoin history uses aggregate points.
+- Ranked LST quotes and every observation in a new finding require at least $50,000 reported reserve and $10,000 reported 24 h pool volume. Earlier samples may lack volume measurements. Stablecoin reserve context requires at least $50,000 reported reserve, 24 h volume of at least $100 and 0.5% of reserve, and a pool price within 25 bps of the aggregate when available.
 
 `image` is the HTTPS token image URL from CoinGecko's included token resources, matched by exact mint. It reuses the cached `tokenPools` and `poolsMulti` results and adds zero calls. A new snapshot writes `null` when no image is available. Older or sample files may omit the field. The web UI falls back to initials when the URL is unavailable or fails to load.

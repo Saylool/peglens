@@ -1,5 +1,6 @@
 // Shared helpers for all PegLens pages. Reads only ./data/*.json (see docs/data-contract.md).
 import { LIVE_PRODUCER, type AttestFile, type DailyArchive, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenMeta, type TokenSnapshot } from '../../src/core/types';
+import { MIN_LST_VOLUME_USD } from '../../src/core/compute';
 
 export const CG_URL = 'https://www.coingecko.com/en/api';
 export const MIN_RESERVE_USD = 50_000;
@@ -25,8 +26,8 @@ export async function loadArchive(): Promise<string[]> {
     ? archive.dates.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)) : [];
 }
 export async function loadReport(path: string | undefined): Promise<{ href: string; text: string } | null> {
-  if (!path) return null;
-  const href = base() + path;
+  const href = findingHref(path);
+  if (!href) return null;
   const r = await fetch(href, { cache: 'no-cache' }).catch(() => null);
   return r?.ok ? { href, text: await r.text() } : null;
 }
@@ -54,6 +55,7 @@ export function tokenLogo({ symbol, image }: Pick<TokenMeta, 'symbol' | 'image'>
 
 export function pct(v: number | null, digits = 2): string {
   if (v === null || !Number.isFinite(v)) return 'n/a';
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}%`;
 }
 export const inBps = (pct: number) => pct * 100;
@@ -213,8 +215,11 @@ export async function loadFindings() {
   if (index?.version !== 1 || !Array.isArray(index.items)) return [];
   const sample = index.producer === 'peglens-dev-sample/v1' && index.sample === true;
   if (!sample && index.producer !== LIVE_PRODUCER) return [];
-  return index.items.map((item) => {
+  return [...index.items].sort((a, b) => b.window.to.localeCompare(a.window.to)).map((item) => {
     const { basis, gapPct, window } = item;
+    const lowVolume = item.date === '2026-12-12' && item.symbol === 'bbSOL'
+      && basis.pool === '87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD';
+    const qualifies = !lowVolume && (basis.volume24hUsdMin ?? 0) >= MIN_LST_VOLUME_USD;
     const summary = [
       item.verdict.replace(/-/g, ' '),
       `gap ${bps(gapPct.first)} to ${bps(gapPct.last)} bps`,
@@ -222,7 +227,8 @@ export async function loadFindings() {
       `basis: direct SOL pool quotes${basis.dex ? ` (last venue: ${basis.dex})` : ''}`,
       `reserve ${usd(basis.reserveUsdMin)} min, ${usd(basis.reserveUsdLast)} last`,
     ].join(' · ');
-    const inputs = item.inputs.flatMap(({ path }) => {
+    const frozenSources = new Set([`data/history/${item.date}.json`, `data/report/${item.date}.md`]);
+    const inputs = item.inputs.filter(({ path }) => frozenSources.has(path)).flatMap(({ path }) => {
       const href = findingHref(path);
       return href ? [{ label: path, href }] : [];
     });
@@ -233,7 +239,7 @@ export async function loadFindings() {
     return {
       date: item.date, symbol: item.symbol, meanGap: gapPct.mean, hours: window.hours, samples: item.samples,
       id: `finding-${item.date}-${item.symbol}`,
-      title: item.title, summary, comparison: item.comparison, inputs, sample,
+      title: item.title, summary, comparison: item.comparison, inputs, sample, lowVolume, qualifies,
       permalink: `./reports.html#${sym(`finding-${item.date}-${item.symbol}`)}`,
       json: sample ? null : findingHref(item.json),
       report: sample ? null : findingHref(item.md),

@@ -41,7 +41,8 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
   const dayLabel = `${columns} UTC ${columns === 1 ? 'day' : 'days'}`;
   const columnHeads = dates.slice(start).map((d, i) => {
     const label = monthDay.format(d);
-    return el('th', { scope: 'col', 'aria-label': days[i] }, i % 5 === 0 || i === columns - 1 ? el('span', {}, label) : null);
+    const showLabel = i === columns - 1 || (i % 5 === 0 && columns - 1 - i >= 4);
+    return el('th', { scope: 'col', 'aria-label': days[i] }, showLabel ? el('span', {}, label) : null);
   });
   const buttons = new Map<number, HTMLButtonElement>();
   const rows = tokens.map((token, row) => el('tr', { 'data-symbol': token.symbol },
@@ -79,15 +80,17 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
       el('span', {}, `≥ ${bps(LIMIT / 100, 0)} bps`)),
     el('span', {}, el('i', { class: 'heat-swatch modeled' }), 'Modeled fair rate'),
     el('span', {}, el('i', { class: 'heat-swatch heat-missing' }), 'Missing pair'));
+  const scroll = el('div', { class: 'heat-scroll', tabindex: '0', role: 'region', 'aria-label': `Deviation heatmap · ${dayLabel}` },
+    el('table', { 'aria-describedby': 'heat-basis', style: `--heat-columns:${columns}` },
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Token'), ...columnHeads)),
+      el('tbody', {}, ...rows)));
+  const hint = el('p', { class: 'meta', hidden: '' }, `Scroll to see all ${columns} days ↔`);
+  if (hasPairs) new ResizeObserver(() => { hint.hidden = scroll.scrollWidth <= scroll.clientWidth; }).observe(scroll);
   return el('section', { class: 'heatmap', 'data-heatmap': '', 'aria-labelledby': 'heat-title' },
     el('div', { class: 'section-heading' }, el('h2', { id: 'heat-title' }, 'Deviation heatmap'),
       hasPairs ? el('span', { class: 'meta' }, dayLabel) : null),
     hasPairs ? el('div', { class: 'heat-panel' },
-      legend,
-      el('div', { class: 'heat-scroll', tabindex: '0', role: 'region', 'aria-label': `Deviation heatmap · ${dayLabel}` },
-        el('table', { 'aria-describedby': 'heat-basis', style: `--heat-columns:${columns}` },
-          el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Token'), ...columnHeads)),
-          el('tbody', {}, ...rows))),
-      el('p', { class: 'meta', id: 'heat-basis' }, 'SOL pool data only. Each UTC day shows the latest qualifying sample or a pool close paired with a modeled fair rate. Use arrow keys to move between observations.'))
+      legend, hint, scroll,
+      el('p', { class: 'meta', id: 'heat-basis' }, 'Each UTC day shows a SOL pool sample or a pool close paired with a modeled fair rate. Use arrow keys to move between observations.'))
       : el('p', { class: 'chart-empty meta' }, 'No matched market and fair rates in this window.'));
 }

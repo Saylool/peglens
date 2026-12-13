@@ -197,14 +197,14 @@ describe('snapshot pipeline on fixtures', () => {
   const coinIds = coinIdMap(TOKENS, JSON.parse(readFileSync(join(CG, 'coin-ids.json'), 'utf8')) as CoinIdsFile);
   const run = (cg = client()) => collect({ cg, tokens: TOKENS, coinIds, fairRates, now: NOW, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: NOW.getTime() }, previousHistory: () => null });
 
-  it('reproduces fixture token rows with the current stablecoin policy (36 calls from an empty cache)', async () => {
+  it('reproduces fixture token rows with the current stablecoin policy (35 calls from an empty cache)', async () => {
     const cg = client();
     const out = await run(cg);
     const committed = JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8')) as LatestFile;
     expect(out.latest.tokens).toEqual(committed.tokens.map((t) => ({
       ...(t.kind === 'stable' ? stableMarketView(t) : t), image: t.image ?? null,
     })));
-    expect(cg.stats.httpCalls).toBe(36);
+    expect(cg.stats.httpCalls).toBe(35);
     expect(out.histories.map((h) => h.symbol).sort()).toEqual(TOKENS.filter((t) => t.kind !== 'ref').map((t) => t.symbol).sort());
     const hsol = out.latest.tokens.find((t) => t.symbol === 'hSOL')!;
     expect(hsol.marketMethod).toBe('usd-ratio');
@@ -233,7 +233,7 @@ describe('snapshot pipeline on fixtures', () => {
     const latest = JSON.parse(readFileSync(join(root, 'data/latest.json'), 'utf8')) as LatestFile;
     expect(latest.tokens.find((t) => t.mint === jito.mint)?.image).toBe(logo);
     expect(latest.tokens.find((t) => t.mint === WSOL_MINT)?.image).toBe(wsolLogo);
-    expect(cg.stats.httpCalls).toBe(36);
+    expect(cg.stats.httpCalls).toBe(35);
   });
 
   it('writes outputs; the daily file is written once per UTC day; report has attribution', async () => {

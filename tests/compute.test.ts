@@ -7,7 +7,7 @@ import type { FairRate, LatestFile, TokenSnapshot } from '../src/core/types';
 
 const JITO = TOKENS.find((t) => t.symbol === 'jitoSOL')!;
 const USDC = TOKENS.find((t) => t.symbol === 'USDC')!;
-const pool = (p: Partial<Pool>): Pool => ({ address: 'P', dex: 'orca', baseMint: JITO.mint, quoteMint: WSOL_MINT, basePriceUsd: null, quotePriceUsd: null, basePriceInQuote: null, quotePriceInBase: null, reserveUsd: null, volume24hUsd: null, ...p });
+const pool = (p: Partial<Pool>): Pool => ({ address: 'P', dex: 'orca', baseMint: JITO.mint, quoteMint: WSOL_MINT, basePriceUsd: null, quotePriceUsd: null, basePriceInQuote: null, quotePriceInBase: null, reserveUsd: null, volume24hUsd: 10_000, ...p });
 const fair: FairRate = { mint: JITO.mint, rate: 1.316346, prevEpochRate: 1.3159, lastUpdateEpoch: 1112, currentEpoch: 1112, stale: false, source: JITO.fairValueAccount! };
 const inputs = (o: Partial<SnapshotInputs>): SnapshotInputs => ({ token: JITO, fair, price: null, solUsd: 142.37, aggregatedUsd: null, aggregatedSolUsd: null, pools: [], priceStale: false, poolStale: () => false, ...o });
 
@@ -58,6 +58,17 @@ describe('pool SOL quote', () => {
     const r = marketRateLst(venues, 66.47326037220677, 58.01452962585754, 66.34 / 57.98);
     expect(r).toMatchObject({ method: 'usd-ratio', rate: 66.47326037220677 / 58.01452962585754, poolAddress: null });
     expect(marketRateLst(venues, null, null).rate).toBeNull();
+  });
+
+  it('selects the deepest qualifying SOL quote and keeps the legacy low-volume quote out of the rank', () => {
+    const thinActivity = pool({ address: 'byreal', basePriceInQuote: 1.1828, reserveUsd: 1_505_229, volume24hUsd: 1_098.73 });
+    const active = pool({ address: 'active', basePriceInQuote: 1.183, reserveUsd: 75_000, volume24hUsd: 10_000 });
+    const { snapshot } = buildToken(inputs({ pools: [thinActivity, active] }));
+    expect(snapshot.pricingVenue?.poolAddress).toBe('active');
+    expect(rankLstQuotes([snapshot]).ranked).toHaveLength(1);
+    const legacy = { ...snapshot, marketRateInSol: thinActivity.basePriceInQuote, pricingVenue: snapshot.topVenues[0] };
+    expect(rankLstQuotes([legacy]).indicative).toEqual([legacy]);
+    expect(rankLstQuotes([{ ...legacy, pricingVenue: { ...legacy.pricingVenue, volume24hUsd: null } }]).ranked).toHaveLength(0);
   });
 
   it('falls back to the aggregate when the active hSOL pool and on-chain USD ratio both diverge', () => {
@@ -149,14 +160,22 @@ describe('token snapshot staleness (fix 3)', () => {
     const market = inputs({ token: USDC, fair: null, aggregatedUsd: 0.9998,
       price: { mint: USDC.mint, priceUsd: 0.99, reserveUsd: null, volume24hUsd: null }, priceStale: true,
       pools: [
-        pool({ address: 'good', baseMint: USDC.mint, basePriceUsd: 0.9997, reserveUsd: 1e6, volume24hUsd: 200 }),
-        pool({ address: 'phantom', baseMint: USDC.mint, basePriceUsd: 0.9998, reserveUsd: 5e9, volume24hUsd: 60 }),
+        pool({ address: 'good', baseMint: USDC.mint, basePriceUsd: 0.9997, reserveUsd: 1e6, volume24hUsd: 5000 }),
+        pool({ address: 'phantom', baseMint: USDC.mint, basePriceUsd: 0.9982949552, reserveUsd: 3_059_677_970, volume24hUsd: 400_692 }),
         pool({ address: 'outlier', baseMint: USDC.mint, basePriceUsd: 0.99, reserveUsd: 1e6, volume24hUsd: 5000 }),
       ] });
     const s = buildTokenSnapshot(market);
     expect(s).toMatchObject({ fairRate: 1, marketMethod: 'aggregate-usd', marketPriceUsd: 0.9998, marketRateInSol: null, stale: false });
     expect(s.discountPct).toBeCloseTo(-0.02, 6);
     expect(s.topVenues.map(({ poolAddress }) => poolAddress)).toEqual(['good']);
+    const older = { ...s, topVenues: allVenues(market.pools, USDC.mint) };
+    const snapshot: Omit<LatestFile, 'reports'> = { version: 1, generatedAt: '2026-12-13T10:02:00Z', currentEpoch: 1113,
+      solUsd: 58, tokens: [older], budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' };
+    const report = buildReport(snapshot);
+    expect(report).toContain('CoinGecko aggregate USD | $1.0M (screened pool context)');
+    expect(report).not.toMatch(/\$3059|\$3\.06B/);
+    const large = { ...s, topVenues: [{ ...s.topVenues[0], reserveUsd: 1.2e9, volume24hUsd: 6e6 }] };
+    expect(buildReport({ ...snapshot, tokens: [large] })).toContain('$1.20B (screened pool context)');
     expect(buildTokenSnapshot({ ...market, aggregatedUsd: null })).toMatchObject({
       marketPriceUsd: null, marketMethod: null, discountPct: null,
     });
@@ -166,7 +185,7 @@ describe('token snapshot staleness (fix 3)', () => {
 describe('daily report discount sign (fix 9)', () => {
   const row = (symbol: string, d: number, reserve = 1e6): TokenSnapshot => {
     const rate = 1.2 * (1 + d / 100);
-    const venue = { poolAddress: symbol, dex: 'orca', priceInSol: rate, priceUsd: null, reserveUsd: reserve, volume24hUsd: null };
+    const venue = { poolAddress: symbol, dex: 'orca', priceInSol: rate, priceUsd: null, reserveUsd: reserve, volume24hUsd: 10_000 };
     return { mint: symbol, symbol, kind: 'lst', fairRate: 1.2, marketPriceUsd: null, aggregatedPriceUsd: null, marketRateInSol: rate, marketMethod: 'pool-sol-quote', discountPct: d, pricingVenue: venue, topVenues: [venue], stale: false };
   };
   const latest = (tokens: TokenSnapshot[]): Omit<LatestFile, 'reports'> => ({ version: 1, generatedAt: '2026-12-12T00:00:00Z', currentEpoch: 1, solUsd: 140, tokens, budget: { callsToday: 0, limit: 250 }, attribution: 'Data by CoinGecko API' });

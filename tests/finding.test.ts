@@ -52,6 +52,7 @@ describe('history coverage and market source labels', () => {
     expect(usdc.points.at(-1)).toMatchObject({ kind: 'sampled', marketSource: 'aggregate', reserveUsd: null });
     const jito = h('jitoSOL').points.at(-1)!;
     expect(jito).toMatchObject({ kind: 'sampled', marketSource: 'onchain-pool', reserveUsd: 4_200_000 });
+    expect(jito.volume24hUsd).toBeGreaterThanOrEqual(10_000);
     expect(h('hSOL').points.at(-1)).toMatchObject({ marketSource: 'usd-ratio', reserveUsd: null });
     // the current, partial UTC day is never a 'market' point
     expect(msol.points.some((p) => p.kind === 'market' && p.t.startsWith('2026-12-12'))).toBe(false);
@@ -172,6 +173,19 @@ describe('finding generator', () => {
       { ...a, t: '2026-12-12T13:00:00Z', marketSource: 'usd-ratio' },
       { ...a, t: '2026-12-12T13:01:00Z', marketSource: 'aggregate' });
     expect(usableSamples(h, b.t).map((p) => p.t)).toEqual([a.t, b.t]);
+  });
+
+  it('requires recorded 24 h volume on each finding observation', async () => {
+    const { root } = await liveRoot(3);
+    const path = join(root, 'data/history/jitoSOL.json');
+    const history = JSON.parse(readFileSync(path, 'utf8')) as HistoryFile;
+    const [a, b, c] = history.points.filter((p) => p.kind === 'sampled');
+    expect(buildFinding({ root, symbol: 'jitoSOL' }).finding.basis.volume24hUsdMin).toBeGreaterThanOrEqual(10_000);
+    a.volume24hUsd = 1_098.73;
+    delete b.volume24hUsd;
+    writeFileSync(path, JSON.stringify(history));
+    expect(usableSamples(history, c.t).map((point) => point.t)).toEqual([c.t]);
+    expect(() => buildFinding({ root, symbol: 'jitoSOL' })).toThrow(/\$10,000 in 24 h volume/);
   });
 
   it('refuses sample: true data and unsigned (legacy) data', () => {

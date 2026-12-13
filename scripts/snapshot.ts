@@ -230,12 +230,14 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       discountPct: mStale || fStale ? null : snap.discountPct, kind: 'sampled', errorBandPct: null,
       marketSource: curMarket === null ? null : curSource,
       reserveUsd: curMarket !== null && curSource === 'onchain-pool' && t.kind === 'lst' ? pv?.reserveUsd ?? null : null,
+      volume24hUsd: curSource === 'onchain-pool' ? pv?.volume24hUsd ?? null : null,
     };
     let points: HistoryPoint[];
     if (t.kind === 'lst') {
       const fair = fairByMint.get(t.mint);
       let sol: Map<string, number> | undefined;
-      const solPool = marketRateLst(allVenues(poolsByMint.get(t.mint) ?? [], t.mint), null, null).poolAddress;
+      const solMarket = marketRateLst(allVenues(poolsByMint.get(t.mint) ?? [], t.mint), null, null);
+      const solPool = solMarket.thin ? null : solMarket.poolAddress;
       if (solPool) {
         try { sol = closesByDay(note(await cg.poolOhlcvDay(solPool, t.mint, HISTORY_DAYS)).data); } catch (e) { log(`ohlcv ${t.symbol} skipped: ${(e as Error).message}`); }
       }

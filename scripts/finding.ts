@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareLstDiscounts, FINDING_WINDOW_MS, isDirectPoolSample, isSplPeer, MIN_RESERVE_USD, pricingVenue, rankLstQuotes } from '../src/core/compute';
+import { compareLstDiscounts, FINDING_WINDOW_MS, isFindingSample, isSplPeer, MIN_LST_VOLUME_USD, MIN_RESERVE_USD, pricingVenue, rankLstQuotes } from '../src/core/compute';
 import { LIVE_PRODUCER, type AttestFile, type FindingFile, type FindingIndex, type FindingIndexItem, type HistoryFile, type HistoryPoint, type LatestFile } from '../src/core/types';
 import { isLiveJson, isSampleJson, readJson } from './snapshot';
 
@@ -32,7 +32,7 @@ function readLive<T>(path: string, what: string): T {
 /** Distinct liquid SOL pool samples within the trailing 24 hours of the latest snapshot. */
 export function usableSamples(h: HistoryFile, snapshotAt: string) {
   const end = Date.parse(snapshotAt);
-  const points = h.points.filter((point) => isDirectPoolSample(point))
+  const points = h.points.filter(isFindingSample)
     .filter((point) => {
       const time = Date.parse(point.t);
       return time >= end - FINDING_WINDOW_MS && time <= end;
@@ -61,7 +61,7 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
   const candidates = opts.symbol ? histories.filter(({ t }) => t.symbol.toLowerCase() === opts.symbol!.toLowerCase()) : histories;
   if (opts.symbol && candidates.length === 0) throw new FindingError(`no LST history for ${opts.symbol}`);
   const ok = candidates.filter((c) => c.s.length >= 2).sort((a, b) => b.s.length - a.s.length || b.meanAbs - a.meanAbs);
-  if (ok.length === 0) throw new FindingError(`need >= 2 live sampled points in the last 24 h from liquid SOL pools (reserve >= $${MIN_RESERVE_USD.toLocaleString('en-US')}) for ${opts.symbol ?? 'any LST'}; run npm run snapshot again later`);
+  if (ok.length === 0) throw new FindingError(`need >= 2 live sampled points in the last 24 h from SOL pools with >= $${MIN_RESERVE_USD.toLocaleString('en-US')} reserve and >= $${MIN_LST_VOLUME_USD.toLocaleString('en-US')} in 24 h volume for ${opts.symbol ?? 'any LST'}; run npm run snapshot again later`);
   const { t, path: histPath, s } = ok[0];
 
   const gaps = s.map((p) => p.discountPct);
@@ -104,10 +104,11 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
     verdict, nearFairPct: near, samples: s.length,
     window: { from: first.t, to: last.t, hours: r4(hours) },
     gapPct: { first: first.discountPct, last: last.discountPct, changePp: r4(last.discountPct - first.discountPct), mean: r4(mean), min: Math.min(...gaps), max: Math.max(...gaps) },
-    basis: { marketSource: 'onchain-pool', pool: pv?.poolAddress ?? null, dex: pv?.dex ?? null, reserveUsdMin: Math.min(...s.map((p) => p.reserveUsd)), reserveUsdLast: last.reserveUsd },
+    basis: { marketSource: 'onchain-pool', pool: pv?.poolAddress ?? null, dex: pv?.dex ?? null, reserveUsdMin: Math.min(...s.map((p) => p.reserveUsd)), reserveUsdLast: last.reserveUsd,
+      volume24hUsdMin: Math.min(...s.map((p) => p.volume24hUsd)) },
     fairRate: { first: first.fairRate, last: last.fairRate },
     marketRate: { first: first.marketRate, last: last.marketRate },
-    points: s.map(({ t, fairRate, marketRate, discountPct, reserveUsd }) => ({ t, fairRate, marketRate, discountPct, reserveUsd })),
+    points: s.map(({ t, fairRate, marketRate, discountPct, reserveUsd, volume24hUsd }) => ({ t, fairRate, marketRate, discountPct, reserveUsd, volume24hUsd })),
     inputs: inputs.map((p) => ({ path: p.slice(root.length + 1), sha256: sha(p) })),
     attestations: [],
     headline,
@@ -136,6 +137,7 @@ function findingMarkdown(finding: FindingFile): string {
     `# ${headline}`, '',
     `- Gap = market LST/SOL price of a Solana pool / on-chain stake-pool rate - 1. First ${fmt(finding.gapPct.first)}, last ${fmt(finding.gapPct.last)}, change ${finding.gapPct.changePp > 0 ? '+' : ''}${finding.gapPct.changePp.toFixed(2)} pp, range ${fmt(finding.gapPct.min)} to ${fmt(finding.gapPct.max)}.`,
     `- Pricing basis: direct SOL pool quotes. Reserve was $${Math.round(basis.reserveUsdLast).toLocaleString('en-US')} at the last observation (minimum $${Math.round(basis.reserveUsdMin).toLocaleString('en-US')}).${basis.pool ? ` Last observation venue: ${basis.dex}, pool ${basis.pool}.` : ''}`,
+    ...(basis.volume24hUsdMin === undefined ? [] : [`- Minimum reported 24 h pool volume across these observations: $${Math.round(basis.volume24hUsdMin).toLocaleString('en-US')}.`]),
     `- Fair rate ${finding.fairRate.first} -> ${finding.fairRate.last} SOL; market ${finding.marketRate.first} -> ${finding.marketRate.last} SOL.`,
     `- Verdict rule: "near fair value" when every |gap| < ${nearFairPct}% (otherwise the sign of the mean gap).`,
     ...(finding.comparison ? [`- ${finding.comparison}`] : []),

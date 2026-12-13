@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import type { AttestFile, FindingIndex, HistoryFile, LatestFile } from '../../src/core/types';
-import { isDirectPoolSample, rankLstQuotes, stableMarketView } from '../../src/core/compute';
+import { isDirectPoolSample, MIN_LST_VOLUME_USD, rankLstQuotes, stableMarketView } from '../../src/core/compute';
+import { buildReport } from '../../src/core/report';
 import { serve } from './serve';
 
 const shots = process.env.SHOTS;
@@ -83,6 +84,22 @@ await step('board: dark + mobile', async () => {
   await d.page.context().close();
   const m = await open('light', '/index.html', { width: 390, height: 800 });
   await m.page.waitForSelector('#board tbody tr');
+  const heat = m.page.locator('.heat-scroll');
+  if (await heat.count()) {
+    const label = await heat.getAttribute('aria-label');
+    const days = Number(label?.match(/(\d+) UTC/)?.[1]);
+    assert.equal(await heat.locator('thead th[aria-label]').count(), days);
+    const bounds = await heat.locator('thead span').evaluateAll((labels) =>
+      labels.map((el) => { const box = el.getBoundingClientRect(); return [box.left, box.right]; }));
+    assert.ok(bounds.every(([left], i) => i === 0 || left >= bounds[i - 1][1]), 'heatmap labels never overlap');
+    const overflow = await heat.evaluate((el) => el.scrollWidth > el.clientWidth);
+    if (overflow) {
+      await m.page.getByText(`Scroll to see all ${days} days`, { exact: false }).waitFor();
+      await heat.evaluate((el) => { el.scrollLeft = 0; });
+      const first = await heat.locator('thead th[aria-label]').first().boundingBox();
+      assert.ok(first && first.x >= 0 && first.x + first.width <= 390, 'first day is reachable');
+    }
+  }
   await shot(m.page, 'board-mobile');
   await m.page.context().close();
 });
@@ -200,7 +217,9 @@ await step('board: pricing-basis labels and finding permalink', async () => {
   const indexResponse = await fetch(`${url}/data/findings/index.json`);
   const index = indexResponse.ok ? await indexResponse.json() as FindingIndex : null;
   const indexIsSample = index && 'sample' in index;
-  const item = index && Boolean(indexIsSample) === Boolean(latest.sample) ? index.items[0] : undefined;
+  const item = index && Boolean(indexIsSample) === Boolean(latest.sample)
+    ? index.items.find((entry) => indexIsSample || (entry.basis.volume24hUsdMin ?? 0) >= MIN_LST_VOLUME_USD)
+    : undefined;
   if (item) {
     const finding = page.locator('.insight-finding');
     await finding.waitFor();
@@ -211,9 +230,9 @@ await step('board: pricing-basis labels and finding permalink', async () => {
     await finding.getByRole('link', { name: 'Open finding' }).click();
     await page.waitForURL(/reports.html#finding-/);
     await page.locator('.finding[data-linked]').waitFor();
-    assert.equal(await page.locator('.finding[data-linked] b').textContent(), item.title);
+    assert.equal(await page.locator('.finding[data-linked] h3').textContent(), item.title);
     assert.equal(await page.locator('#findings .finding').count(), index!.items.length);
-    assert.ok(await page.locator('.finding[data-linked] a:has-text("Input")').count() >= 1);
+    assert.equal(await page.locator('.finding[data-linked] a[href$="/latest.json"]').count(), 0);
     const matchingMemo = item.attestations.find((proof) => proof.date === item.date && proof.dailySha256Matches);
     const olderMemo = item.attestations.find((proof) => proof.date !== item.date && proof.dailySha256Matches);
     if (!indexIsSample && matchingMemo && olderMemo) {
@@ -246,7 +265,7 @@ await step('board: extreme USD fallback stays out of the rank, peg strip, heatma
   const jito = latest.tokens.find((t) => t.symbol === 'jitoSOL')!;
   const excludedPool = { ...jito.topVenues[0], dex: 'excluded-venue', reserveUsd: 8_000_000, volume24hUsd: 0 };
   const fallback = { ...jito, symbol: 'BNSOL', marketMethod: 'usd-ratio', pricingVenue: null, topVenues: [excludedPool], discountPct: -9, stale: false };
-  const direct = { ...jito, marketMethod: 'pool-sol-quote', pricingVenue: { ...jito.topVenues[0], reserveUsd: 150_000, volume24hUsd: 1_000 },
+  const direct = { ...jito, marketMethod: 'pool-sol-quote', pricingVenue: { ...jito.topVenues[0], reserveUsd: 150_000, volume24hUsd: 10_000 },
     marketRateInSol: 1.1994, fairRate: 1.2, discountPct: -0.05, stale: false };
   const point = { t: latest.generatedAt, fairRate: 1.2, marketRate: 1.1994, discountPct: -0.05,
     kind: 'sampled', errorBandPct: null, marketSource: 'onchain-pool', reserveUsd: 150_000 };
@@ -277,6 +296,40 @@ await step('board: extreme USD fallback stays out of the rank, peg strip, heatma
   assert.equal(await page.locator('.peg-dot').count(), 0);
   await page.context().close();
 });
+
+await step('reports: finding clipboard, scoped sources and complete memo index', async () => {
+  const { page } = await open('dark', '/reports.html#findings', { width: 390, height: 800 });
+  await page.getByRole('heading', { name: '24 h findings' }).waitFor();
+  for (const card of await page.locator('#findings article').all()) {
+    const title = await card.locator('h3').innerText();
+    const id = await card.getAttribute('id');
+    const date = id?.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+    assert.ok(date, 'finding has a dated permalink');
+    const links = await card.locator('a').evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href') ?? ''));
+    assert.ok(links.filter((href) => /\/data\/(history|report)\//.test(href)).every((href) => href.includes(date)));
+    assert.equal(links.some((href) => href.endsWith('/latest.json')), false);
+    const copy = card.getByRole('button', { name: 'Copy finding' });
+    await copy.click();
+    await card.getByRole('button', { name: 'Copied!' }).waitFor();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(copied.includes(title));
+    if (id === 'finding-2026-12-12-bbSOL' && (await card.innerText()).includes('byreal')) {
+      assert.match(copied, /Low-volume pool, below current floor/);
+    }
+  }
+  const attest = await fetch(`${url}/data/attest.json`);
+  if (attest.ok) {
+    const proofs = (await attest.json() as AttestFile).items.flatMap((entry) => [entry, ...(entry.previous ?? [])]);
+    if (proofs.length) {
+      await page.goto(`${url}/method.html#attest`);
+      await page.locator('#attest-table').waitFor();
+      const links = await page.locator('#attest-table a').evaluateAll((nodes) => nodes.map((a) => a.getAttribute('href')));
+      assert.deepEqual(links.sort(), proofs.map((proof) => proof.explorerUrl).sort());
+    }
+  }
+  await page.context().close();
+});
+
 await step('share: copy embed code + copy report, stable embed works', async () => {
   const { page, errors } = await open('light', '/token.html?t=jitoSOL&theme=light');
   await page.waitForSelector('#embed-code');
@@ -295,34 +348,40 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await page.frameLocator('#embed-preview').locator('.chart canvas').waitFor();
   await shot(page, 'token-share-light');
   await page.context().close();
-  const b = await open('light', '/reports.html');
+  const b = await open('light', '/reports.html', { width: 390, height: 800 });
   await b.page.waitForSelector('#report', { state: 'attached' });
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
-  const snapshotLink = b.page.getByRole('link', { name: 'Snapshot report (text)', exact: true });
+  const snapshotLink = b.page.getByRole('link', { name: /^(Original s|S)napshot report \(text\)$/ });
   assert.equal(await snapshotLink.getAttribute('href'), `./data/${latest.reports.latest}`);
   const report = await fetch(`${url}/data/${latest.reports.latest}`);
   assert.ok(report.ok);
   const snapshotText = await report.text();
   assert.ok(snapshotText.includes(`Snapshot ${latest.generatedAt}`));
-  assert.equal(await b.page.locator('#report').textContent(), snapshotText);
+  const previewText = latest.sample ? snapshotText : buildReport(latest);
+  const preview = b.page.locator('#report');
+  assert.equal(await preview.locator('h3').textContent(), previewText.split('\n')[0].slice(2));
+  assert.equal(await preview.getByRole('listitem').count(), previewText.split('\n').filter((line) => line.startsWith('- ')).length);
+  assert.equal(await preview.locator('tbody tr').count(), previewText.split('\n').filter((line) => line.startsWith('|')).length - 2);
+  assert.ok(await preview.evaluate((el) => el.scrollHeight <= el.clientHeight + 1), 'report display has no vertical clipping');
+  assert.equal(await b.page.evaluate(() => document.documentElement.scrollWidth), 390);
   await b.page.getByRole('button', { name: 'Copy report' }).click();
   await b.page.getByRole('button', { name: 'Copied!' }).waitFor();
-  assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), snapshotText);
+  assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), previewText);
   const archiveDay = b.page.locator(`[data-archive-date="${latest.reports.daily.slice(7, 17)}"]`);
   const archiveLink = archiveDay.getByRole('link', { name: 'Frozen daily report (text)' });
   assert.equal(await archiveLink.getAttribute('href'), `./data/${latest.reports.daily}`);
   const corrected = !latest.sample && latest.reports.daily === 'report/2026-12-12.md';
   assert.equal(await archiveDay.locator('.tag.erratum').isVisible(), corrected);
+  const archived = await fetch(`${url}/data/${latest.reports.daily}`);
+  assert.ok(archived.ok);
+  await archiveDay.getByRole('button', { name: 'Copy frozen report' }).click();
+  await archiveDay.getByRole('button', { name: 'Copied!' }).waitFor();
+  const copied = await b.page.evaluate(() => navigator.clipboard.readText());
+  const archivedText = await archived.text();
   if (corrected) {
-    const archived = await fetch(`${url}/data/${latest.reports.daily}`);
-    assert.ok(archived.ok);
-    const archiveActions = archiveLink.locator('..');
-    await archiveActions.getByRole('button', { name: 'Copy frozen report' }).click();
-    await archiveActions.getByRole('button', { name: 'Copied!' }).waitFor();
-    const copied = await b.page.evaluate(() => navigator.clipboard.readText());
     assert.match(copied, /^Erratum \(2026-12-12\)\n/);
-    assert.ok(copied.endsWith(await archived.text()));
-  }
+    assert.ok(copied.endsWith(archivedText));
+  } else assert.equal(copied, archivedText);
   await b.page.route(`**/data/${latest.reports.latest}`, (route) => route.fulfill({ status: 404 }));
   await b.page.reload();
   await b.page.getByText('The report for this snapshot is unavailable.').waitFor();

@@ -365,7 +365,12 @@ tr.click:hover, tr.click:focus-within { background: color-mix(in srgb, var(--acc
   resize: vertical;
 }
 .report-detail, .section-body { border-block: 1px solid var(--line); padding: 9px 0; }
-pre.report { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--sans); margin: 10px 0 0; max-height: 13em; overflow: auto; }
+.report { margin-top: 10px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.report :is(h3, p, ul, .scroll) { margin: 0 0 10px; }
+.report ul { padding-inline-start: 22px; }
+.report li + li { margin-top: 3px; }
+.report table { min-width: 620px; }
+.report .scroll { border-block: 1px solid var(--line); }
 summary { cursor: pointer; }
 summary:hover { color: var(--accent); }
 .finding { padding-block: 8px; }
@@ -373,6 +378,10 @@ summary:hover { color: var(--accent); }
 .finding b { display: block; margin-top: 2px; }
 .finding p { margin: 3px 0 5px; }
 .finding .status, .tag.erratum { margin-inline-start: 7px; }
+.finding-meta, .memo-links { display: flex; flex-wrap: wrap; gap: 5px 10px; }
+.finding-meta .status { margin-inline-start: 0; }
+.finding h3 { margin: 3px 0 5px; }
+.finding-sources { margin-top: 8px; }
 .error, .sample-banner, .erratum-note {
   border-inline-start: 2px solid var(--warn);
   background: color-mix(in srgb, var(--warn) 7%, var(--panel));
@@ -554,9 +563,10 @@ body.embed { max-width: 440px; margin: 0 auto; padding: 11px; }
 .heatmap .section-heading { margin: 0 0 11px; }
 .heat-panel { display: grid; gap: 8px; }
 .heat-scroll { overflow-x: auto; scroll-padding-inline-start: 71px; }
-.heat-scroll table { min-width: calc(72px + var(--heat-columns) * 17px); table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.heat-scroll table { min-width: calc(72px + var(--heat-columns) * 20px); table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
 .heat-scroll :is(th, td) { text-align: center; border: 0; padding: 0; }
 .heat-scroll thead th { height: 21px; font-size: 10px; text-align: left; }
+.heat-scroll thead th span { white-space: nowrap; }
 .heat-scroll thead th:last-child span { float: right; }
 .heat-scroll th:first-child { width: 69px; position: sticky; inset-inline-start: 0; z-index: 1; text-align: left; background: var(--panel); }
 .heatmap th a { display: inline-flex; align-items: center; white-space: nowrap; text-decoration: none; font-size: 11px; }

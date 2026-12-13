@@ -47,7 +47,8 @@ function chartOptions(points: HistoryPoint[], compact: boolean, deviation: boole
     responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
     events: [],
     scales: {
-      x: { type: 'linear', min, max, ticks: { color: mute, maxTicksLimit: compact ? 4 : 7, callback: (v) => dateLabel(Number(v)), font },
+      x: { type: 'linear', min, max, ticks: { color: mute, maxTicksLimit: compact ? 4 : 7,
+        callback: (v) => Number(v) >= first && Number(v) <= last ? dateLabel(Number(v)) : undefined, font },
         grid: { display: false }, border: { color: line } },
       y: { ...(deviation ? { suggestedMin: -1, suggestedMax: 1 } : {}),
         ticks: { color: mute, maxTicksLimit: compact ? 5 : 7, font },

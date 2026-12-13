@@ -4,13 +4,14 @@ PegLens compares Solana liquid staking token (LST) market prices with on-chain r
 
 [Open the live board](https://saylool.github.io/peglens/) · [Method](https://saylool.github.io/peglens/method.html) · [Latest findings](https://saylool.github.io/peglens/reports.html#findings)
 
-- **Recorded finding · 13 Dec 2026.** mSOL averaged **18.42 bps below** its on-chain fair value from 15:17 UTC on 12 Dec to 08:37 UTC on 13 Dec (17.3 h, 11 direct SOL pool snapshots). The last pool reported $966,418 in reserve. [Published index at capture](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/index.json) · [mSOL observations](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/2026-12-13-mSOL.json)
-- **Earlier finding · 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain fair value from 15:17 to 19:48 UTC (4.5 h, 8 direct SOL pool snapshots). The last pool reported $1,488,529 in reserve. [bbSOL observations](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/2026-12-12-bbSOL.json)
+<!-- readme-finding:start -->
+- **Latest qualifying finding.** See the most recent observation window that meets the current pool screen. [Live board](https://saylool.github.io/peglens/#insight-title)
+<!-- readme-finding:end -->
+- **Recorded mSOL baseline · 13 Dec 2026.** mSOL averaged **18.82 bps below** its on-chain fair value from 15:17 UTC on 12 Dec to 10:07 UTC on 13 Dec (18.8 h, 15 direct SOL pool observations). The final Meteora pool reported $21.9k in 24 h volume. Earlier observations predate per-sample volume recording. [mSOL observations](https://github.com/Saylool/peglens/blob/56cc87a00bb25225084f5e65fbfca7f10deed9e5/data/findings/e6700b937954258c64e56e7385ec99cb769f82a886ed01f49d7b67810e537774/2026-12-13-mSOL.json)
+- **Historical finding · 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain fair value over 4.5 h (8 observations). Low-volume pool, below current floor. The pool reported about $1.1k of 24 h volume in the 13 Dec review snapshot. [bbSOL observations](https://github.com/Saylool/peglens/blob/56cc87a00bb25225084f5e65fbfca7f10deed9e5/data/findings/3534b6ce495ae08cd442aa924e2d66cca14fcbc7fb186dfc722e10655abf3a5a/2026-12-12-bbSOL.json)
 - **On-network proof.** [12 and 13 Dec 2026 SPL Memos on Solana devnet](#on-network-proof)
 
 PegLens is an original project built for the Superteam × CoinGecko Long Tail Hackathon, Analytics, Data & Media track. Its first commit was on 12 Dec 2026, within the build window that opened on 1 Dec 2026. [First commit](https://github.com/Saylool/peglens/commit/7d60a43) · [Track rules](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
-
-<!-- Submission links (replace with the published URLs) | Demo video | X post -->
 
 ## On-network proof
 
@@ -33,13 +34,9 @@ This downloads the daily file and attestation index from the public `data` branc
 
 ## Screenshots
 
-Captured from the app using the published 13 Dec 2026, 08:37 UTC dataset linked above.
-
-| Board | Token page |
-|---|---|
-| ![Board showing ranked SOL pool quotes and indicative USD ratios](docs/img/board.png) | ![jitoSOL deviation and rate history](docs/img/token.png) |
-| **Embeddable chart** | **On-network proof** |
-| ![Embeddable jitoSOL chart](docs/img/embed.png) | ![PegLens devnet attestation on the Method page](docs/img/memo.png) |
+<!-- readme-screenshots:start -->
+[Open the live dashboard and charts](https://saylool.github.io/peglens/).
+<!-- readme-screenshots:end -->
 
 ## Run locally
 
@@ -63,7 +60,7 @@ To collect data with your own [CoinGecko API key](https://www.coingecko.com/en/a
 
 ## How CoinGecko API is used
 
-GitHub Actions schedules snapshots roughly every 30 minutes at :07 and :37 UTC. Gaps are possible. JSON is published on the `data` branch and served through GitHub Pages. API credentials stay with the snapshot job. The app’s call budget caps requests at 250 per UTC day and can serve cached data with a stale flag.
+GitHub Actions schedules snapshots every 30 minutes at :07 and :37 UTC, with manual workflow dispatch as a fallback. Actual publication times are recorded in the data branch commits. JSON is served through GitHub Pages. [Data branch commits](https://github.com/Saylool/peglens/commits/data/) API credentials stay with the snapshot job. The app’s call budget caps requests at 250 per UTC day and can serve cached data with a stale flag.
 
 | API data | Use |
 |---|---|
@@ -78,7 +75,7 @@ GitHub Actions schedules snapshots roughly every 30 minutes at :07 and :37 UTC. 
 ## How Solana is used
 
 - **Mainnet reference rates.** Seven LSTs use `total_lamports / pool_token_supply` from SPL stake-pool accounts or Sanctum forks with the same layout. mSOL uses Marinade’s Q32 `msol_price / 2^32`. PegLens flags SPL accounts awaiting their epoch update. The Marinade state field has no equivalent epoch marker. [SPL stake-pool state](https://github.com/solana-program/stake-pool/blob/main/program/src/state.rs) · [Marinade state](https://github.com/marinade-finance/liquid-staking-program/blob/main/programs/marinade-finance/src/state/mod.rs)
-- **Market deviations.** The gap is market LST/SOL ÷ reference rate − 1. The board ranks fresh direct SOL pool quotes with at least $50k reported reserve after the activity and sanity checks described in the method. Thin quotes and USD ratios are indicative and unranked. A pooled SOL rate of 1.1988 against 1.2000 on chain gives −10 bps. Withdrawal fees, stake cooldown, swap spreads and liquidity can explain negative gaps. [Pricing and exit costs](https://saylool.github.io/peglens/method.html#discount)
+- **Market deviations.** The gap is market LST/SOL ÷ reference rate − 1. The board ranks fresh direct SOL pool quotes with at least $50k reported reserve and $10k reported 24 h volume, subject to the price check described in the method. Thin quotes and USD ratios are indicative and unranked. A pooled SOL rate of 1.1988 against 1.2000 on chain gives −10 bps. Withdrawal fees, stake cooldown, swap spreads and liquidity can explain negative gaps. [Pricing and exit costs](https://saylool.github.io/peglens/method.html#discount)
 - **Devnet proof.** An SPL Memo records the SHA-256 of each frozen daily file. The dashboard reads mainnet accounts. Memo transactions are on devnet. [On-network proof](#on-network-proof)
 
 The token chart identifies sampled fair rates and modeled earlier rates separately. SPL backfill extends up to 16 epochs under a constant-growth assumption and uses an illustrative uncertainty band. mSOL fair rates are sampled only. DEX pool prices are spot observations. Execution depends on trade size, route, fees and liquidity. [History method](https://saylool.github.io/peglens/method.html#history)

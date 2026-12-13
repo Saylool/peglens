@@ -36,7 +36,7 @@ describe('attest-core', () => {
   it('picks the three largest eligible SOL pool gaps for the memo preview', () => {
     const quote = (symbol: string, discountPct: number) => ({
       symbol, discountPct, kind: 'lst', marketMethod: 'pool-sol-quote', marketRateInSol: 1,
-      topVenues: [{ priceInSol: 1, reserveUsd: 100_000, volume24hUsd: 100 }], stale: false,
+      topVenues: [{ priceInSol: 1, reserveUsd: 100_000, volume24hUsd: 10_000 }], stale: false,
     });
     const f = { tokens: [quote('a', -0.1), quote('b', -0.2), quote('c', 0.13), quote('d', -0.45),
       { ...quote('hSOL', -2.3), marketMethod: 'usd-ratio' }] };

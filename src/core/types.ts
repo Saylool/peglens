@@ -58,6 +58,7 @@ export interface HistoryPoint {
   errorBandPct: number | null;
   marketSource: MarketSource | null;
   reserveUsd: number | null;
+  volume24hUsd?: number | null; // sampled SOL venue volume. Absent in pre-screening history.
 }
 export interface HistoryFile extends SnapshotMetadata { version: 1; mint: string; symbol: string; points: HistoryPoint[]; }
 
@@ -73,10 +74,10 @@ export interface FindingFile {
   samples: number;
   window: { from: string; to: string; hours: number };
   gapPct: { first: number; last: number; changePp: number; mean: number; min: number; max: number };
-  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number };
+  basis: { marketSource: 'onchain-pool'; pool: string | null; dex: string | null; reserveUsdMin: number; reserveUsdLast: number; volume24hUsdMin?: number };
   fairRate: { first: number; last: number };
   marketRate: { first: number; last: number };
-  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number }>;
+  points: Array<{ t: string; fairRate: number; marketRate: number; discountPct: number; reserveUsd: number; volume24hUsd?: number }>;
   inputs: Array<{ path: string; sha256: string }>;
   attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
   headline: string;

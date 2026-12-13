@@ -6,6 +6,8 @@ import { TOKENS, WSOL_MINT } from './tokens';
 
 /** Below this pool reserve the SOL quote is treated as thin (UI flags it; see SPEC risk 2). */
 export const MIN_RESERVE_USD = 50_000;
+export const MIN_LST_VOLUME_USD = 10_000;
+export const MIN_STABLE_TURNOVER = 0.005;
 export const MAX_VENUES = 3;
 const MAX_MARKET_REFERENCE_DRIFT = 0.01;
 export const FINDING_WINDOW_MS = 24 * 3600_000;
@@ -20,6 +22,14 @@ export function pricingVenue(token: TokenSnapshot): VenueQuote | null {
   return token.pricingVenue ?? token.topVenues.find((v) => v.priceInSol === token.marketRateInSol) ?? null;
 }
 
+function meetsPoolFloors({ reserveUsd, volume24hUsd }: {
+  reserveUsd: number | null; volume24hUsd?: number | null;
+}, minVolume: number, minTurnover = 0): boolean {
+  return reserveUsd !== null && Number.isFinite(reserveUsd) && reserveUsd >= MIN_RESERVE_USD
+    && typeof volume24hUsd === 'number' && Number.isFinite(volume24hUsd)
+    && volume24hUsd >= Math.max(minVolume, reserveUsd * minTurnover);
+}
+
 export function rankLstQuotes(tokens: TokenSnapshot[]) {
   const ranked: (TokenSnapshot & { discountPct: number })[] = [];
   const indicative: TokenSnapshot[] = [];
@@ -27,7 +37,7 @@ export function rankLstQuotes(tokens: TokenSnapshot[]) {
   for (const token of tokens) {
     if (token.kind !== 'lst') continue;
     const venue = pricingVenue(token);
-    if (!token.stale && hasDeviation(token) && venue && (venue.reserveUsd ?? 0) >= MIN_RESERVE_USD && venue.volume24hUsd !== 0) {
+    if (!token.stale && hasDeviation(token) && venue && meetsPoolFloors(venue, MIN_LST_VOLUME_USD)) {
       ranked.push(token);
     } else if (!token.stale && hasDeviation(token)) {
       indicative.push(token);
@@ -64,13 +74,22 @@ export function snapshotComparison(ranked: ReturnType<typeof rankLstQuotes>['ran
   return compareLstDiscounts(ranked.find((token) => token.symbol === 'mSOL'), ranked.filter((token) => isSplPeer(token.symbol)));
 }
 
-export function isDirectPoolSample(point: HistoryPoint, minReserve = MIN_RESERVE_USD): point is HistoryPoint & {
+export function isDirectPoolSample(point: HistoryPoint): point is HistoryPoint & {
   fairRate: number; marketRate: number; discountPct: number; reserveUsd: number;
 } {
   return point.kind === 'sampled' && point.marketSource === 'onchain-pool' && hasDeviation(point)
     && point.fairRate !== null && point.fairRate > 0 && Number.isFinite(point.fairRate)
     && point.marketRate !== null && point.marketRate > 0 && Number.isFinite(point.marketRate)
-    && point.reserveUsd !== null && Number.isFinite(point.reserveUsd) && point.reserveUsd >= minReserve;
+    && (point.volume24hUsd === undefined
+      ? point.reserveUsd !== null && Number.isFinite(point.reserveUsd) && point.reserveUsd >= MIN_RESERVE_USD
+      : meetsPoolFloors(point, MIN_LST_VOLUME_USD));
+}
+
+/** Older samples remain readable in charts. New findings require recorded volume for every point. */
+export function isFindingSample(point: HistoryPoint): point is HistoryPoint & {
+  fairRate: number; marketRate: number; discountPct: number; reserveUsd: number; volume24hUsd: number;
+} {
+  return isDirectPoolSample(point) && typeof point.volume24hUsd === 'number';
 }
 
 /** Round to 4 decimals of a percent (0.01 bp) so tiny float noise does not change the JSON. */
@@ -87,9 +106,8 @@ export function stableDeviationPct(priceUsd: number | null): number | null {
 }
 
 export function isScreenedStablePool(venue: VenueQuote, aggregateUsd: number | null): boolean {
-  const { reserveUsd, volume24hUsd, priceUsd } = venue;
-  return reserveUsd !== null && Number.isFinite(reserveUsd) && reserveUsd >= MIN_RESERVE_USD
-    && volume24hUsd !== null && Number.isFinite(volume24hUsd) && volume24hUsd >= Math.max(100, reserveUsd / 10_000)
+  const { priceUsd } = venue;
+  return meetsPoolFloors(venue, 100, MIN_STABLE_TURNOVER)
     && priceUsd !== null && Number.isFinite(priceUsd) && priceUsd > 0
     && (aggregateUsd === null || Math.abs(priceUsd / aggregateUsd - 1) <= 0.0025);
 }
@@ -103,7 +121,7 @@ export function stableMarketView(token: TokenSnapshot): TokenSnapshot {
     marketPriceUsd: price,
     marketMethod: price === null ? null : 'aggregate-usd',
     discountPct: stableDeviationPct(price),
-    topVenues: token.topVenues.filter((venue) => isScreenedStablePool(venue, price)),
+    topVenues: topVenues(token.topVenues.filter((venue) => isScreenedStablePool(venue, price))),
     stale: price === null,
   };
 }
@@ -159,7 +177,7 @@ function agreesWithReference(rate: number, reference: number | null): boolean {
 export function isUsableSolQuote(venue: VenueQuote, reference: number | null): boolean {
   const rate = venue.priceInSol;
   return rate !== null && Number.isFinite(rate) && rate > 0
-    && venue.volume24hUsd !== 0 && agreesWithReference(rate, reference);
+    && (venue.volume24hUsd ?? 0) > 0 && agreesWithReference(rate, reference);
 }
 
 function usdRatio(lstUsd: number | null, solUsd: number | null): number | null {
@@ -173,7 +191,7 @@ function usdRatio(lstUsd: number | null, solUsd: number | null): number | null {
  */
 export function marketRateLst(venues: VenueQuote[], lstUsd: number | null, solUsd: number | null, aggregateRate: number | null = null): MarketRate {
   const sol = venues.filter((v) => isUsableSolQuote(v, aggregateRate)).sort(byReserveDesc);
-  const liquid = sol.find((v) => (v.reserveUsd ?? 0) >= MIN_RESERVE_USD);
+  const liquid = sol.find((v) => meetsPoolFloors(v, MIN_LST_VOLUME_USD));
   if (liquid) return { rate: liquid.priceInSol, method: 'pool-sol-quote', thin: false, poolAddress: liquid.poolAddress };
   const onchainRate = usdRatio(lstUsd, solUsd);
   if (onchainRate !== null && agreesWithReference(onchainRate, aggregateRate)) return { rate: onchainRate, method: 'usd-ratio', thin: sol.length > 0, poolAddress: null };
@@ -225,7 +243,6 @@ export function buildToken(i: SnapshotInputs): TokenResult {
   if (token.kind === 'stable') {
     const snapshot = stableMarketView({ ...base, topVenues: venues, pricingVenue: null, fairRate: 1,
       marketRateInSol: null, marketMethod: null, discountPct: null, stale: true });
-    snapshot.topVenues = topVenues(snapshot.topVenues);
     return { snapshot, pricingPool: null, marketStale: snapshot.stale };
   }
   return { snapshot: { ...base, topVenues: topVenues(venues), pricingVenue: null, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };

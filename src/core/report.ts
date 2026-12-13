@@ -3,7 +3,11 @@ import type { LatestFile, TokenSnapshot } from './types';
 import { hasDeviation, pricingVenue, rankLstQuotes, snapshotComparison, stableMarketView } from './compute';
 
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
-const usd = (v: number | null) => v === null ? 'n/a' : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}k`;
+const usd = (value: number) => {
+  if (value >= 1e9) return `$${(value / 1e9).toFixed(2)}B`;
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
+  return `$${Math.round(value / 1000)}k`;
+};
 const methodLabel = (m: TokenSnapshot['marketMethod']) => m === 'pool-sol-quote' ? 'pool SOL quote'
   : m === 'usd-ratio' ? 'on-chain USD ratio' : m === 'aggregate-usd-ratio' ? 'aggregate USD ratio' : m ?? 'n/a';
 
@@ -24,7 +28,7 @@ export function buildReport(latest: Omit<LatestFile, 'reports'>, opts: ReportOpt
     const widest = ranked[0];
     if (widest.discountPct < 0) {
       const v = pricingVenue(widest)!;
-      lines.push(`- Widest ranked SOL pool discount: **${widest.symbol} ${pct(widest.discountPct)}** (${v.dex}, reserve ${usd(v.reserveUsd)}).`);
+      lines.push(`- Widest ranked SOL pool discount: **${widest.symbol} ${pct(widest.discountPct)}** (${v.dex}, reserve ${usd(v.reserveUsd!)}).`);
     } else {
       lines.push('- All ranked SOL pool quotes were at or above the on-chain reference rate.');
     }
@@ -48,11 +52,12 @@ export function buildReport(latest: Omit<LatestFile, 'reports'>, opts: ReportOpt
   for (const [label, rows] of [['Ranked', ranked], ['Indicative', indicative], ['Stale or unavailable', unavailable]] as const) {
     for (const t of rows) {
       const v = label === 'Ranked' ? pricingVenue(t) : null;
-      lines.push(`| ${t.symbol} | ${t.fairRate?.toFixed(6) ?? 'n/a'} | ${t.marketRateInSol?.toFixed(6) ?? 'n/a'} | ${hasDeviation(t) ? pct(t.discountPct) : 'n/a'} | ${label} · ${v ? `${v.dex} SOL pool` : methodLabel(t.marketMethod)} | ${v ? usd(v.reserveUsd) : 'No qualifying SOL pool'} |`);
+      lines.push(`| ${t.symbol} | ${t.fairRate?.toFixed(6) ?? 'n/a'} | ${t.marketRateInSol?.toFixed(6) ?? 'n/a'} | ${hasDeviation(t) ? pct(t.discountPct) : 'n/a'} | ${label} · ${v ? `${v.dex} SOL pool` : methodLabel(t.marketMethod)} | ${v?.reserveUsd != null ? usd(v.reserveUsd) : 'No qualifying SOL pool'} |`);
     }
   }
   for (const t of stables) {
-    lines.push(`| ${t.symbol} | 1.00 USD | ${t.marketPriceUsd?.toFixed(4) ?? 'n/a'} USD | ${pct(t.discountPct)} | CoinGecko aggregate USD | ${usd(t.topVenues[0]?.reserveUsd ?? null)} (screened pool context) |`);
+    const reserve = t.topVenues[0]?.reserveUsd;
+    lines.push(`| ${t.symbol} | 1.00 USD | ${t.marketPriceUsd?.toFixed(4) ?? 'n/a'} USD | ${pct(t.discountPct)} | CoinGecko aggregate USD | ${reserve == null ? 'No qualifying pool' : `${usd(reserve)} (screened pool context)`} |`);
   }
   lines.push('', 'On-chain reference rates come from Solana mainnet stake-pool and Marinade accounts. Market rates are CoinGecko observations.', '', `${latest.attribution} (https://www.coingecko.com/en/api)`, '');
   return lines.join('\n');
