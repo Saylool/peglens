@@ -1,14 +1,17 @@
-import { $, el, loadLatest, loadHistory, bps, num, deviationTone, thin, footer, ageText, staleAge, sampleBanner, methodLabel, chartKey, tokenLogo, sym as enc } from './lib';
+import { $, el, loadLatest, loadHistory, loadStableHistory, bps, num, deviationTone, thin, footer, ageText, staleAge, sampleBanner, methodLabel, chartKey, tokenLogo, sym as enc } from './lib';
 import { deviationChart, stableChart, prepareHistory } from './chart';
+import { stableMarketView } from '../../src/core/compute';
 
 const app = $('#app');
-const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
+const params = new URLSearchParams(location.search);
+const sym = params.get('t') ?? params.get('symbol') ?? 'jitoSOL';
 footer(null);
 
 (async () => {
   const latest = await loadLatest().catch(() => null);
-  const tok = latest?.tokens.find((t) => t.symbol.toLowerCase() === sym.toLowerCase() && t.kind !== 'ref');
-  if (!latest || !tok) { app.replaceChildren(el('p', { class: 'error', role: 'alert' }, `No data for "${sym}".`)); return; }
+  const row = latest?.tokens.find((t) => t.symbol.toLowerCase() === sym.toLowerCase() && t.kind !== 'ref');
+  if (!latest || !row) { app.replaceChildren(el('p', { class: 'error', role: 'alert' }, `No data for "${sym}".`)); return; }
+  const tok = row.kind === 'stable' ? stableMarketView(row) : row;
 
   document.title = `PegLens | ${tok.symbol} embed`;
   const lst = tok.kind === 'lst';
@@ -30,15 +33,14 @@ footer(null);
       el('span', {}, ageText(latest.generatedAt).text),
       staleAge(latest.generatedAt),
       tok.stale ? el('span', { class: 'status' }, 'Stale source') : null,
-      thin(tok) ? el('span', { class: 'status' }, 'Thin liquidity') : null),
-    lst ? el('p', { class: 'meta embed-basis' }, methodLabel(tok.marketMethod)) : '',
+      lst && thin(tok) ? el('span', { class: 'status' }, 'Thin liquidity') : null),
+    el('p', { class: 'meta embed-basis' }, lst ? methodLabel(tok.marketMethod) : 'CoinGecko aggregate'),
     holder, legend);
   try {
-    const h = await loadHistory(tok.symbol);
+    const h = await (lst ? loadHistory(tok.symbol) : loadStableHistory(tok.symbol));
     const prep = prepareHistory(h);
-    if (!lst) {
+    if (!lst && h.points.some((point) => point.discountPct !== null)) {
       stableChart(canvas, h);
-      legend.append(chartKey('Solana pools', 'sampled'), chartKey('Aggregate', 'modeled'));
     } else if (prep.gaps.length) {
       deviationChart(canvas, prep, true);
       if (prep.gaps.some((p) => p.kind === 'sampled')) legend.append(chartKey('Sampled', 'sampled'));

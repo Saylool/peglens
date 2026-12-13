@@ -145,10 +145,21 @@ describe('token snapshot staleness (fix 3)', () => {
     expect(s.discountPct).toBeNull();
     expect(s.stale).toBe(true);
   });
-  it('stablecoin snapshot: fair 1, deviation, method usd, top venues by reserve', () => {
-    const s = buildTokenSnapshot(inputs({ token: USDC, fair: null, price: { mint: USDC.mint, priceUsd: 0.9991, reserveUsd: null, volume24hUsd: null }, priceStale: true }));
-    expect(s).toMatchObject({ fairRate: 1, marketMethod: 'usd', marketRateInSol: null, stale: true });
-    expect(s.discountPct).toBeCloseTo(-0.09, 6);
+  it('stablecoin snapshot uses the aggregate price and removes phantom reserves and outlier pool prints', () => {
+    const market = inputs({ token: USDC, fair: null, aggregatedUsd: 0.9998,
+      price: { mint: USDC.mint, priceUsd: 0.99, reserveUsd: null, volume24hUsd: null }, priceStale: true,
+      pools: [
+        pool({ address: 'good', baseMint: USDC.mint, basePriceUsd: 0.9997, reserveUsd: 1e6, volume24hUsd: 200 }),
+        pool({ address: 'phantom', baseMint: USDC.mint, basePriceUsd: 0.9998, reserveUsd: 5e9, volume24hUsd: 60 }),
+        pool({ address: 'outlier', baseMint: USDC.mint, basePriceUsd: 0.99, reserveUsd: 1e6, volume24hUsd: 5000 }),
+      ] });
+    const s = buildTokenSnapshot(market);
+    expect(s).toMatchObject({ fairRate: 1, marketMethod: 'aggregate-usd', marketPriceUsd: 0.9998, marketRateInSol: null, stale: false });
+    expect(s.discountPct).toBeCloseTo(-0.02, 6);
+    expect(s.topVenues.map(({ poolAddress }) => poolAddress)).toEqual(['good']);
+    expect(buildTokenSnapshot({ ...market, aggregatedUsd: null })).toMatchObject({
+      marketPriceUsd: null, marketMethod: null, discountPct: null,
+    });
   });
 });
 

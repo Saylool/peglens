@@ -31,13 +31,17 @@ function cellStyle(gap: number): { tone: string; style: string } {
 
 export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFile>, generatedAt: string): HTMLElement {
   const end = Date.parse(`${generatedAt.slice(0, 10)}T00:00:00Z`);
-  const dates = Array.from({ length: DAYS }, (_, i) => new Date(end - (DAYS - 1 - i) * DAY));
-  const days = dates.map((d) => d.toISOString().slice(0, 10));
   const pairs = tokens.map((token) => dailyPairs(history.get(token.symbol)));
-  const hasPairs = pairs.some((row) => days.some((day) => row.has(day)));
-  const columnHeads = dates.map((d, i) => {
+  const dates = Array.from({ length: DAYS }, (_, i) => new Date(end - (DAYS - 1 - i) * DAY));
+  const allDays = dates.map((d) => d.toISOString().slice(0, 10));
+  const start = allDays.findIndex((day) => pairs.some((row) => row.has(day)));
+  const hasPairs = start >= 0;
+  const days = hasPairs ? allDays.slice(start) : [];
+  const columns = days.length;
+  const dayLabel = `${columns} UTC ${columns === 1 ? 'day' : 'days'}`;
+  const columnHeads = dates.slice(start).map((d, i) => {
     const label = monthDay.format(d);
-    return el('th', { scope: 'col', 'aria-label': days[i] }, i % 5 === 0 || i === DAYS - 1 ? el('span', {}, label) : null);
+    return el('th', { scope: 'col', 'aria-label': days[i] }, i % 5 === 0 || i === columns - 1 ? el('span', {}, label) : null);
   });
   const buttons = new Map<number, HTMLButtonElement>();
   const rows = tokens.map((token, row) => el('tr', { 'data-symbol': token.symbol },
@@ -48,7 +52,7 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
       const { tone, style } = cellStyle(point.discountPct);
       const button = el('button', { type: 'button', tabindex: buttons.size ? '-1' : '0',
         class: `heat-cell ${tone} ${point.kind}`, style, 'data-gap': String(point.discountPct) }) as HTMLButtonElement;
-      const coordinates = row * DAYS + col;
+      const coordinates = row * columns + col;
       buttons.set(coordinates, button);
       inspectPoint(button, `${token.symbol} · ${day}`, historyReadout(point));
       button.addEventListener('focus', () => {
@@ -56,11 +60,11 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
       });
       button.addEventListener('keydown', (event) => {
         const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1
-          : event.key === 'ArrowDown' ? DAYS : event.key === 'ArrowUp' ? -DAYS : 0;
+          : event.key === 'ArrowDown' ? columns : event.key === 'ArrowUp' ? -columns : 0;
         if (!step) return;
         event.preventDefault();
-        const min = Math.abs(step) === 1 ? row * DAYS : 0;
-        const max = Math.abs(step) === 1 ? min + DAYS : tokens.length * DAYS;
+        const max = event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? (row + 1) * columns : tokens.length * columns;
+        const min = event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? row * columns : 0;
         for (let next = coordinates + step; next >= min && next < max; next += step) {
           const target = buttons.get(next);
           if (target) { target.focus(); break; }
@@ -76,11 +80,12 @@ export function heatmap(tokens: TokenSnapshot[], history: Map<string, HistoryFil
     el('span', {}, el('i', { class: 'heat-swatch modeled' }), 'Modeled fair rate'),
     el('span', {}, el('i', { class: 'heat-swatch heat-missing' }), 'Missing pair'));
   return el('section', { class: 'heatmap', 'data-heatmap': '', 'aria-labelledby': 'heat-title' },
-    el('div', { class: 'section-heading' }, el('h2', { id: 'heat-title' }, 'Deviation heatmap'), el('span', { class: 'meta' }, '30 UTC days')),
+    el('div', { class: 'section-heading' }, el('h2', { id: 'heat-title' }, 'Deviation heatmap'),
+      hasPairs ? el('span', { class: 'meta' }, dayLabel) : null),
     hasPairs ? el('div', { class: 'heat-panel' },
       legend,
-      el('div', { class: 'heat-scroll', tabindex: '0', role: 'region', 'aria-label': '30-day deviation heatmap' },
-        el('table', { 'aria-describedby': 'heat-basis' },
+      el('div', { class: 'heat-scroll', tabindex: '0', role: 'region', 'aria-label': `Deviation heatmap · ${dayLabel}` },
+        el('table', { 'aria-describedby': 'heat-basis', style: `--heat-columns:${columns}` },
           el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Token'), ...columnHeads)),
           el('tbody', {}, ...rows))),
       el('p', { class: 'meta', id: 'heat-basis' }, 'SOL pool data only. Each UTC day shows the latest qualifying sample or a pool close paired with a modeled fair rate. Use arrow keys to move between observations.'))

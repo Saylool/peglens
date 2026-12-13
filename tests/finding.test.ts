@@ -5,12 +5,12 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createBudget } from '../src/core/budget';
 import { createCoinGeckoClient, type FetchFn } from '../src/core/coingecko';
-import type { FindingIndex, HistoryFile } from '../src/core/types';
+import type { FindingFile, FindingIndex, HistoryFile } from '../src/core/types';
 import { decodeFairRate } from '../src/core/fairvalue';
 import { TOKENS } from '../src/core/tokens';
 import { fixtureReply } from '../data-fixtures/coingecko/routes';
 import { coinIdMap, collect, isLiveJson, writeOutputs, type CoinIdsFile } from '../scripts/snapshot';
-import { buildFinding, FindingError, recheckFinding, usableSamples, writeFinding } from '../scripts/finding';
+import { buildFinding, FindingError, recheckFinding, repairFindingIndex, usableSamples, writeFinding } from '../scripts/finding';
 
 const FIX = resolve(__dirname, '../data-fixtures');
 const CG = join(FIX, 'coingecko');
@@ -23,11 +23,11 @@ const coinIds = coinIdMap(TOKENS, JSON.parse(readFileSync(join(CG, 'coin-ids.jso
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 
 /** n live runs, 30 min apart, written exactly like npm run snapshot (signed). */
-async function liveRoot(n: number) {
+async function liveRoot(n: number, start = T0) {
   const root = mkdtempSync(join(tmpdir(), 'peglens-finding-'));
   const results = [];
   for (let k = 0; k < n; k++) {
-    const now = new Date(T0.getTime() + k * 30 * 60_000);
+    const now = new Date(start.getTime() + k * 30 * 60_000);
     const cg = createCoinGeckoClient({ plan: 'demo', apiKey: 'test-key-not-real', fetchFn, budget: createBudget({ file: null }), cacheDir: null, now: () => now, sleep: async () => {} });
     const out = await collect({
       cg, tokens: TOKENS, coinIds, fairRates, now, currentEpoch: epoch.epoch,
@@ -49,7 +49,7 @@ describe('history coverage and market source labels', () => {
     expect(msol.points.filter((p) => p.kind === 'market').every((p) => p.fairRate === null && p.discountPct === null && p.marketSource === 'onchain-pool')).toBe(true);
     const usdc = h('USDC');
     expect(usdc.points.filter((p) => p.kind === 'market').every((p) => p.marketSource === 'aggregate')).toBe(true);
-    expect(usdc.points.at(-1)).toMatchObject({ kind: 'sampled', marketSource: 'onchain-pool', reserveUsd: null });
+    expect(usdc.points.at(-1)).toMatchObject({ kind: 'sampled', marketSource: 'aggregate', reserveUsd: null });
     const jito = h('jitoSOL').points.at(-1)!;
     expect(jito).toMatchObject({ kind: 'sampled', marketSource: 'onchain-pool', reserveUsd: 4_200_000 });
     expect(h('hSOL').points.at(-1)).toMatchObject({ marketSource: 'usd-ratio', reserveUsd: null });
@@ -90,7 +90,9 @@ describe('finding generator', () => {
     expect(readFileSync(w.mdPath, 'utf8').split('\n')[0]).toBe(`# ${f.headline}`);
     const idx = JSON.parse(readFileSync(w.indexPath, 'utf8')) as FindingIndex;
     expect(idx.items).toHaveLength(1);
-    expect(idx.items[0]).toMatchObject({ date: '2026-12-12', symbol: 'jitoSOL', json: 'findings/2026-12-12-jitoSOL.json', md: 'findings/2026-12-12-jitoSOL.md', memoSignature: null, title: f.headline });
+    expect(idx.items[0]).toMatchObject({ date: '2026-12-12', symbol: 'jitoSOL', memoSignature: null, title: f.headline });
+    expect(join(root, 'data', idx.items[0].json)).toBe(w.jsonPath);
+    expect(join(root, 'data', idx.items[0].md)).toBe(w.mdPath);
 
     // A matching devnet attestation is picked up; rerun replaces the index entry instead of duplicating it.
     writeFileSync(join(root, 'data/attest.json'), JSON.stringify({ version: 1, items: [{ date: '2026-12-12', sha256: sha(join(root, 'data/history/2026-12-12.json')), memo: 'm', signature: 'SIG1', cluster: 'devnet', explorerUrl: 'https://explorer.solana.com/tx/SIG1?cluster=devnet' }] }));
@@ -99,6 +101,52 @@ describe('finding generator', () => {
     writeFinding({ root, symbol: 'bSOL' });
     const idx2 = JSON.parse(readFileSync(w2.indexPath, 'utf8')) as FindingIndex;
     expect(idx2.items.map((i) => [i.symbol, i.memoSignature])).toEqual([['bSOL', 'SIG1'], ['jitoSOL', 'SIG1']]);
+  });
+
+  it('uses the memo for the window end date and keeps both versions of a same-day update internally consistent', async () => {
+    const { root } = await liveRoot(3, new Date('2026-12-12T23:30:00Z'));
+    const memo = (signature: string) => ({ memo: 'm', signature, explorerUrl: `https://explorer.solana.com/tx/${signature}?cluster=devnet` });
+    const proof = (date: string, signature: string) => ({ ...memo(signature), date, cluster: 'devnet',
+      sha256: sha(join(root, `data/history/${date}.json`)) });
+    const older = { ...proof('2026-12-12', 'OLDER'), previous: [memo('OLDER2')] };
+    const own = proof('2026-12-13', 'OWN');
+    const attPath = join(root, 'data/attest.json');
+    writeFileSync(attPath, JSON.stringify({ version: 1, items: [older] }));
+    const first = writeFinding({ root, symbol: 'jitoSOL' });
+    const oldIndex = (JSON.parse(readFileSync(first.indexPath, 'utf8')) as FindingIndex).items[0];
+    expect(oldIndex.memoSignature).toBeNull();
+    const cachedJson = readFileSync(first.jsonPath, 'utf8');
+    const cachedMd = readFileSync(first.mdPath, 'utf8');
+    const histPath = join(root, 'data/history/jitoSOL.json');
+    const history = JSON.parse(readFileSync(histPath, 'utf8')) as HistoryFile;
+    history.points = history.points.filter((point) => point.t !== '2026-12-13T00:00:00.000Z');
+    writeFileSync(histPath, JSON.stringify(history));
+    writeFileSync(attPath, JSON.stringify({ version: 1, items: [older, own] }));
+    const revised = writeFinding({ root, symbol: 'jitoSOL' });
+    const item = (JSON.parse(readFileSync(revised.indexPath, 'utf8')) as FindingIndex).items[0];
+    const json = JSON.parse(readFileSync(join(root, 'data', item.json), 'utf8')) as FindingFile;
+    const markdown = readFileSync(join(root, 'data', item.md), 'utf8');
+    expect(item).toMatchObject({ memoSignature: 'OWN', samples: 2, inputs: json.inputs, window: json.window });
+    expect(item.attestations.map((a) => [a.date, a.signature])).toEqual([
+      ['2026-12-12', 'OLDER'], ['2026-12-12', 'OLDER2'], ['2026-12-13', 'OWN'],
+    ]);
+    expect(markdown).toContain(item.headline);
+    expect(markdown).toContain(sha(histPath));
+    expect(markdown).toContain('2026-12-13: https://explorer.solana.com/tx/OWN');
+    expect(readFileSync(first.jsonPath, 'utf8')).toBe(cachedJson);
+    expect(readFileSync(first.mdPath, 'utf8')).toBe(cachedMd);
+
+    const legacyPath = 'findings/2026-12-13-jitoSOL';
+    writeFileSync(join(root, 'data', `${legacyPath}.json`), JSON.stringify(json));
+    writeFileSync(join(root, 'data', `${legacyPath}.md`), 'Out-of-sync text');
+    writeFileSync(revised.indexPath, JSON.stringify({ version: 1, producer: json.producer, items: [
+      { ...item, json: `${legacyPath}.json`, md: `${legacyPath}.md`, memoSignature: 'OLDER', samples: 3 },
+    ] }));
+    expect(repairFindingIndex(root)).toBe(1);
+    const repaired = (JSON.parse(readFileSync(revised.indexPath, 'utf8')) as FindingIndex).items[0];
+    expect(repaired).toEqual(item);
+    expect(readFileSync(join(root, 'data', repaired.md), 'utf8')).toBe(markdown);
+    expect(repairFindingIndex(root)).toBe(0);
   });
 
   it('reports "near fair value" honestly', async () => {

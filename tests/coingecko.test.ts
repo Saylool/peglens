@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { createBudget } from '../src/core/budget';
 import { BudgetExceededError, createCoinGeckoClient, WSOL_MINT, type FetchFn } from '../src/core/coingecko';
 import { decodeFairRate } from '../src/core/fairvalue';
+import { stableMarketView } from '../src/core/compute';
 import { buildReport } from '../src/core/report';
 import { TOKENS } from '../src/core/tokens';
 import { LIVE_PRODUCER, type LatestFile } from '../src/core/types';
@@ -196,11 +197,13 @@ describe('snapshot pipeline on fixtures', () => {
   const coinIds = coinIdMap(TOKENS, JSON.parse(readFileSync(join(CG, 'coin-ids.json'), 'utf8')) as CoinIdsFile);
   const run = (cg = client()) => collect({ cg, tokens: TOKENS, coinIds, fairRates, now: NOW, currentEpoch: epoch.epoch, timing: { epoch: epoch.epoch, slotIndex: epoch.slotIndex, slotsInEpoch: epoch.slotsInEpoch, nowMs: NOW.getTime() }, previousHistory: () => null });
 
-  it('reproduces the committed data-fixtures/latest.json token rows (36 calls from an empty cache)', async () => {
+  it('reproduces fixture token rows with the current stablecoin policy (36 calls from an empty cache)', async () => {
     const cg = client();
     const out = await run(cg);
     const committed = JSON.parse(readFileSync(join(FIX, 'latest.json'), 'utf8')) as LatestFile;
-    expect(out.latest.tokens).toEqual(committed.tokens.map((t) => ({ ...t, image: t.image ?? null })));
+    expect(out.latest.tokens).toEqual(committed.tokens.map((t) => ({
+      ...(t.kind === 'stable' ? stableMarketView(t) : t), image: t.image ?? null,
+    })));
     expect(cg.stats.httpCalls).toBe(36);
     expect(out.histories.map((h) => h.symbol).sort()).toEqual(TOKENS.filter((t) => t.kind !== 'ref').map((t) => t.symbol).sort());
     const hsol = out.latest.tokens.find((t) => t.symbol === 'hSOL')!;
@@ -294,8 +297,10 @@ describe('snapshot pipeline on fixtures', () => {
     const last = out.histories.find((h) => h.symbol === 'jitoSOL')!.points.at(-1)!;
     expect(last).toMatchObject({ kind: 'sampled', marketRate: null, discountPct: null });
     expect(last.fairRate).toBeCloseTo(1.316346, 6);
-    // Stablecoins priced from the fresh token_price response stay current.
-    expect(out.latest.tokens.find((t) => t.symbol === 'USDC')!.stale).toBe(false);
+    // A fresh on-chain token_price cannot replace an expired aggregate stablecoin price.
+    expect(out.latest.tokens.find((t) => t.symbol === 'USDC')).toMatchObject({
+      stale: true, marketPriceUsd: null, discountPct: null,
+    });
   });
 
   it('pools/multi failing entirely: daily discovery quotes are flagged stale, not current', async () => {

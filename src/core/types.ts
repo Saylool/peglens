@@ -17,10 +17,10 @@ export interface VenueQuote { poolAddress: string; dex: string; priceInSol: numb
 export interface TokenSnapshot extends Pick<TokenMeta, 'image'> {
   mint: string; symbol: string; kind: TokenKind;
   fairRate: number | null;              // LST: SOL per token from chain; stable: 1.0 (USD); ref: null
-  marketPriceUsd: number | null;        // CoinGecko onchain token_price
+  marketPriceUsd: number | null;        // Stable: CoinGecko aggregate; LST/ref: on-chain token_price
   aggregatedPriceUsd: number | null;    // CoinGecko /simple/price (may be null if cut)
   marketRateInSol: number | null;       // LST only
-  marketMethod: 'pool-sol-quote' | 'usd-ratio' | 'aggregate-usd-ratio' | 'usd' | null;
+  marketMethod: 'pool-sol-quote' | 'usd-ratio' | 'aggregate-usd-ratio' | 'aggregate-usd' | 'usd' | null;
   discountPct: number | null;           // LST: marketRateInSol/fairRate - 1 (x100); stable: (price - 1)x100
   pricingVenue: VenueQuote | null;      // the pool behind the SOL quote, which may be outside topVenues
   topVenues: VenueQuote[];              // <=3, sorted by reserveUsd desc; reserve < $50k flagged by UI
@@ -42,6 +42,11 @@ export interface DailyFile extends LatestFile {
   frozenReport: { path: string; sha256: string };
 }
 
+export interface DailyArchive {
+  version: 1;
+  dates: string[];
+}
+
 // data/history/<symbol>.json  (one file per token, last 31 days, daily points + sampled points)
 export type MarketSource = 'onchain-pool' | 'usd-ratio' | 'aggregate';
 export interface HistoryPoint {
@@ -56,7 +61,7 @@ export interface HistoryPoint {
 }
 export interface HistoryFile extends SnapshotMetadata { version: 1; mint: string; symbol: string; points: HistoryPoint[]; }
 
-// data/findings/<YYYY-MM-DD>-<symbol>.json
+// data/findings/<revision>/<YYYY-MM-DD>-<symbol>.json
 export interface FindingFile {
   version: 1;
   producer: typeof LIVE_PRODUCER;
@@ -75,10 +80,11 @@ export interface FindingFile {
   inputs: Array<{ path: string; sha256: string }>;
   attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
   headline: string;
+  comparison?: string;
 }
 
 // data/findings/index.json
-export interface FindingIndexItem extends Pick<FindingFile, 'symbol' | 'generatedAt' | 'verdict' | 'samples' | 'window' | 'gapPct' | 'basis' | 'inputs' | 'attestations' | 'headline'> {
+export interface FindingIndexItem extends Pick<FindingFile, 'symbol' | 'generatedAt' | 'verdict' | 'samples' | 'window' | 'gapPct' | 'basis' | 'inputs' | 'attestations' | 'headline' | 'comparison'> {
   date: string;
   title: string;
   json: string;

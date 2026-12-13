@@ -1,5 +1,5 @@
 // Shared helpers for all PegLens pages. Reads only ./data/*.json (see docs/data-contract.md).
-import { LIVE_PRODUCER, type AttestFile, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenMeta, type TokenSnapshot } from '../../src/core/types';
+import { LIVE_PRODUCER, type AttestFile, type DailyArchive, type FindingIndex, type HistoryFile, type LatestFile, type SampleFindingIndex, type TokenMeta, type TokenSnapshot } from '../../src/core/types';
 
 export const CG_URL = 'https://www.coingecko.com/en/api';
 export const MIN_RESERVE_USD = 50_000;
@@ -14,7 +14,16 @@ async function getJson<T>(path: string): Promise<T> {
 }
 export const loadLatest = () => getJson<LatestFile>('latest.json');
 export const loadHistory = (symbol: string) => getJson<HistoryFile>(`history/${encodeURIComponent(symbol)}.json`);
+export async function loadStableHistory(symbol: string): Promise<HistoryFile> {
+  const history = await loadHistory(symbol);
+  return { ...history, points: history.points.filter((point) => point.marketSource === 'aggregate') };
+}
 export const loadAttest = () => getJson<AttestFile>('attest.json').catch(() => ({ version: 1, items: [] }) as AttestFile);
+export async function loadArchive(): Promise<string[]> {
+  const archive = await getJson<DailyArchive>('archive.json').catch(() => null);
+  return archive?.version === 1 && Array.isArray(archive.dates)
+    ? archive.dates.filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)) : [];
+}
 export async function loadReport(path: string | undefined): Promise<{ href: string; text: string } | null> {
   if (!path) return null;
   const href = base() + path;
@@ -80,9 +89,9 @@ export function thin(t: TokenSnapshot): boolean {
 }
 
 export function attribution(): HTMLElement {
-  const a = el('a', { href: CG_URL, target: '_blank', rel: 'noopener' }, 'Data by Coingecko API');
-  a.className = 'attr';
-  return a;
+  const logo = new URL('../coingecko-symbol.png', new URL(base(), document.baseURI));
+  return el('a', { href: CG_URL, class: 'attr attribution', target: '_blank', rel: 'noopener' },
+    el('img', { src: logo.href, alt: '', width: '16', height: '16' }), 'Data powered by CoinGecko API');
 }
 
 /** Copy text to the clipboard; falls back to execCommand when the async API is unavailable. */
@@ -91,9 +100,15 @@ export async function copyText(text: string): Promise<void> {
   const ta = el('textarea', { style: 'position:fixed;opacity:0' }) as HTMLTextAreaElement;
   ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
 }
-export function copyButton(label: string, getText: () => string): HTMLButtonElement {
+export function copyButton(label: string, getText: () => string | null | Promise<string | null>): HTMLButtonElement {
   const b = el('button', { type: 'button', class: 'btn' }, label) as HTMLButtonElement;
-  b.addEventListener('click', async () => { await copyText(getText()); b.textContent = 'Copied!'; b.classList.add('done'); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 1600); });
+  b.addEventListener('click', async () => {
+    const content = await getText();
+    if (content !== null) await copyText(content);
+    b.textContent = content === null ? 'Report unavailable' : 'Copied!';
+    b.classList.toggle('done', content !== null);
+    setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 1600);
+  });
   return b;
 }
 /** Mark snapshots older than STALE_AGE_MIN. */
@@ -147,7 +162,8 @@ export function nav(active: string): void {
 export function footer(latest: LatestFile | null): void {
   const f = $('#foot');
   if (!f) return;
-  f.replaceChildren(el('div', { class: 'sources' }, attribution(), el('span', {}, 'On-chain data: Solana mainnet')));
+  f.replaceChildren(el('div', { class: 'sources' }, attribution(), el('span', {}, 'On-chain data: Solana mainnet'),
+    el('a', { class: 'attr', href: 'https://github.com/Saylool/peglens', target: '_blank', rel: 'noopener' }, 'GitHub')));
   if (latest) {
     const a = ageText(latest.generatedAt);
     f.append(el('span', {}, `Snapshot ${latest.generatedAt.replace('T', ' ').slice(0, 16)} UTC (${a.text}) · epoch ${latest.currentEpoch}`));
@@ -175,7 +191,7 @@ export function sampleBanner(d: LatestFile | null): HTMLElement | null {
 
 export const methodLabel = (m: string | null): string =>
   m === 'pool-sol-quote' ? 'pool LST/SOL quote' : m === 'usd-ratio' ? 'LST/wSOL USD ratio'
-    : m === 'aggregate-usd-ratio' ? 'aggregate LST/SOL USD ratio' : m === 'usd' ? 'USD price' : 'n/a';
+    : m === 'aggregate-usd-ratio' ? 'aggregate LST/SOL USD ratio' : m === 'aggregate-usd' ? 'CoinGecko aggregate USD' : m === 'usd' ? 'USD price' : 'n/a';
 
 export const isUsdRatio = (m: TokenSnapshot['marketMethod']): boolean => m === 'usd-ratio' || m === 'aggregate-usd-ratio';
 
@@ -210,15 +226,19 @@ export async function loadFindings() {
       const href = findingHref(path);
       return href ? [{ label: path, href }] : [];
     });
-    const attestation = item.attestations.find((attest) => attest.signature === item.memoSignature && attest.dailySha256Matches);
+    // Cached indexes can still carry the previous day's memoSignature.
+    const attestations = item.attestations.filter((proof) => proof.explorerUrl.startsWith('https://'));
+    const ownDay = attestations.filter((proof) => proof.date === item.date && proof.dailySha256Matches);
+    const primary = ownDay.find((proof) => proof.signature === item.memoSignature) ?? ownDay[0];
     return {
       date: item.date, symbol: item.symbol, meanGap: gapPct.mean, hours: window.hours, samples: item.samples,
       id: `finding-${item.date}-${item.symbol}`,
-      title: item.title, summary, inputs, sample,
+      title: item.title, summary, comparison: item.comparison, inputs, sample,
       permalink: `./reports.html#${sym(`finding-${item.date}-${item.symbol}`)}`,
       json: sample ? null : findingHref(item.json),
       report: sample ? null : findingHref(item.md),
-      memo: attestation?.explorerUrl.startsWith('https://') ? attestation.explorerUrl : null,
+      attestations: primary ? [primary, ...attestations.filter((proof) => proof !== primary)] : attestations,
+      primarySignature: primary?.signature,
     };
   });
 }

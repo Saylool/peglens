@@ -113,7 +113,7 @@ reserveUsd: number | null;          // sampled points: reserve of the pool behin
 // A live TokenSnapshot may also use marketMethod 'aggregate-usd-ratio' for a fallback LST/SOL ratio
 // from the LST and SOL USD prices in the same /simple/price response. pricingVenue is null.
 
-// --- data/findings/<YYYY-MM-DD>-<symbol>.json (+ .md), written by `npm run finding` (scripts/finding.ts)
+// --- data/findings/<revision>/<YYYY-MM-DD>-<symbol>.json (+ .md), written by `npm run finding`
 interface FindingFile {
   version: 1; producer: 'peglens-snapshot/v1'; generatedAt: string; symbol: string; mint: string;
   verdict: 'discount' | 'premium' | 'near-fair-value';   // near-fair-value when every |gap| < nearFairPct
@@ -127,6 +127,7 @@ interface FindingFile {
   inputs: Array<{ path: string; sha256: string }>;       // history file, latest.json, daily file(s), frozen report(s); sha at finding time
   attestations: Array<{ date: string; signature: string; explorerUrl: string; dailySha256Matches: boolean }>;
   headline: string;                                      // one plain sentence, same text as the .md title line
+  comparison?: string;                                  // from paired timestamps with peer history hashes, or the final snapshot only
 }
 ```
 ```ts
@@ -136,14 +137,17 @@ interface FindingIndexItem {
   date: string;                 // UTC day of the last sample (window.to)
   symbol: string;
   title: string;                // = headline
-  json: string; md: string;     // paths relative to data/: 'findings/<date>-<symbol>.json' / '.md'
-  memoSignature: string | null; // devnet memo signature whose daily-file hash matches, else null
+  json: string; md: string;     // immutable paths relative to data/, with the same revision directory
+  memoSignature: string | null; // matching memo for the UTC day in date, else null
   // summary copied from the FindingFile (same field names as web/dev-sample/findings/index.json items):
   generatedAt: string; verdict: 'discount' | 'premium' | 'near-fair-value'; samples: number;
   window: FindingFile['window']; gapPct: FindingFile['gapPct']; basis: FindingFile['basis'];
-  inputs: FindingFile['inputs']; attestations: FindingFile['attestations']; headline: string;
+  inputs: FindingFile['inputs']; attestations: FindingFile['attestations']; headline: string; comparison?: string;
 }
 ```
 - Served paths: `npm run dev` and `vite build` expose the root `data/` folder at `/data/` (dist/data on build), excluding `cache/`, `budget.json*` and `.legacy-*`. `npm run demo` serves `data-fixtures/` there instead.
+- Finding revisions are written before the index is replaced. Follow the index for the matching JSON and Markdown. Older revisions remain available to readers with a cached index.
+- `data/archive.json` lists the UTC dates with both a frozen daily JSON and report.
+- Stablecoin `marketMethod: 'aggregate-usd'` identifies the CoinGecko aggregate used for `marketPriceUsd` and the deviation. A missing aggregate gives a null market price and deviation. Stablecoin `topVenues` contains screened reserve context. Stablecoin history uses aggregate points.
 
 `image` is the HTTPS token image URL from CoinGecko's included token resources, matched by exact mint. It reuses the cached `tokenPools` and `poolsMulti` results and adds zero calls. A new snapshot writes `null` when no image is available. Older or sample files may omit the field. The web UI falls back to initials when the URL is unavailable or fails to load.

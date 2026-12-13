@@ -313,6 +313,7 @@ tr.click:hover, tr.click:focus-within { background: color-mix(in srgb, var(--acc
 .history-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 
 .attr { color: var(--mute); font-size: 12px; text-decoration-color: var(--axis); }
+.attribution { display: inline-flex; gap: 5px; align-items: center; }
 .cardfoot, .links2, .row, .sources {
   display: flex;
   flex-wrap: wrap;
@@ -364,7 +365,7 @@ tr.click:hover, tr.click:focus-within { background: color-mix(in srgb, var(--acc
   resize: vertical;
 }
 .report-detail, .section-body { border-block: 1px solid var(--line); padding: 9px 0; }
-pre.report { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--sans); margin: 10px 0 0; }
+pre.report { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 var(--sans); margin: 10px 0 0; max-height: 13em; overflow: auto; }
 summary { cursor: pointer; }
 summary:hover { color: var(--accent); }
 .finding { padding-block: 8px; }
@@ -449,6 +450,7 @@ body.embed { max-width: 440px; margin: 0 auto; padding: 11px; }
   .table-hint { display: block; }
 }
 @media (max-width: 640px) {
+  .share .code { min-height: 6.5em; }
   #nav { min-height: 51px; gap: 6px; }
   .brand { font-size: 17px; gap: 5px; }
   .nav-actions, .links { gap: 10px; }
@@ -466,6 +468,10 @@ body.embed { max-width: 440px; margin: 0 auto; padding: 11px; }
   th, td { padding: 8px; }
   .market-table { min-width: 740px; }
   .micro-bar { width: 48px; }
+  .stable-table { min-width: 0; }
+  .stable-table :is(th, td) { padding-inline: 6px; white-space: normal; }
+  .stable-table .micro-bar { display: none; }
+  .stable-table .disc { min-width: 0; }
   .pick { margin-bottom: 16px; }
   .pick a { font-size: 12px; }
   .metrics { margin-bottom: 15px; }
@@ -548,7 +554,7 @@ body.embed { max-width: 440px; margin: 0 auto; padding: 11px; }
 .heatmap .section-heading { margin: 0 0 11px; }
 .heat-panel { display: grid; gap: 8px; }
 .heat-scroll { overflow-x: auto; scroll-padding-inline-start: 71px; }
-.heat-scroll table { min-width: 590px; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.heat-scroll table { min-width: calc(72px + var(--heat-columns) * 17px); table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
 .heat-scroll :is(th, td) { text-align: center; border: 0; padding: 0; }
 .heat-scroll thead th { height: 21px; font-size: 10px; text-align: left; }
 .heat-scroll thead th:last-child span { float: right; }

@@ -50,6 +50,7 @@ export default defineConfig({
         stables: resolve(__dirname, 'web/stables.html'),
         method: resolve(__dirname, 'web/method.html'),
         reports: resolve(__dirname, 'web/reports.html'),
+        embedAlias: resolve(__dirname, 'web/embed.html'),
         embed: resolve(__dirname, 'web/embed/index.html'),
       },
     },

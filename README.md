@@ -4,13 +4,13 @@ PegLens compares Solana liquid staking token (LST) market prices with on-chain r
 
 [Open the live board](https://saylool.github.io/peglens/) · [Method](https://saylool.github.io/peglens/method.html) · [Latest findings](https://saylool.github.io/peglens/reports.html#findings)
 
-- **Finding, 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain reference rate in six direct SOL pool observations over 3.7 hours (15:17–18:58 UTC). Pool reserve was $1.49M at the last observation. [Finding](https://saylool.github.io/peglens/reports.html#finding-2026-12-12-bbSOL) · [Observation data](https://raw.githubusercontent.com/Saylool/peglens/298b703d4d25c3802eebb277e83b8e4b143271a6/data/findings/2026-12-12-bbSOL.json)
-- **On-network proof.** [12 Dec 2026 SPL Memos on Solana devnet](#on-network-proof)
+- **Recorded finding · 13 Dec 2026.** mSOL averaged **18.42 bps below** its on-chain fair value from 15:17 UTC on 12 Dec to 08:37 UTC on 13 Dec (17.3 h, 11 direct SOL pool snapshots). The last pool reported $966,418 in reserve. [Published index at capture](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/index.json) · [mSOL observations](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/2026-12-13-mSOL.json)
+- **Earlier finding · 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain fair value from 15:17 to 19:48 UTC (4.5 h, 8 direct SOL pool snapshots). The last pool reported $1,488,529 in reserve. [bbSOL observations](https://github.com/Saylool/peglens/blob/894d06a457c62183c0de6fdadbfbf5d580e7d0fb/data/findings/2026-12-12-bbSOL.json)
+- **On-network proof.** [12 and 13 Dec 2026 SPL Memos on Solana devnet](#on-network-proof)
 
 PegLens is an original project built for the Superteam × CoinGecko Long Tail Hackathon, Analytics, Data & Media track. Its first commit was on 12 Dec 2026, within the build window that opened on 1 Dec 2026. [First commit](https://github.com/Saylool/peglens/commit/7d60a43) · [Track rules](https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data)
 
-- **Samet gate · Demo video (up to 3 min)** — add the public video URL before submission.
-- **Samet gate · X post** — add the published post URL before submission.
+<!-- Submission links (replace with the published URLs) | Demo video | X post -->
 
 ## On-network proof
 
@@ -18,19 +18,22 @@ The public `attest.json` index is the source of truth for recorded daily proofs.
 
 | UTC date | Solana devnet transactions |
 |---|---|
-| 2026-12-12 | [Original memo](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v&#55;7oKUVRqhbDPXd?cluster=devnet) · [Second memo](https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G&#57;DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet) |
+| 2026-12-12 | [Original memo](https://explorer.solana.com/tx/4BuiwX4go4S4BiRrhsa7msazyuwzmMwQnjUHwGjhu8yANsPxEAmTuwRxh8kRJVVXDfBuLxnb3v77oKUVRqhbDPXd?cluster=devnet) · [Second memo](https://explorer.solana.com/tx/4nQ5NcXD242DbW4WLdvVSExZoN6G9DXeasfwGERTZTTSsnmKWKNUZVMQojRhi4atiUfyWacBM5ga4fcQb8mupfDb?cluster=devnet) |
+| 2026-12-13 | [Daily memo](https://explorer.solana.com/tx/m9tFs7XF7ViPefzUeSc1vi4onxh9myRWSF9U6bZQThMMCsfWjMEAxAcUaZWByFkyqpwGa252bCsspNupGksSAtK?cluster=devnet) |
 
 A ranking-policy change altered the top-three preview, and the old retry check sent a second memo for the same frozen file and SHA-256.
 
 Devnet attester public key: `6YjvA5REe2DBB6rkqcaEh59WXPoMJ4krpzT6YmvQpc5g`. From this checkout, run:
 
 ```bash
-npm ci && npm run verify -- 2026-12-12 --published
+npm ci && npm run verify -- 2026-12-13 --published
 ```
 
-This downloads the daily file and attestation index from the public `data` branch and checks the file’s SHA-256, date and transaction signer against a recorded memo on devnet. Pass `--signature <signature>` to check a specific signature from the index. The daily file also contains the frozen report’s SHA-256. The memo proves which file was recorded. The finding above uses later direct pool observations. See the pricing correction for the frozen file. [12 Dec correction](#known-issues)
+This downloads the daily file and attestation index from the public `data` branch and checks the file’s SHA-256, date and transaction signer against a recorded memo on devnet. Pass `--signature <signature>` to check a specific signature from the index. The daily file also contains the frozen report’s SHA-256. The memo records the frozen daily file. The findings above use a series of direct pool observations. [12 Dec correction](#known-issues)
 
 ## Screenshots
+
+Captured from the app using the published 13 Dec 2026, 08:37 UTC dataset linked above.
 
 | Board | Token page |
 |---|---|
@@ -58,19 +61,19 @@ Open the local URL printed by the command. The demo shows a **Sample data** bann
 
 To collect data with your own [CoinGecko API key](https://www.coingecko.com/en/api), copy `.env.example` to `.env` and set `COINGECKO_API_KEY`. Set `CG_PLAN=pro` for a Pro key. Run `npm run snapshot`, then `npm run dev`. `SOLANA_RPC_URL` defaults to the public mainnet RPC. `DEVNET_ATTESTER_KEY` is optional and is only needed to publish a new memo from your own funded devnet account.
 
-## How Coingecko API is used
+## How CoinGecko API is used
 
-GitHub Actions targets a 30-minute snapshot cadence and publishes the resulting JSON on the `data` branch. Pages reads the public files. API credentials stay with the snapshot job. The app’s call budget caps requests at 250 per UTC day and can serve cached data with a stale flag.
+GitHub Actions schedules snapshots roughly every 30 minutes at :07 and :37 UTC. Gaps are possible. JSON is published on the `data` branch and served through GitHub Pages. API credentials stay with the snapshot job. The app’s call budget caps requests at 250 per UTC day and can serve cached data with a stale flag.
 
 | API data | Use |
 |---|---|
 | On-chain token prices | Batched USD prices for 8 LSTs, 4 stablecoins and wSOL |
 | Token pools and multi-pool data | LST/SOL spot observations, pool reserves and reported 24 h volume |
-| Simple Price | Coin-level aggregate USD prices, cross-rate check and fallback |
+| Simple Price | Stablecoin peg prices, LST/SOL cross-rate check and fallback |
 | Pool OHLCV and coin Market Chart | Up to 30 days of daily market data, by pool or aggregate pricing basis |
 | Coins List | Map mints to CoinGecko coin IDs |
 
-[Data by Coingecko API](https://www.coingecko.com/en/api). The same linked credit appears in the footer of each app page and embed.
+[<img src="web/public/coingecko-symbol.png" alt="" width="18" height="18"> Data powered by CoinGecko API](https://www.coingecko.com/en/api)
 
 ## How Solana is used
 

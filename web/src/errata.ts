@@ -19,9 +19,9 @@ export const erratumBadge = () => el('span', { class: 'tag erratum' }, 'Erratum'
 
 const fixUrl = (erratum: Erratum) => `https://github.com/Saylool/peglens/commit/${erratum.fixCommit}`;
 
-export function erratumNote(erratum: Erratum): HTMLElement {
+export function erratumNote(erratum: Erratum, showDate = true): HTMLElement {
   return el('details', { class: 'erratum-note' },
-    el('summary', {}, erratumBadge(), ' ', el('time', { datetime: erratum.date }, erratum.date), ' · Venue prices corrected'),
+    el('summary', {}, ...(showDate ? [erratumBadge(), ' ', el('time', { datetime: erratum.date }, erratum.date), ' · '] : []), 'Venue prices corrected'),
     el('p', {}, erratum.summary),
     el('a', { class: 'attr', href: fixUrl(erratum), target: '_blank', rel: 'noopener' }, 'Venue selection fix'),
   );

@@ -1,6 +1,6 @@
 import type { Attestation, LatestFile, TokenSnapshot } from '../../src/core/types';
 import { ageText, bps, deviationTone, el, findingHref, inBps, loadFindings, STALE_AGE_MIN, sym, tokenLogo, usd, utcTime } from './lib';
-import { pricingVenue } from '../../src/core/compute';
+import { pricingVenue, snapshotComparison } from '../../src/core/compute';
 
 const TOLERANCE_BPS = 10;
 
@@ -26,13 +26,15 @@ export function currentInsight(latest: LatestFile, ranked: (TokenSnapshot & { di
     basis = 'Direct SOL pool quotes compared with on-chain reference rates.';
   }
   const finding = el('div', { class: 'insight-finding', hidden: '' });
+  const pair = snapshotComparison(ranked);
+  const comparison = pair ? (lead?.symbol === 'mSOL' ? pair.peers : `${pair.focus} ${pair.peers}`) : null;
   const card = el('section', { class: 'insight', 'aria-labelledby': 'insight-title', 'data-insight': '' },
     el('div', { class: 'insight-main' },
       el('div', { class: 'insight-kicker' }, lead ? tokenLogo(lead) : null, label,
         el('span', { class: 'meta' }, utcTime(latest.generatedAt)),
         timeLabel ? el('span', { class: 'status' }, timeLabel) : null),
       el('h2', { id: 'insight-title' }, ...headline),
-      el('p', { class: 'meta' }, basis), links),
+      el('p', { class: 'meta' }, basis), comparison ? el('p', { class: 'meta' }, comparison) : null, links),
     finding);
   return { card, links, finding };
 }

@@ -2,7 +2,7 @@
 // LST discount = market LST/SOL rate / fair rate - 1 (in %); stablecoin deviation = price - 1 (in %).
 import type { FairRate, HistoryPoint, TokenMeta, TokenSnapshot, VenueQuote } from './types';
 import type { Pool, TokenPrice } from './coingecko';
-import { WSOL_MINT } from './tokens';
+import { TOKENS, WSOL_MINT } from './tokens';
 
 /** Below this pool reserve the SOL quote is treated as thin (UI flags it; see SPEC risk 2). */
 export const MIN_RESERVE_USD = 50_000;
@@ -38,6 +38,32 @@ export function rankLstQuotes(tokens: TokenSnapshot[]) {
   return { ranked: ranked.sort((a, b) => a.discountPct - b.discountPct), indicative, unavailable };
 }
 
+export function isSplPeer(symbol: string): boolean {
+  const program = TOKENS.find((token) => token.symbol === symbol)?.program;
+  return program === 'spl' || program === 'sanctum-single' || program === 'sanctum-multi';
+}
+
+/** Require a cluster of at least three peers and a gap of at least 5 bps past its widest discount. */
+export function compareLstDiscounts(
+  focus: { symbol: string; discountPct: number } | undefined,
+  peers: { symbol: string; discountPct: number }[],
+) {
+  if (!focus || peers.length < 3) return null;
+  const discounts = peers.map((peer) => -peer.discountPct * 100);
+  const low = Math.min(...discounts);
+  const high = Math.max(...discounts);
+  const gap = -focus.discountPct * 100;
+  if (low <= 0 || high - low > 10 || gap - high < 5) return null;
+  return {
+    focus: `${focus.symbol} was ${gap.toFixed(1)} bps below its on-chain rate.`,
+    peers: `The SPL/Sanctum peers (${peers.map((peer) => peer.symbol).join(', ')}) were ${low.toFixed(1)}–${high.toFixed(1)} bps below their on-chain rates.`,
+  };
+}
+
+export function snapshotComparison(ranked: ReturnType<typeof rankLstQuotes>['ranked']) {
+  return compareLstDiscounts(ranked.find((token) => token.symbol === 'mSOL'), ranked.filter((token) => isSplPeer(token.symbol)));
+}
+
 export function isDirectPoolSample(point: HistoryPoint, minReserve = MIN_RESERVE_USD): point is HistoryPoint & {
   fairRate: number; marketRate: number; discountPct: number; reserveUsd: number;
 } {
@@ -58,6 +84,28 @@ export function discountPct(marketRateInSol: number | null, fairRate: number | n
 export function stableDeviationPct(priceUsd: number | null): number | null {
   if (priceUsd === null || !Number.isFinite(priceUsd)) return null;
   return round4((priceUsd - 1) * 100);
+}
+
+export function isScreenedStablePool(venue: VenueQuote, aggregateUsd: number | null): boolean {
+  const { reserveUsd, volume24hUsd, priceUsd } = venue;
+  return reserveUsd !== null && Number.isFinite(reserveUsd) && reserveUsd >= MIN_RESERVE_USD
+    && volume24hUsd !== null && Number.isFinite(volume24hUsd) && volume24hUsd >= Math.max(100, reserveUsd / 10_000)
+    && priceUsd !== null && Number.isFinite(priceUsd) && priceUsd > 0
+    && (aggregateUsd === null || Math.abs(priceUsd / aggregateUsd - 1) <= 0.0025);
+}
+
+/** Stablecoin cards and reports can also use this on data published before the aggregate pricing policy. */
+export function stableMarketView(token: TokenSnapshot): TokenSnapshot {
+  const aggregate = token.aggregatedPriceUsd;
+  const price = aggregate !== null && Number.isFinite(aggregate) && aggregate > 0 ? aggregate : null;
+  return {
+    ...token,
+    marketPriceUsd: price,
+    marketMethod: price === null ? null : 'aggregate-usd',
+    discountPct: stableDeviationPct(price),
+    topVenues: token.topVenues.filter((venue) => isScreenedStablePool(venue, price)),
+    stale: price === null,
+  };
 }
 
 /** Price of `mint` in SOL from a pool that pairs it with wSOL (either orientation); null for other pairs. */
@@ -174,11 +222,13 @@ export function buildToken(i: SnapshotInputs): TokenResult {
       marketStale,
     };
   }
-  const tv = topVenues(venues);
   if (token.kind === 'stable') {
-    return { snapshot: { ...base, topVenues: tv, pricingVenue: null, fairRate: 1, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: stableDeviationPct(marketPriceUsd), stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
+    const snapshot = stableMarketView({ ...base, topVenues: venues, pricingVenue: null, fairRate: 1,
+      marketRateInSol: null, marketMethod: null, discountPct: null, stale: true });
+    snapshot.topVenues = topVenues(snapshot.topVenues);
+    return { snapshot, pricingPool: null, marketStale: snapshot.stale };
   }
-  return { snapshot: { ...base, topVenues: tv, pricingVenue: null, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
+  return { snapshot: { ...base, topVenues: topVenues(venues), pricingVenue: null, fairRate: null, marketRateInSol: null, marketMethod: marketPriceUsd === null ? null : 'usd', discountPct: null, stale: i.priceStale }, pricingPool: null, marketStale: i.priceStale };
 }
 
 export function buildTokenSnapshot(i: SnapshotInputs): TokenSnapshot { return buildToken(i).snapshot; }
@@ -190,7 +240,8 @@ export function selectPoolsForMulti(poolsByMint: Map<string, Pool[]>, tokens: To
   for (const t of tokens) {
     const v = allVenues(poolsByMint.get(t.mint) ?? [], t.mint);
     if (t.kind === 'lst') add(marketRateLst(v, null, null).poolAddress);
-    for (const x of v.slice(0, perToken)) add(x.poolAddress);
+    const eligible = t.kind === 'stable' ? v.filter((venue) => isScreenedStablePool(venue, null)) : v;
+    for (const x of eligible.slice(0, perToken)) add(x.poolAddress);
   }
   return out.slice(0, 30);
 }

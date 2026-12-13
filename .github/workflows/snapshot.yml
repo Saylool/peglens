@@ -2,7 +2,7 @@ name: snapshot
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 # One run at a time; a newer run waits instead of cancelling a half-written commit.
@@ -65,6 +65,7 @@ jobs:
       - name: Generate finding when live samples are available
         run: |
           set -euo pipefail
+          npm run finding -- --repair-index
           ready=$(node --import tsx <<'JS'
           const { isLiveJson, readJson } = require('./scripts/snapshot.ts');
           const latest = readJson('data/latest.json');

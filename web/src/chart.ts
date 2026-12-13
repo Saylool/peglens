@@ -31,7 +31,6 @@ export function prepareHistory(h: HistoryFile) {
 
 type Prepared = ReturnType<typeof prepareHistory>;
 const isModeled = (p: HistoryPoint) => p.kind === 'modeled';
-export const isAggregate = (p: HistoryPoint) => /aggregat|market_chart|coins|simple/i.test(p.marketSource ?? '');
 const xy = (points: HistoryPoint[], y: (p: HistoryPoint) => number | null) => points.map((p) => ({ x: ms(p), y: y(p) }));
 const gapBps = (p: HistoryPoint) => p.discountPct === null ? null : inBps(p.discountPct);
 
@@ -234,19 +233,16 @@ export function rateChart(canvas: HTMLCanvasElement, { pts, anchors }: Prepared)
   });
 }
 
-/** Stablecoin aggregate stretches are dashed and visually distinct from Solana pool observations. */
+/** Stablecoin chart of CoinGecko aggregate USD prices against one dollar. */
 export function stableChart(canvas: HTMLCanvasElement, h: HistoryFile): Chart {
-  const accent = cssVar('--accent'), modeled = cssVar('--modeled');
+  const accent = cssVar('--accent');
   const pts = ordered(h);
   const options = chartOptions(pts, true, true);
-  const aggregateSegment = ({ p0DataIndex, p1DataIndex }: { p0DataIndex: number; p1DataIndex: number }) =>
-    isAggregate(pts[p0DataIndex]) || isAggregate(pts[p1DataIndex]);
   return new Chart(canvas, {
     type: 'line',
     data: { datasets: [{ label: h.symbol, data: xy(pts, gapBps), borderColor: accent, borderWidth: 1.8,
       pointRadius: ({ dataIndex }) => dataIndex === pts.length - 1 ? 2.5 : 0,
-      pointBackgroundColor: ({ dataIndex }) => isAggregate(pts[dataIndex]) ? modeled : accent,
-      segment: { borderDash: (c) => aggregateSegment(c) ? [5, 4] : [], borderColor: (c) => aggregateSegment(c) ? modeled : accent } }] },
+      pointBackgroundColor: accent }] },
     plugins: [chartInspector(pts, gapBps, `${h.symbol} deviation from $1.00`, { stable: true, crosshair: true })],
     options,
   });

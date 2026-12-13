@@ -1,13 +1,14 @@
 import type { HistoryFile, TokenSnapshot } from '../../src/core/types';
-import { bps, cssVar, deviationTone, el, inBps, loadHistory, methodLabel, num, pricingPool, sym, timestamp, tokenLogo, usd } from './lib';
+import { bps, cssVar, deviationTone, el, inBps, loadHistory, loadStableHistory, methodLabel, num, pricingPool, sym, timestamp, tokenLogo, usd } from './lib';
 import { inspectPoint } from './observation';
 import { FINDING_WINDOW_MS, isDirectPoolSample } from '../../src/core/compute';
 
 interface RecentPoint { time: number; gap: number }
 
 export async function tokenHistories(tokens: TokenSnapshot[]): Promise<Map<string, HistoryFile>> {
-  const entries = await Promise.all(tokens.map(({ symbol }) =>
-    loadHistory(symbol).then((history) => [[symbol, history] as const]).catch(() => [])));
+  const entries = await Promise.all(tokens.map(({ symbol, kind }) =>
+    (kind === 'stable' ? loadStableHistory(symbol) : loadHistory(symbol))
+      .then((history) => [[symbol, history] as const]).catch(() => [])));
   return new Map(entries.flat());
 }
 
@@ -77,7 +78,7 @@ export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoi
         ['Fair rate', stable ? '$1.00' : `${num(t.fairRate, 6)} SOL`],
         ['Market rate', stable ? `$${num(t.marketPriceUsd, 6)}` : `${num(t.marketRateInSol, 6)} SOL`],
         ['Deviation', `${bps(gap)} bps`],
-        [stable ? 'Deepest pool' : 'Pricing pool', pool ? `${pool.dex} · ${usd(reserve)}` : 'Unavailable'],
+        [stable ? 'Deepest screened pool' : 'Pricing pool', pool ? `${pool.dex} · ${usd(reserve)}` : 'Unavailable'],
         ['Basis', methodLabel(t.marketMethod)],
       ]);
       track.append(dot);
@@ -93,8 +94,8 @@ export function pegStrip(tokens: TokenSnapshot[], history: Map<string, RecentPoi
     tokens.length ? el('div', { class: 'peg-key' },
       el('span', {}, el('i', { class: 'key-dot neg' }), 'Discount'),
       el('span', {}, el('i', { class: 'key-dot pos' }), 'Premium'),
-      el('span', {}, el('i', { class: 'key-dot sizing' }), 'Size = pool reserve'),
-      sizes.some((size) => size === null) ? el('span', {}, el('i', { class: 'key-dot open' }), 'No pricing pool') : null,
+      el('span', {}, el('i', { class: 'key-dot sizing' }), stable ? 'Size = screened pool reserve' : 'Size = pool reserve'),
+      sizes.some((size) => size === null) ? el('span', {}, el('i', { class: 'key-dot open' }), stable ? 'No qualifying pool' : 'No pricing pool') : null,
       rangePresent ? el('span', {}, el('i', { class: 'key-range' }), '24h sampled range') : null,
       stable ? null : el('span', {}, 'Ranked SOL pool quotes')) : null);
   document.querySelector('#peg')?.replaceWith(strip);

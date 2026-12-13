@@ -1,14 +1,14 @@
 // Repeatable finding from live snapshots. Usage: npm run finding [-- <symbol>] [-- --near 0.1]
 // Reads data/history/<symbol>.json (live sampled points only) + data/latest.json + daily files + attest.json,
-// writes data/findings/<date>-<symbol>.json and .md. With no symbol it picks the liquid LST with the most
+// publishes a revision of the finding JSON and Markdown through index.json. With no symbol it picks the liquid LST with the most
 // usable samples (ties: largest mean |gap|). Refuses SAMPLE or unsigned data.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FINDING_WINDOW_MS, isDirectPoolSample, MIN_RESERVE_USD, pricingVenue } from '../src/core/compute';
+import { compareLstDiscounts, FINDING_WINDOW_MS, isDirectPoolSample, isSplPeer, MIN_RESERVE_USD, pricingVenue, rankLstQuotes } from '../src/core/compute';
 import { LIVE_PRODUCER, type AttestFile, type FindingFile, type FindingIndex, type FindingIndexItem, type HistoryFile, type HistoryPoint, type LatestFile } from '../src/core/types';
-import { isLiveJson, isSampleJson } from './snapshot';
+import { isLiveJson, isSampleJson, readJson } from './snapshot';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const NEAR_FAIR_PCT = 0.1;
@@ -18,6 +18,8 @@ export class FindingError extends Error {}
 const sha = (p: string) => createHash('sha256').update(readFileSync(p)).digest('hex');
 const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
 const fmt = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(2)}%`;
+const meanGap = (points: { discountPct: number }[]) =>
+  points.reduce((sum, point) => sum + point.discountPct, 0) / points.length;
 
 function readLive<T>(path: string, what: string): T {
   if (!existsSync(path)) throw new FindingError(`${what} not found: ${path}`);
@@ -49,13 +51,14 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
   const latestPath = resolve(data, 'latest.json');
   const latest = readLive<LatestFile>(latestPath, 'data/latest.json');
   const lsts = latest.tokens.filter((t) => t.kind === 'lst');
-  const candidates = (opts.symbol ? lsts.filter((t) => t.symbol.toLowerCase() === opts.symbol!.toLowerCase()) : lsts).map((t) => {
+  const histories = lsts.map((t) => {
     const path = resolve(data, 'history', `${t.symbol}.json`);
     if (!existsSync(path)) return null;
     const h = readLive<HistoryFile>(path, `data/history/${t.symbol}.json`);
     const s = usableSamples(h, latest.generatedAt);
     return { t, path, s, meanAbs: s.reduce((a, p) => a + Math.abs(p.discountPct), 0) / Math.max(1, s.length) };
   }).filter((c): c is NonNullable<typeof c> => c !== null);
+  const candidates = opts.symbol ? histories.filter(({ t }) => t.symbol.toLowerCase() === opts.symbol!.toLowerCase()) : histories;
   if (opts.symbol && candidates.length === 0) throw new FindingError(`no LST history for ${opts.symbol}`);
   const ok = candidates.filter((c) => c.s.length >= 2).sort((a, b) => b.s.length - a.s.length || b.meanAbs - a.meanAbs);
   if (ok.length === 0) throw new FindingError(`need >= 2 live sampled points in the last 24 h from liquid SOL pools (reserve >= $${MIN_RESERVE_USD.toLocaleString('en-US')}) for ${opts.symbol ?? 'any LST'}; run npm run snapshot again later`);
@@ -64,7 +67,7 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
   const gaps = s.map((p) => p.discountPct);
   const first = s[0], last = s[s.length - 1];
   const hours = (Date.parse(last.t) - Date.parse(first.t)) / 3_600_000;
-  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+  const mean = meanGap(s);
   const verdict: FindingFile['verdict'] = gaps.every((g) => Math.abs(g) < near) ? 'near-fair-value' : mean < 0 ? 'discount' : 'premium';
   const pv = last.t === latest.generatedAt && !t.stale ? pricingVenue(t) : null;
 
@@ -77,13 +80,21 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
     const frozen = resolve(data, 'report', `${d}.md`);
     if (existsSync(frozen)) inputs.push(frozen);
   }
-  const attestPath = resolve(data, 'attest.json');
-  const att: AttestFile | null = existsSync(attestPath) ? JSON.parse(readFileSync(attestPath, 'utf8')) : null;
-  const attestations = (att?.items ?? []).filter((a) => days.includes(a.date)).map((a) => {
-    const daily = resolve(data, 'history', `${a.date}.json`);
-    return { date: a.date, signature: a.signature, explorerUrl: a.explorerUrl, dailySha256Matches: existsSync(daily) && sha(daily) === a.sha256 };
-  });
-
+  const peers = histories.filter(({ t: peer }) => peer.symbol !== t.symbol && isSplPeer(peer.symbol))
+    .map(({ t: peer, path, s: points }) => ({ symbol: peer.symbol, path, byTime: new Map(points.map((point) => [point.t, point])) }))
+    .filter(({ byTime }) => s.filter((point) => byTime.has(point.t)).length >= 3);
+  const paired = s.filter((point) => peers.every(({ byTime }) => byTime.has(point.t)));
+  const peerComparison = paired.length >= 3
+    ? compareLstDiscounts({ symbol: t.symbol, discountPct: meanGap(paired) }, peers.map(({ symbol, byTime }) =>
+      ({ symbol, discountPct: meanGap(paired.map((point) => byTime.get(point.t)!)) }))) : null;
+  const { ranked } = rankLstQuotes(latest.tokens);
+  const endSnapshotComparison = !peerComparison && last.t === latest.generatedAt
+    ? compareLstDiscounts(ranked.find((row) => row.symbol === t.symbol),
+      ranked.filter((row) => row.symbol !== t.symbol && isSplPeer(row.symbol))) : null;
+  const comparison = peerComparison
+    ? `On ${paired.length} shared snapshot times in this window (mean discounts): ${peerComparison.focus} ${peerComparison.peers}`
+    : endSnapshotComparison ? `At the final snapshot only: ${endSnapshotComparison.focus} ${endSnapshotComparison.peers}` : null;
+  if (peerComparison) inputs.push(...peers.map(({ path }) => path));
   const window = `${first.t.slice(0, 16)}Z to ${last.t.slice(0, 16)}Z (${hours.toFixed(1)} h, ${s.length} snapshots)`;
   const headline = verdict === 'near-fair-value'
     ? `${t.symbol} was observed near its on-chain fair value: every sampled gap within ±${near.toFixed(2)}% over ${window}.`
@@ -98,21 +109,41 @@ export function buildFinding(opts: FindingOpts = {}): { finding: FindingFile; ma
     marketRate: { first: first.marketRate, last: last.marketRate },
     points: s.map(({ t, fairRate, marketRate, discountPct, reserveUsd }) => ({ t, fairRate, marketRate, discountPct, reserveUsd })),
     inputs: inputs.map((p) => ({ path: p.slice(root.length + 1), sha256: sha(p) })),
-    attestations,
+    attestations: [],
     headline,
+    ...(comparison ? { comparison } : {}),
   };
-  const md = [
+  addAttestations(root, finding);
+  return { finding, markdown: findingMarkdown(finding) };
+}
+
+function addAttestations(root: string, finding: FindingFile): void {
+  const index = readJson<AttestFile>(resolve(root, 'data/attest.json'));
+  if (!index) return;
+  const days = new Set(finding.points.map((point) => point.t.slice(0, 10)));
+  finding.attestations = [...new Map(index.items.filter((item) => days.has(item.date))
+    .flatMap((item) => {
+      const dailyHash = finding.inputs.find((input) => input.path === `data/history/${item.date}.json`)?.sha256;
+      return [item, ...(item.previous ?? [])].map(({ signature, explorerUrl }) => [signature, {
+        date: item.date, signature, explorerUrl, dailySha256Matches: dailyHash === item.sha256,
+      }] as const);
+    })).values()];
+}
+
+function findingMarkdown(finding: FindingFile): string {
+  const { attestations, basis, headline, nearFairPct } = finding;
+  return [
     `# ${headline}`, '',
     `- Gap = market LST/SOL price of a Solana pool / on-chain stake-pool rate - 1. First ${fmt(finding.gapPct.first)}, last ${fmt(finding.gapPct.last)}, change ${finding.gapPct.changePp > 0 ? '+' : ''}${finding.gapPct.changePp.toFixed(2)} pp, range ${fmt(finding.gapPct.min)} to ${fmt(finding.gapPct.max)}.`,
-    `- Pricing basis: direct SOL pool quotes. Reserve was $${Math.round(last.reserveUsd).toLocaleString('en-US')} at the last observation (minimum $${Math.round(finding.basis.reserveUsdMin).toLocaleString('en-US')}).${pv ? ` Last observation venue: ${pv.dex}, pool ${pv.poolAddress}.` : ''}`,
+    `- Pricing basis: direct SOL pool quotes. Reserve was $${Math.round(basis.reserveUsdLast).toLocaleString('en-US')} at the last observation (minimum $${Math.round(basis.reserveUsdMin).toLocaleString('en-US')}).${basis.pool ? ` Last observation venue: ${basis.dex}, pool ${basis.pool}.` : ''}`,
     `- Fair rate ${finding.fairRate.first} -> ${finding.fairRate.last} SOL; market ${finding.marketRate.first} -> ${finding.marketRate.last} SOL.`,
-    `- Verdict rule: "near fair value" when every |gap| < ${near}% (otherwise the sign of the mean gap).`,
-    '', `Each gap recomputes from the ${s.length} points stored in the JSON (marketRate / fairRate - 1); daily files and frozen reports below are immutable.`, '', '## Inputs (sha256 at finding time; history/latest change on later runs)', ...finding.inputs.map((i) => `- \`${i.path}\` sha256 \`${i.sha256}\``),
+    `- Verdict rule: "near fair value" when every |gap| < ${nearFairPct}% (otherwise the sign of the mean gap).`,
+    ...(finding.comparison ? [`- ${finding.comparison}`] : []),
+    '', `Each gap recomputes from the ${finding.samples} points stored in the JSON (marketRate / fairRate - 1); daily files and frozen reports below are immutable.`, '', '## Inputs (sha256 at finding time; history/latest change on later runs)', ...finding.inputs.map((i) => `- \`${i.path}\` sha256 \`${i.sha256}\``),
     '', '## Devnet attestation',
     ...(attestations.length ? attestations.map((a) => `- ${a.date}: ${a.explorerUrl} (daily file hash ${a.dailySha256Matches ? 'matches' : 'DOES NOT match'})`) : ['- none yet for these dates']),
     '', 'Data by CoinGecko API (https://www.coingecko.com/en/api). Fair value read from Solana mainnet.', '',
   ].join('\n');
-  return { finding, markdown: md };
 }
 
 /** Recompute every gap from the finding's own points (market / fair - 1); returns the points that disagree. */
@@ -120,46 +151,85 @@ export function recheckFinding(f: FindingFile): string[] {
   return f.points.filter((p) => Math.abs(r4((p.marketRate / p.fairRate - 1) * 100) - p.discountPct) > 1e-4).map((p) => p.t);
 }
 
-/** Insert or replace the entry for (date, symbol); newest first. Unsigned/sample index files are not merged. */
-export function updateFindingIndex(root: string, f: FindingFile): string {
-  const path = resolve(root, 'data/findings/index.json');
-  const prev = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as FindingIndex) : null;
-  const keep = prev && isLiveJson(prev) && Array.isArray(prev.items) ? prev.items : [];
+function put(path: string, content: string): void {
+  writeFileSync(`${path}.${process.pid}.tmp`, content);
+  renameSync(`${path}.${process.pid}.tmp`, path);
+}
+
+/** Write immutable revision files before exposing their pair through the index. */
+function writeRevision(root: string, f: FindingFile): FindingIndexItem {
   const date = f.window.to.slice(0, 10);
-  const name = `findings/${date}-${f.symbol}`;
-  const item: FindingIndexItem = {
+  const json = JSON.stringify(f, null, 1) + '\n';
+  const md = findingMarkdown(f);
+  const revision = createHash('sha256').update(json).update(md).digest('hex');
+  const name = `findings/${revision}/${date}-${f.symbol}`;
+  const base = resolve(root, 'data', name);
+  mkdirSync(dirname(base), { recursive: true });
+  if (!existsSync(`${base}.json`)) put(`${base}.json`, json);
+  if (!existsSync(`${base}.md`)) put(`${base}.md`, md);
+  return {
     date, symbol: f.symbol, title: f.headline, json: `${name}.json`, md: `${name}.md`,
-    memoSignature: f.attestations.find((a) => a.dailySha256Matches)?.signature ?? null,
+    memoSignature: f.attestations.find((a) => a.date === date && a.dailySha256Matches)?.signature ?? null,
     generatedAt: f.generatedAt, verdict: f.verdict, samples: f.samples, window: f.window, gapPct: f.gapPct,
     basis: f.basis, inputs: f.inputs, attestations: f.attestations, headline: f.headline,
+    ...(f.comparison ? { comparison: f.comparison } : {}),
   };
-  const items = [item, ...keep.filter((x) => !(x.date === date && x.symbol === f.symbol))]
-    .sort((a, b) => b.window.to.localeCompare(a.window.to) || a.symbol.localeCompare(b.symbol));
+}
+
+function readFindingItems(root: string): FindingIndexItem[] {
+  const path = resolve(root, 'data/findings/index.json');
+  const prev = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as FindingIndex : null;
+  return prev && isLiveJson(prev) && Array.isArray(prev.items) ? prev.items : [];
+}
+
+function writeIndex(root: string, items: FindingIndexItem[]): string {
+  const path = resolve(root, 'data/findings/index.json');
+  items.sort((a, b) => b.window.to.localeCompare(a.window.to) || a.symbol.localeCompare(b.symbol));
   const idx: FindingIndex = { version: 1, producer: LIVE_PRODUCER, items };
-  writeFileSync(`${path}.tmp`, JSON.stringify(idx, null, 1) + '\n'); renameSync(`${path}.tmp`, path);
+  put(path, JSON.stringify(idx, null, 1) + '\n');
   return path;
+}
+
+/** Repair legacy entries from their detailed JSON, preserving the original points and input hashes. */
+function repairLegacy(root: string, item: FindingIndexItem): FindingIndexItem {
+  if (!/^findings\/\d{4}-\d{2}-\d{2}-[A-Za-z0-9]+\.json$/.test(item.json)) return item;
+  const finding = readLive<FindingFile>(resolve(root, 'data', item.json), item.json);
+  addAttestations(root, finding);
+  return writeRevision(root, finding);
+}
+
+export function repairFindingIndex(root: string): number {
+  const old = readFindingItems(root);
+  const items = old.map((item) => repairLegacy(root, item));
+  const revised = items.filter((item, i) => item !== old[i]).length;
+  if (revised) writeIndex(root, items);
+  return revised;
 }
 
 export function writeFinding(opts: FindingOpts = {}): { jsonPath: string; mdPath: string; indexPath: string; finding: FindingFile } {
   const root = opts.root ?? ROOT;
-  const { finding, markdown } = buildFinding(opts);
-  const base = resolve(root, 'data/findings', `${finding.window.to.slice(0, 10)}-${finding.symbol}`);
-  mkdirSync(dirname(base), { recursive: true });
-  const put = (p: string, text: string) => { writeFileSync(`${p}.tmp`, text); renameSync(`${p}.tmp`, p); };
-  put(`${base}.json`, JSON.stringify(finding, null, 1) + '\n');
-  put(`${base}.md`, markdown);
-  const indexPath = updateFindingIndex(root, finding);
-  return { jsonPath: `${base}.json`, mdPath: `${base}.md`, indexPath, finding };
+  const { finding } = buildFinding(opts);
+  const item = writeRevision(root, finding);
+  const remaining = readFindingItems(root).filter((x) => x.date !== item.date || x.symbol !== item.symbol)
+    .map((x) => repairLegacy(root, x));
+  const indexPath = writeIndex(root, [item, ...remaining]);
+  return { jsonPath: resolve(root, 'data', item.json), mdPath: resolve(root, 'data', item.md), indexPath, finding };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const ni = args.indexOf('--near');
+  const ri = args.indexOf('--root');
+  const root = ri < 0 ? ROOT : resolve(args[ri + 1] ?? '.');
   const nearFairPct = ni >= 0 ? Number(args[ni + 1]) : undefined;
-  const symbol = args.find((a, i) => !a.startsWith('--') && (ni < 0 || i !== ni + 1));
+  const symbol = args.find((a, i) => !a.startsWith('--') && (ni < 0 || i !== ni + 1) && (ri < 0 || i !== ri + 1));
   try {
-    const w = writeFinding({ symbol, nearFairPct });
-    console.log(`[finding] ${w.finding.headline}\n[finding] wrote ${w.jsonPath.slice(ROOT.length + 1)} and .md`);
+    if (args.includes('--repair-index')) {
+      console.log(`[finding] repaired ${repairFindingIndex(root)} archived finding(s)`);
+    } else {
+      const w = writeFinding({ root, symbol, nearFairPct });
+      console.log(`[finding] ${w.finding.headline}\n[finding] wrote ${w.jsonPath.slice(root.length + 1)} and .md`);
+    }
   } catch (e) {
     console.error(`[finding] ${(e as Error).message}`);
     process.exit(e instanceof FindingError ? 2 : 1);

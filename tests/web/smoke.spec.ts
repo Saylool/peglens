@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import type { AttestFile, FindingIndex, HistoryFile, LatestFile } from '../../src/core/types';
-import { isDirectPoolSample, rankLstQuotes } from '../../src/core/compute';
+import { isDirectPoolSample, rankLstQuotes, stableMarketView } from '../../src/core/compute';
 import { serve } from './serve';
 
 const shots = process.env.SHOTS;
@@ -31,7 +31,7 @@ async function open(theme: 'light' | 'dark', p: string, viewport = { width: 1200
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const resource = m.location().url;
-    if (m.text().includes('404') && /\/data\/(attest|findings\/index)\.json$/.test(resource)) return;
+    if (m.text().includes('404') && /\/data\/(archive|attest|findings\/index)\.json$/.test(resource)) return;
     errors.push(m.text());
   });
   await page.goto(`${origin}${p}`);
@@ -39,8 +39,12 @@ async function open(theme: 'light' | 'dark', p: string, viewport = { width: 1200
 }
 
 async function checkSources(page: import('playwright').Page) {
-  await page.locator('#foot a').waitFor();
-  assert.equal(await page.getByRole('link', { name: 'Data by Coingecko API', exact: true }).count(), 1);
+  const attribution = page.getByRole('link', { name: 'Data powered by CoinGecko API', exact: true });
+  await attribution.waitFor();
+  assert.equal(await attribution.count(), 1);
+  assert.equal(await attribution.getAttribute('href'), 'https://www.coingecko.com/en/api');
+  assert.ok(await attribution.locator('img').evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth > 0)));
+  assert.equal(await page.getByRole('link', { name: 'GitHub', exact: true }).getAttribute('href'), 'https://github.com/Saylool/peglens');
   assert.match(await page.locator('#foot').innerText(), /On-chain data: Solana mainnet/);
 }
 
@@ -89,14 +93,15 @@ await step('peg strips: zero-centered bps and qualifying sampled ranges', async 
     const strip = page.locator('[data-peg-strip]');
     await strip.waitFor();
     assert.match(await strip.locator('.axis-zero').innerText(), kind === 'lst' ? /0\s+Fair value/ : /0\s+\$1\.00/);
-    const tokens = kind === 'lst' ? rankLstQuotes(latest.tokens).ranked : latest.tokens.filter((t) => t.kind === kind);
+    const tokens = kind === 'lst' ? rankLstQuotes(latest.tokens).ranked
+      : latest.tokens.filter((t) => t.kind === kind).map(stableMarketView);
     assert.equal(await strip.locator('.peg-lane').count(), tokens.length);
     assert.equal(await strip.locator('.peg-dot').count(), tokens.filter((t) => t.discountPct !== null).length);
     for (const token of tokens) {
       const lane = strip.locator(`.peg-lane[data-symbol="${token.symbol}"]`);
       const history = await (await fetch(`${url}/data/history/${token.symbol}.json`)).json() as HistoryFile;
       const end = Date.parse(latest.generatedAt);
-      const samples = history.points.filter((p) => p.kind === 'sampled' && p.discountPct !== null && (kind === 'stable' || isDirectPoolSample(p)) &&
+      const samples = history.points.filter((p) => p.kind === 'sampled' && p.discountPct !== null && (kind === 'stable' ? p.marketSource === 'aggregate' : isDirectPoolSample(p)) &&
         Date.parse(p.t) <= end && Date.parse(p.t) > end - 24 * 3600_000);
       assert.equal(await lane.locator('.peg-range').count(), samples.length >= 2 ? 1 : 0, token.symbol);
       if (kind === 'lst') {
@@ -209,6 +214,25 @@ await step('board: pricing-basis labels and finding permalink', async () => {
     assert.equal(await page.locator('.finding[data-linked] b').textContent(), item.title);
     assert.equal(await page.locator('#findings .finding').count(), index!.items.length);
     assert.ok(await page.locator('.finding[data-linked] a:has-text("Input")').count() >= 1);
+    const matchingMemo = item.attestations.find((proof) => proof.date === item.date && proof.dailySha256Matches);
+    const olderMemo = item.attestations.find((proof) => proof.date !== item.date && proof.dailySha256Matches);
+    if (!indexIsSample && matchingMemo && olderMemo) {
+      const verifyLinks = async () => {
+        const card = page.locator('.finding[data-linked]');
+        await card.waitFor();
+        assert.equal(await card.locator('[data-primary-attestation]').getAttribute('href'), matchingMemo.explorerUrl);
+        for (const proof of item.attestations) {
+          const link = card.locator('a').filter({ hasText: `Devnet attestation · ${proof.date}` });
+          assert.ok((await link.evaluateAll((links) => links.map((a) => a.getAttribute('href')))).includes(proof.explorerUrl));
+        }
+      };
+      await verifyLinks();
+      await page.route('**/data/findings/index.json', (route) => route.fulfill({ json: {
+        ...index, items: [{ ...item, memoSignature: olderMemo.signature }, ...index!.items.slice(1)],
+      } }));
+      await page.reload();
+      await verifyLinks();
+    }
   } else {
     assert.equal(await page.locator('.insight-finding').isVisible(), false);
   }
@@ -220,7 +244,8 @@ await step('board: extreme USD fallback stays out of the rank, peg strip, heatma
   const { page } = await open('dark', '/index.html');
   const latest = await (await fetch(`${url}/data/latest.json`)).json() as LatestFile;
   const jito = latest.tokens.find((t) => t.symbol === 'jitoSOL')!;
-  const fallback = { ...jito, symbol: 'BNSOL', marketMethod: 'usd-ratio', pricingVenue: null, discountPct: -9, stale: false };
+  const excludedPool = { ...jito.topVenues[0], dex: 'excluded-venue', reserveUsd: 8_000_000, volume24hUsd: 0 };
+  const fallback = { ...jito, symbol: 'BNSOL', marketMethod: 'usd-ratio', pricingVenue: null, topVenues: [excludedPool], discountPct: -9, stale: false };
   const direct = { ...jito, marketMethod: 'pool-sol-quote', pricingVenue: { ...jito.topVenues[0], reserveUsd: 150_000, volume24hUsd: 1_000 },
     marketRateInSol: 1.1994, fairRate: 1.2, discountPct: -0.05, stale: false };
   const point = { t: latest.generatedAt, fairRate: 1.2, marketRate: 1.1994, discountPct: -0.05,
@@ -238,6 +263,9 @@ await step('board: extreme USD fallback stays out of the rank, peg strip, heatma
   await page.waitForSelector('#board tbody tr[data-symbol]');
   assert.equal(await page.locator('[data-quote-group="ranked"] tr[data-symbol]').getAttribute('data-symbol'), 'jitoSOL');
   assert.equal(await page.locator('[data-quote-group="indicative"] tr[data-symbol="BNSOL"] .rank').textContent(), '—');
+  const liquidity = page.locator('#board tr[data-symbol="BNSOL"] td').nth(5);
+  assert.equal(await liquidity.textContent(), 'No qualifying SOL pool');
+  assert.doesNotMatch(await liquidity.innerText(), /\$|excluded-venue/);
   assert.deepEqual(await page.locator('.peg-lane').evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.symbol)), ['jitoSOL']);
   assert.match(await page.locator('#insight-title').innerText(), /1 qualifying SOL pool quote within/);
   assert.equal(await page.locator('[data-heatmap] tr[data-symbol="BNSOL"] .heat-cell').count(), 0);
@@ -250,10 +278,15 @@ await step('board: extreme USD fallback stays out of the rank, peg strip, heatma
   await page.context().close();
 });
 await step('share: copy embed code + copy report, stable embed works', async () => {
-  const { page, errors } = await open('light', '/token.html?t=jitoSOL');
+  const { page, errors } = await open('light', '/token.html?t=jitoSOL&theme=light');
   await page.waitForSelector('#embed-code');
   const code = await page.locator('#embed-code').inputValue();
   assert.ok(code.startsWith('<iframe') && code.includes('/embed/index.html?t=jitoSOL'));
+  assert.ok(!code.includes('theme='));
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await page.frameLocator('#embed-preview').locator('html[data-theme="dark"]').waitFor();
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+  await page.frameLocator('#embed-preview').locator('html[data-theme="light"]').waitFor();
   await page.getByRole('button', { name: 'Copy iframe' }).click();
   await page.getByRole('button', { name: 'Copied!' }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), code);
@@ -275,10 +308,11 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   await b.page.getByRole('button', { name: 'Copy report' }).click();
   await b.page.getByRole('button', { name: 'Copied!' }).waitFor();
   assert.equal(await b.page.evaluate(() => navigator.clipboard.readText()), snapshotText);
-  const archiveLink = b.page.getByRole('link', { name: /Frozen daily report \(text\)/ });
+  const archiveDay = b.page.locator(`[data-archive-date="${latest.reports.daily.slice(7, 17)}"]`);
+  const archiveLink = archiveDay.getByRole('link', { name: 'Frozen daily report (text)' });
   assert.equal(await archiveLink.getAttribute('href'), `./data/${latest.reports.daily}`);
   const corrected = !latest.sample && latest.reports.daily === 'report/2026-12-12.md';
-  assert.equal(await archiveLink.locator('.tag.erratum').isVisible(), corrected);
+  assert.equal(await archiveDay.locator('.tag.erratum').isVisible(), corrected);
   if (corrected) {
     const archived = await fetch(`${url}/data/${latest.reports.daily}`);
     assert.ok(archived.ok);
@@ -295,7 +329,8 @@ await step('share: copy embed code + copy report, stable embed works', async () 
   assert.equal(await b.page.getByRole('button', { name: 'Copy report', exact: true }).count(), 0);
   assert.equal(await archiveLink.getAttribute('href'), `./data/${latest.reports.daily}`);
   await b.page.context().close();
-  const s = await open('light', '/embed/index.html?t=USDC', { width: 480, height: 420 });
+  const s = await open('light', '/embed.html?symbol=USDC', { width: 480, height: 420 });
+  await s.page.waitForURL('**/embed/index.html?symbol=USDC');
   await s.page.waitForSelector('.chart canvas');
   assert.ok((await s.page.locator('a:text("PegLens")').getAttribute('href'))!.includes('stables.html'));
   assert.equal(s.errors.length, 0, s.errors.join('; '));
@@ -343,11 +378,19 @@ await step('stables page: chart canvases + attribution', async () => {
   const { page, errors } = await open('light', '/stables.html');
   await page.waitForSelector('.history-grid[data-ready]');
   assert.ok((await page.locator('.chart canvas').count()) >= 4);
+  assert.ok(await page.getByText(/Prices use CoinGecko’s aggregate USD quotes/).isVisible());
   await checkSources(page);
   assert.equal(errors.length, 0, errors.join('; '));
   await page.waitForTimeout(300);
   await shot(page, 'stables-light');
   await page.context().close();
+  const mobile = await open('dark', '/stables.html', { width: 390, height: 800 });
+  await mobile.page.waitForSelector('.history-grid[data-ready]');
+  assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.doesNotMatch(await mobile.page.locator('#board').innerText(), /\$\d+(\.\d+)?B/);
+  assert.equal(mobile.errors.length, 0, mobile.errors.join('; '));
+  await shot(mobile.page, 'stables-dark-390');
+  await mobile.page.context().close();
 });
 await step('method page: verify link (or empty-state) + attribution', async () => {
   const { page, errors } = await open('light', '/method.html');
@@ -410,7 +453,10 @@ await step('heatmap, peg and chart: exact values, mouse and keyboard inspection'
   const { page } = await open('dark', '/index.html');
   const map = page.locator('[data-heatmap]');
   await map.waitFor();
-  assert.equal(await map.locator('thead th').count(), 31);
+  const days = (await map.locator('thead th').count()) - 1;
+  assert.ok(days >= 1 && days <= 30);
+  assert.equal(await map.locator('.section-heading .meta').innerText(), `${days} UTC ${days === 1 ? 'day' : 'days'}`);
+  assert.ok(await map.locator('tbody tr td:first-of-type button').count() > 0);
   assert.equal(await map.locator('tbody tr').count(), await page.locator('#board tbody tr[data-symbol]').count());
   assert.ok(await map.locator('.heat-cell.modeled').count() > 0);
   assert.ok(await map.locator('.heat-cell.sampled').count() > 0);

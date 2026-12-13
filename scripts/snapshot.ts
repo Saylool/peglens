@@ -223,7 +223,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       : snap.marketMethod === 'usd-ratio' ? 'usd-ratio' : null;
     const curSource: MarketSource | null = mStale ? null
       : t.kind === 'lst' ? lstMarketSource
-      : snap.marketPriceUsd !== null ? 'onchain-pool' : null;
+      : snap.marketPriceUsd !== null ? 'aggregate' : null;
     const curMarket = mStale ? null : t.kind === 'lst' ? snap.marketRateInSol : snap.marketPriceUsd;
     const current: HistoryPoint = {
       t: i.now.toISOString(), fairRate: fStale ? null : snap.fairRate, marketRate: curMarket,
@@ -262,7 +262,7 @@ export async function collect(i: CollectInputs): Promise<CollectOutput> {
       // so they are not mistaken for Solana on-chain observations.
       const market: HistoryPoint[] = [...(usdByDay ?? new Map<string, number>()).entries()].filter(([d]) => inWindow(d))
         .map(([d, p]) => ({ t: `${d}T00:00:00.000Z`, fairRate: 1, marketRate: p, discountPct: stableDeviationPct(p), kind: 'market' as const, errorBandPct: null, marketSource: 'aggregate' as const, reserveUsd: null }));
-      points = [...market, ...prevSampled, current];
+      points = [...market, ...prevSampled.filter((point) => point.marketSource === 'aggregate'), current];
     }
     points.sort((a, b) => Date.parse(a.t) - Date.parse(b.t));
     histories.push({ version: 1, mint: t.mint, symbol: t.symbol, points });
@@ -327,6 +327,12 @@ export function writeOutputs(root: string, out: CollectOutput, opts: WriteOpts =
   if (!existsSync(reportPath)) writeAtomic(reportPath, reportText);
   writeAtomic(resolve(data, 'latest.json'), json(latest));
   for (const h of out.histories) writeAtomic(resolve(data, 'history', `${h.symbol}.json`), json(h));
+  const dates = readdirSync(resolve(data, 'history'))
+    .filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name))
+    .map((name) => name.slice(0, -5))
+    .filter((day) => existsSync(resolve(data, 'report', `${day}.md`)))
+    .sort().reverse();
+  writeAtomic(resolve(data, 'archive.json'), json({ version: 1, dates }));
   return { date, dailyPath, dailyCreated, reportPath, frozenReportPath };
 }
 

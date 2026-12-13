@@ -54,7 +54,7 @@ const sym = new URLSearchParams(location.search).get('t') ?? 'jitoSOL';
   const note = el('p', { class: 'meta chart-note', id: 'chart-note' });
   const corrections = el('div', { class: 'token-corrections' });
   if (!latest.sample) void loadErrata().then((entries) => corrections.append(
-    ...entries.filter((entry) => entry.tokens.includes(tok.symbol)).map(erratumNote)));
+    ...entries.filter((entry) => entry.tokens.includes(tok.symbol)).map((entry) => erratumNote(entry))));
   const ratesRange = el('span', { class: 'meta', id: 'rates-range' });
   const rateHolder = el('div', { class: 'chart chart-secondary' }, rateCanvas);
   app.append(
@@ -128,7 +128,13 @@ function shareCard(symbol: string): HTMLElement {
   const code = el('textarea', { id: 'embed-code', class: 'code', readonly: '', rows: '3', 'aria-label': 'Embed code' }) as HTMLTextAreaElement;
   const preview = el('iframe', { id: 'embed-preview', width: '420', height: '350', style: 'border:0;max-width:100%', title: `PegLens ${symbol} preview` }) as HTMLIFrameElement;
   const open = el('a', { class: 'attr', href: url(), id: 'embed-open', target: '_blank', rel: 'noopener' }, 'Open card') as HTMLAnchorElement;
-  const refresh = () => { code.value = snippet(); preview.src = url(); open.href = url(); };
+  const refreshPreview = () => {
+    const address = new URL(url());
+    if (theme === 'auto') address.searchParams.set('theme', document.documentElement.dataset.theme ?? 'dark');
+    preview.src = address.href;
+  };
+  const refresh = () => { code.value = snippet(); open.href = url(); refreshPreview(); };
+  document.addEventListener('themechange', () => { if (theme === 'auto') refreshPreview(); });
   const seg = el('div', { class: 'seg' });
   for (const t of ['auto', 'light', 'dark'] as const) {
     const b = el('button', { type: 'button', class: 'btn sm', ...(t === theme ? { 'aria-pressed': 'true' } : { 'aria-pressed': 'false' }) }, t);

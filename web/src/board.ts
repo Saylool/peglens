@@ -1,4 +1,4 @@
-import { $, el, loadLatest, nav, footer, bps, num, usd, ageText, deviationTone, thin, sym, sampleBanner, pricingPool, methodLabel, isUsdRatio, loadFindings, footnote, pageHeading, scrollTable, tableHead, STALE_AGE_MIN, snapshotUnavailable, tokenLogo } from './lib';
+import { $, el, loadLatest, nav, footer, bps, num, usd, ageText, deviationTone, sym, sampleBanner, methodLabel, isUsdRatio, loadFindings, footnote, pageHeading, scrollTable, tableHead, STALE_AGE_MIN, snapshotUnavailable, tokenLogo } from './lib';
 import { microBar, pegStrip, recentHistory, tokenHistories, sparkline } from './peg';
 import { heatmap } from './heatmap';
 import { addInsightFinding, addInsightProof, currentInsight } from './insight';
@@ -42,7 +42,7 @@ const app = $('#app');
   const heatScroll = overview.querySelector('.heat-scroll');
   if (heatScroll) heatScroll.scrollLeft = heatScroll.scrollWidth;
   const row = (t: TokenSnapshot, rank?: number) => {
-    const top = pricingVenue(t) ?? pricingPool(t);
+    const venue = rank === undefined ? null : pricingVenue(t);
     const ratio = isUsdRatio(t.marketMethod);
     const href = `./token.html?t=${sym(t.symbol)}`;
     const basis = ratio ? footnote('basis-ratio', '2', methodLabel(t.marketMethod))
@@ -56,8 +56,8 @@ const app = $('#app');
       el('td', { class: 'trend' }, rank === undefined ? '—' : sparkline(history.get(t.symbol) ?? [])),
       el('td', {}, num(t.fairRate, 6)),
       el('td', {}, num(t.marketRateInSol, 6), basis),
-      el('td', {}, usd(top?.reserveUsd ?? null),
-        top ? el('small', { class: 'cell-detail' }, top.dex, thin(t) ? ' · Thin' : '') : null),
+      el('td', {}, venue ? usd(venue.reserveUsd) : 'No qualifying SOL pool',
+        venue ? el('small', { class: 'cell-detail' }, venue.dex) : null),
       el('td', { class: stale ? 'status' : 'meta' }, t.stale ? 'Stale' : age.text),
     );
     tr.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a')) location.href = href; });
@@ -79,8 +79,8 @@ const app = $('#app');
     scrollTable(table, 'LST market quotes'),
     el('div', { class: 'table-notes' },
       el('span', { id: 'basis-pool' }, el('sup', {}, '1'), ' Pool LST/SOL quote.'),
-      el('span', { id: 'basis-ratio' }, el('sup', {}, '2'), ' Indicative USD ratio (on-chain LST/wSOL or aggregate LST/SOL). Reserve shows the deepest pool for context.'),
-      el('span', {}, 'Thin: pool reserve below $50k. Freshness shows snapshot age or a source flagged stale.')),
+      el('span', { id: 'basis-ratio' }, el('sup', {}, '2'), ' Indicative USD ratio (on-chain LST/wSOL or aggregate LST/SOL).'),
+      el('span', {}, 'Liquidity is shown for ranked SOL pool quotes. Freshness shows snapshot age or a source flagged stale.')),
     el('div', { class: 'cardfoot' }, el('a', { class: 'attr', href: './method.html' }, 'How this is computed'),
       el('a', { class: 'attr', href: './reports.html' }, 'Reports and daily archive →')));
 

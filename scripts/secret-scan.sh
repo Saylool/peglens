@@ -37,10 +37,29 @@ common_skip='(^|/)(node_modules|\.git)/|(^|/)package-lock\.json$|(^|/)secret-sca
 base58_skip='(^|/)(data|data-fixtures|kaynak)/'
 
 fail=0
+exclude_public_memos() {
+  # Exact public devnet transaction URLs recorded in the published attestation index.
+  # A different signature, or the same value outside its Explorer URL, still gets scanned.
+  if ! perl -MDigest::SHA -e 1 >/dev/null 2>&1; then cat; return; fi
+  perl -MDigest::SHA=sha256_hex -pe '
+    s{https://explorer\.solana\.com/tx/[1-9A-HJ-NP-Za-km-z]{86,88}\?cluster=devnet}{
+      my $url = $&;
+      my $hash = sha256_hex($url);
+      $hash eq "143004bcd9400f05240da910d66cf5bc572d577491b64ce57c48c5b9c3652350"
+      || $hash eq "1fea81abd79ef2708c41a469943b3c46de67cb1829b228cab5f9a52a285e0768"
+      || $hash eq "a7e7e3ff07826591e85cc1fe2cc6a1187ce41b20a5c631e4b0fa4de37c845e11"
+        ? " <public devnet memo> " : $url
+    }ge'
+}
+
 scan() { # label, regex, optional extra path-skip regex
   local label="$1" re="$2" skip="${3:-}" hits
   hits=$(tr '\0' '\n' < "$list" | grep -vE "$common_skip" | { if [ -n "$skip" ]; then grep -vE "$skip"; else cat; fi; } \
-    | tr '\n' '\0' | xargs -0 -r grep -HIEn -e "$re" -- 2>/dev/null | cut -d: -f1,2 || true)
+    | tr '\n' '\0' | xargs -0 -r grep -HIEn -e "$re" -- 2>/dev/null \
+    | { if [ "$label" = "base58 64-byte secret" ]; then
+          exclude_public_memos | grep -E -e "$re"
+        else cat; fi; } \
+    | cut -d: -f1,2 || true)
   if [ -n "$hits" ]; then
     echo "SECRET-SCAN FAIL: $label"
     echo "$hits"
