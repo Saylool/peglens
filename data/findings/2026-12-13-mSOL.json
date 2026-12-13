@@ -1,22 +1,22 @@
 {
  "version": 1,
  "producer": "peglens-snapshot/v1",
- "generatedAt": "2026-12-13T08:38:56.037Z",
+ "generatedAt": "2026-12-13T09:08:51.014Z",
  "symbol": "mSOL",
  "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
  "verdict": "discount",
  "nearFairPct": 0.1,
- "samples": 11,
+ "samples": 12,
  "window": {
   "from": "2026-12-12T15:17:59.490Z",
-  "to": "2026-12-13T08:37:20.557Z",
-  "hours": 17.3225
+  "to": "2026-12-13T09:07:18.174Z",
+  "hours": 17.8219
  },
  "gapPct": {
   "first": -0.1711,
   "last": -0.1988,
   "changePp": -0.0277,
-  "mean": -0.1842,
+  "mean": -0.1854,
   "min": -0.1988,
   "max": -0.1709
  },
@@ -112,16 +112,23 @@
    "marketRate": 1.4208851494,
    "discountPct": -0.1988,
    "reserveUsd": 966418.4803
+  },
+  {
+   "t": "2026-12-13T09:07:18.174Z",
+   "fairRate": 1.423715314595,
+   "marketRate": 1.4208851494,
+   "discountPct": -0.1988,
+   "reserveUsd": 966418.4803
   }
  ],
  "inputs": [
   {
    "path": "data/history/mSOL.json",
-   "sha256": "4aa3166b1156f86227a092e42bcee7fd278171a37170830da8ff121fc0475878"
+   "sha256": "d86212547127537b56c69465e77a68b2508aaa9ec2c8aec4e414c0263ad36d5a"
   },
   {
    "path": "data/latest.json",
-   "sha256": "a4e04d2314b387b19a3e5912e82c1a9b1de052a872ddf7645de6366db2325488"
+   "sha256": "e4e8c378c8934ea6bc69e4f62ce3bdb49af34e3f574ba1ffbd26522a5a6c82b9"
   },
   {
    "path": "data/history/2026-12-12.json",
@@ -154,5 +161,5 @@
    "dailySha256Matches": true
   }
  ],
- "headline": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-12T15:17Z to 2026-12-13T08:37Z (17.3 h, 11 snapshots)."
+ "headline": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-12T15:17Z to 2026-12-13T09:07Z (17.8 h, 12 snapshots)."
 }
