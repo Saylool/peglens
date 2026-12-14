@@ -1,15 +1,15 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-14T09:37:18.258Z",
+ "generatedAt": "2026-12-14T10:07:24.328Z",
  "currentEpoch": 1114,
- "solUsd": 57.36469843449874,
+ "solUsd": 57.1646928574154,
  "tokens": [
   {
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 75.37689364609213,
+   "marketPriceUsd": 75.46700933797338,
    "aggregatedPriceUsd": 75.21,
    "topVenues": [
     {
@@ -86,9 +86,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.144605564645,
-   "marketRateInSol": 1.147558520708023,
+   "marketRateInSol": 1.1515735532866742,
    "marketMethod": "usd-ratio",
-   "discountPct": 0.258,
+   "discountPct": 0.6088,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40132/large/bnsol.png?1725968367"
   },
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 76.19326837924949,
+   "marketPriceUsd": 76.3029556982052,
    "aggregatedPriceUsd": 76.16,
    "topVenues": [
     {
@@ -173,9 +173,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.185115489121,
-   "marketRateInSol": 1.18474451783724,
+   "marketRateInSol": 1.1888896553188213,
    "marketMethod": "usd-ratio",
-   "discountPct": -0.0313,
+   "discountPct": 0.3185,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37499/large/vsol.png?1714537525"
   },
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 70.09097107127539,
+   "marketPriceUsd": 70.21693687863392,
    "aggregatedPriceUsd": 70.06,
    "topVenues": [
     {
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 67.37873903050254,
+   "marketPriceUsd": 67.40277188192586,
    "aggregatedPriceUsd": 68.7,
    "topVenues": [
     {
@@ -324,7 +324,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 81.41995303866601,
+   "marketPriceUsd": 81.5335057290698,
    "aggregatedPriceUsd": 81.35,
    "topVenues": [
     {
@@ -515,7 +515,7 @@
    "mint": "So11111111111111111111111111111111111111112",
    "symbol": "wSOL",
    "kind": "ref",
-   "marketPriceUsd": 57.36469843449874,
+   "marketPriceUsd": 57.1646928574154,
    "aggregatedPriceUsd": 57.2,
    "topVenues": [],
    "pricingVenue": null,
@@ -528,12 +528,12 @@
   }
  ],
  "budget": {
-  "callsToday": 30,
+  "callsToday": 31,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-14T0937Z.md",
+  "latest": "report/2026-12-14T1007Z.md",
   "daily": "report/2026-12-14.md"
  }
 }
