@@ -5,7 +5,7 @@ PegLens compares Solana liquid staking token (LST) market prices with on-chain r
 [Open the live board](https://saylool.github.io/peglens/) · [Method](https://saylool.github.io/peglens/method.html) · [Latest findings](https://saylool.github.io/peglens/reports.html#findings)
 
 <!-- readme-finding:start -->
-- **Latest qualifying finding.** See the most recent observation window that meets the current pool screen. [Live board](https://saylool.github.io/peglens/#insight-title)
+- **Latest qualifying finding.** mSOL averaged 20.59 bps below its on-chain fair value from 2026-12-14 15:22 UTC to 2026-12-14 19:07 UTC (3.7 h, 10 direct SOL pool observations). [Finding](https://saylool.github.io/peglens/reports.html#finding-2026-12-14-mSOL) · [Observations](https://saylool.github.io/peglens/data/findings/39357ffa34a3be66a07e6a067271df3badae99a0d42433e5915a798558d4f856/2026-12-14-mSOL.json)
 <!-- readme-finding:end -->
 - **Recorded mSOL baseline · 13 Dec 2026.** mSOL averaged **18.82 bps below** its on-chain fair value from 15:17 UTC on 12 Dec to 10:07 UTC on 13 Dec (18.8 h, 15 direct SOL pool observations). The final Meteora pool reported $21.9k in 24 h volume. Earlier observations predate per-sample volume recording. [mSOL observations](https://github.com/Saylool/peglens/blob/56cc87a00bb25225084f5e65fbfca7f10deed9e5/data/findings/e6700b937954258c64e56e7385ec99cb769f82a886ed01f49d7b67810e537774/2026-12-13-mSOL.json)
 - **Historical finding · 12 Dec 2026.** bbSOL averaged **18.61 bps below** its on-chain fair value over 4.5 h (8 observations). Low-volume pool, below current floor. The pool reported about $1.1k of 24 h volume in the 13 Dec review snapshot. [bbSOL observations](https://github.com/Saylool/peglens/blob/56cc87a00bb25225084f5e65fbfca7f10deed9e5/data/findings/3534b6ce495ae08cd442aa924e2d66cca14fcbc7fb186dfc722e10655abf3a5a/2026-12-12-bbSOL.json)
@@ -35,7 +35,13 @@ This downloads the daily file and attestation index from the public `data` branc
 ## Screenshots
 
 <!-- readme-screenshots:start -->
-[Open the live dashboard and charts](https://saylool.github.io/peglens/).
+Captured from the live site with the 2026-12-14 19:07 UTC snapshot.
+
+| Board | Token page |
+|---|---|
+| ![Board showing ranked SOL pool quotes and indicative USD ratios](docs/img/board.png) | ![jitoSOL deviation and rate history](docs/img/token.png) |
+| **Embeddable chart** | **On-network proof** |
+| ![Embeddable jitoSOL chart](docs/img/embed.png) | ![PegLens devnet attestation on the Method page](docs/img/memo.png) |
 <!-- readme-screenshots:end -->
 
 ## Run locally
