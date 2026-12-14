@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-14T17:37:22.920Z",
+ "generatedAt": "2026-12-14T18:07:34.017Z",
  "currentEpoch": 1114,
  "solUsd": 57.57318951771349,
  "tokens": [
@@ -9,7 +9,7 @@
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 74.73191936980105,
+   "marketPriceUsd": 74.78055860215859,
    "aggregatedPriceUsd": 74.89,
    "topVenues": [
     {
@@ -56,7 +56,7 @@
    "mint": "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
    "symbol": "BNSOL",
    "kind": "lst",
-   "marketPriceUsd": 65.38495165363042,
+   "marketPriceUsd": 65.41176054037804,
    "aggregatedPriceUsd": 65.19,
    "topVenues": [
     {
@@ -86,9 +86,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.144605564645,
-   "marketRateInSol": 1.135684025869602,
+   "marketRateInSol": 1.1361496746719733,
    "marketMethod": "usd-ratio",
-   "discountPct": -0.7794,
+   "discountPct": -0.7388,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40132/large/bnsol.png?1725968367"
   },
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 75.7408504305729,
+   "marketPriceUsd": 75.41619797147406,
    "aggregatedPriceUsd": 75.74,
    "topVenues": [
     {
@@ -143,7 +143,7 @@
    "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
    "symbol": "vSOL",
    "kind": "lst",
-   "marketPriceUsd": 67.41366694406783,
+   "marketPriceUsd": 67.36473845303809,
    "aggregatedPriceUsd": 67.42,
    "topVenues": [
     {
@@ -173,9 +173,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.185115489121,
-   "marketRateInSol": 1.1709211789165637,
-   "marketMethod": "usd-ratio",
-   "discountPct": -1.1977,
+   "marketRateInSol": 1.1819775596072932,
+   "marketMethod": "aggregate-usd-ratio",
+   "discountPct": -0.2648,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37499/large/vsol.png?1714537525"
   },
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 69.70964435484848,
+   "marketPriceUsd": 69.31992657058876,
    "aggregatedPriceUsd": 69.68,
    "topVenues": [
     {
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 68.16531180395278,
+   "marketPriceUsd": 68.39495171079578,
    "aggregatedPriceUsd": 68.34,
    "topVenues": [
     {
@@ -260,9 +260,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.201012383933,
-   "marketRateInSol": 1.1981065918653577,
-   "marketMethod": "aggregate-usd-ratio",
-   "discountPct": -0.2419,
+   "marketRateInSol": 1.1879653061387674,
+   "marketMethod": "usd-ratio",
+   "discountPct": -1.0863,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37480/large/solana.png?1714472253"
   },
@@ -270,7 +270,7 @@
    "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
    "symbol": "bbSOL",
    "kind": "lst",
-   "marketPriceUsd": 68.07276512254192,
+   "marketPriceUsd": 67.3980818710015,
    "aggregatedPriceUsd": 67.32,
    "topVenues": [
     {
@@ -317,7 +317,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 80.95437901443454,
+   "marketPriceUsd": 80.50821092977348,
    "aggregatedPriceUsd": 80.92,
    "topVenues": [
     {
@@ -497,12 +497,12 @@
   }
  ],
  "budget": {
-  "callsToday": 93,
+  "callsToday": 94,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-14T1737Z.md",
+  "latest": "report/2026-12-14T1807Z.md",
   "daily": "report/2026-12-14.md"
  }
 }
