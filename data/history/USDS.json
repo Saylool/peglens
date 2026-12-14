@@ -297,8 +297,8 @@
   {
    "t": "2026-12-13T00:00:00.000Z",
    "fairRate": 1,
-   "marketRate": 1.0000066453814525,
-   "discountPct": 0.0007,
+   "marketRate": 0.9999083903266175,
+   "discountPct": -0.0092,
    "kind": "market",
    "errorBandPct": null,
    "marketSource": "aggregate",
@@ -651,6 +651,17 @@
    "fairRate": 1,
    "marketRate": 0.999807,
    "discountPct": -0.0193,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-14T16:37:27.166Z",
+   "fairRate": 1,
+   "marketRate": 0.999874,
+   "discountPct": -0.0126,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "aggregate",
