@@ -843,6 +843,16 @@
    "errorBandPct": null,
    "marketSource": "onchain-pool",
    "reserveUsd": 1106078.1912
+  },
+  {
+   "t": "2026-12-14T11:37:19.935Z",
+   "fairRate": 1.201010409861,
+   "marketRate": 1.1987018122675162,
+   "discountPct": -0.1922,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null
   }
  ]
 }
