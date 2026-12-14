@@ -5,16 +5,6 @@
  "symbol": "BNSOL",
  "points": [
   {
-   "t": "2026-11-13T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.13895460498636,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-14T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.13941744562596,
@@ -545,6 +535,16 @@
    "reserveUsd": null
   },
   {
+   "t": "2026-12-13T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.14349638190698,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-13T01:02:04.000Z",
    "fairRate": 1.144443762,
    "marketRate": 1.14349638190698,
@@ -669,6 +669,16 @@
    "fairRate": 1.14444376198,
    "marketRate": 1.1486909411446846,
    "discountPct": 0.3711,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null
+  },
+  {
+   "t": "2026-12-14T01:51:15.748Z",
+   "fairRate": 1.14444376198,
+   "marketRate": 1.1393403873501413,
+   "discountPct": -0.4459,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "usd-ratio",

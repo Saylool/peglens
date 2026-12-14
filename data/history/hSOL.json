@@ -5,16 +5,6 @@
  "symbol": "hSOL",
  "points": [
   {
-   "t": "2026-11-13T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.17765303236823,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-14T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.17813867408722,
@@ -545,6 +535,16 @@
    "reserveUsd": 1113079.4199
   },
   {
+   "t": "2026-12-13T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.1998680290606598,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-13T01:02:04.000Z",
    "fairRate": 1.200838125,
    "marketRate": 1.1998680290606598,
@@ -673,6 +673,16 @@
    "errorBandPct": null,
    "marketSource": "aggregate",
    "reserveUsd": null
+  },
+  {
+   "t": "2026-12-14T01:51:15.748Z",
+   "fairRate": 1.200838125489,
+   "marketRate": 1.1998862246,
+   "discountPct": -0.0793,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 1107237.6073
   }
  ]
 }

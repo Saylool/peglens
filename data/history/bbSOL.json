@@ -5,16 +5,6 @@
  "symbol": "bbSOL",
  "points": [
   {
-   "t": "2026-11-13T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.17817360044473,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-14T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.17785151774465,
@@ -545,6 +535,16 @@
    "reserveUsd": 1488528.551
   },
   {
+   "t": "2026-12-13T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.1827464354412498,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-13T01:02:04.000Z",
    "fairRate": 1.183994363,
    "marketRate": 1.1827464354412498,
@@ -673,6 +673,16 @@
    "errorBandPct": null,
    "marketSource": "onchain-pool",
    "reserveUsd": 1498806.0334
+  },
+  {
+   "t": "2026-12-14T01:51:15.748Z",
+   "fairRate": 1.183994362852,
+   "marketRate": 1.182799778,
+   "discountPct": -0.1009,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 1484346.4014
   }
  ]
 }

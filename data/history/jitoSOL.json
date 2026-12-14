@@ -5,16 +5,6 @@
  "symbol": "jitoSOL",
  "points": [
   {
-   "t": "2026-11-13T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.30973016345789,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-14T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.3088607880577499,
@@ -545,6 +535,16 @@
    "reserveUsd": 2781866.7557
   },
   {
+   "t": "2026-12-13T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.3154114021652898,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-13T01:02:04.000Z",
    "fairRate": 1.316537884,
    "marketRate": 1.3154114021652898,
@@ -673,6 +673,16 @@
    "errorBandPct": null,
    "marketSource": "onchain-pool",
    "reserveUsd": 2790258.9232
+  },
+  {
+   "t": "2026-12-14T01:51:15.748Z",
+   "fairRate": 1.316537884098,
+   "marketRate": 1.3155322446,
+   "discountPct": -0.0764,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 2764260.0815
   }
  ]
 }
