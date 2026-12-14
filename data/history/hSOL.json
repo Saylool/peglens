@@ -853,6 +853,16 @@
    "errorBandPct": null,
    "marketSource": "usd-ratio",
    "reserveUsd": null
+  },
+  {
+   "t": "2026-12-14T12:07:25.557Z",
+   "fairRate": 1.201010409861,
+   "marketRate": 1.1994068387997208,
+   "discountPct": -0.1335,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
   }
  ]
 }
