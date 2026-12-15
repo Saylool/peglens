@@ -1385,6 +1385,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 75783.3023,
    "volume24hUsd": 591770.699235525
+  },
+  {
+   "t": "2026-12-15T17:07:21.727Z",
+   "fairRate": 1.224812394768,
+   "marketRate": 1.2235441978,
+   "discountPct": -0.1035,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 91082.7559,
+   "volume24hUsd": 586642.049713853
   }
  ]
 }
