@@ -165,7 +165,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-11-29T03:10:34.529Z",
+   "t": "2026-11-29T03:06:39.000Z",
    "fairRate": 1.328515742,
    "marketRate": 1.3274905990040697,
    "discountPct": -0.0772,
@@ -185,7 +185,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-11-30T04:53:16.058Z",
+   "t": "2026-11-30T04:44:34.000Z",
    "fairRate": 1.328699575,
    "marketRate": 1.32720670999601,
    "discountPct": -0.1124,
@@ -205,7 +205,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-01T06:35:57.588Z",
+   "t": "2026-12-01T06:25:59.000Z",
    "fairRate": 1.328883434,
    "marketRate": 1.3275446863134999,
    "discountPct": -0.1007,
@@ -225,7 +225,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-02T08:18:39.117Z",
+   "t": "2026-12-02T08:09:15.000Z",
    "fairRate": 1.329067318,
    "marketRate": 1.32759600309916,
    "discountPct": -0.1107,
@@ -245,7 +245,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-03T09:43:05.882Z",
+   "t": "2026-12-03T09:54:33.000Z",
    "fairRate": 1.329251227,
    "marketRate": 1.32783603887765,
    "discountPct": -0.1065,
@@ -265,7 +265,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:25:47.411Z",
+   "t": "2026-12-04T11:38:34.000Z",
    "fairRate": 1.329435162,
    "marketRate": 1.3267595933508398,
    "discountPct": -0.2013,
@@ -285,7 +285,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-05T13:08:28.941Z",
+   "t": "2026-12-05T13:21:39.000Z",
    "fairRate": 1.329619122,
    "marketRate": 1.3284463387300798,
    "discountPct": -0.0882,
@@ -305,7 +305,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:51:10.470Z",
+   "t": "2026-12-06T14:59:14.000Z",
    "fairRate": 1.329803108,
    "marketRate": 1.3285264309315599,
    "discountPct": -0.096,
@@ -1121,6 +1121,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 313194.4336,
    "volume24hUsd": 35445.2591467635
+  },
+  {
+   "t": "2026-12-15T05:37:23.407Z",
+   "fairRate": 1.331275910228,
+   "marketRate": 1.3299454216,
+   "discountPct": -0.0999,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 312152.0198,
+   "volume24hUsd": 36055.0037647891
   }
  ]
 }
