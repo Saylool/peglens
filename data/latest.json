@@ -1,32 +1,32 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-14T21:07:23.963Z",
+ "generatedAt": "2026-12-15T03:37:28.684Z",
  "currentEpoch": 1114,
- "solUsd": 56.465822620546646,
+ "solUsd": 55.54929142501644,
  "tokens": [
   {
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 73.89022905472922,
-   "aggregatedPriceUsd": 74.36,
+   "marketPriceUsd": 72.76859259882427,
+   "aggregatedPriceUsd": 72.69,
    "topVenues": [
     {
      "poolAddress": "Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp",
      "dex": "orca",
-     "priceInSol": 1.315525341,
-     "priceUsd": 74.29766982361144,
-     "reserveUsd": 2729093.4372,
-     "volume24hUsd": 548424.184952456
+     "priceInSol": 1.3154481012,
+     "priceUsd": 72.76859259882427,
+     "reserveUsd": 2667819.55,
+     "volume24hUsd": 582525.089523339
     },
     {
      "poolAddress": "ERgpKaq59Nnfm9YRVAAhnq16cZhHxGcDoDWCzXbhiaNw",
      "dex": "meteora",
-     "priceInSol": 1.31552464,
-     "priceUsd": 74.5856795490241,
-     "reserveUsd": 1431360.7397,
-     "volume24hUsd": 37778.0307602939
+     "priceInSol": 1.3157033674,
+     "priceUsd": 73.03655640177492,
+     "reserveUsd": 1399170.8765,
+     "volume24hUsd": 38625.3975392683
     },
     {
      "poolAddress": "2uoKbPEidR7KAMYtY4x7xdkHXWqYib5k4CutJauSL3Mc",
@@ -40,15 +40,15 @@
    "pricingVenue": {
     "poolAddress": "Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp",
     "dex": "orca",
-    "priceInSol": 1.315525341,
-    "priceUsd": 74.29766982361144,
-    "reserveUsd": 2729093.4372,
-    "volume24hUsd": 548424.184952456
+    "priceInSol": 1.3154481012,
+    "priceUsd": 72.76859259882427,
+    "reserveUsd": 2667819.55,
+    "volume24hUsd": 582525.089523339
    },
-   "fairRate": 1.316727380153,
-   "marketRateInSol": 1.315525341,
+   "fairRate": 1.316727407395,
+   "marketRateInSol": 1.3154481012,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.0913,
+   "discountPct": -0.0972,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/28046/large/JitoSOL_Token_Logo_Green.png?1779807693"
   },
@@ -56,8 +56,8 @@
    "mint": "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
    "symbol": "BNSOL",
    "kind": "lst",
-   "marketPriceUsd": 65.20925910189638,
-   "aggregatedPriceUsd": 64.66,
+   "marketPriceUsd": 63.47214126160005,
+   "aggregatedPriceUsd": 63.24,
    "topVenues": [
     {
      "poolAddress": "3sc3TLte9wWF3MAT2tdGcx3QMThMzxi4uJyqcdVKBivP",
@@ -86,9 +86,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.144605564645,
-   "marketRateInSol": 1.1548447552089358,
+   "marketRateInSol": 1.1426273789158645,
    "marketMethod": "usd-ratio",
-   "discountPct": 0.8946,
+   "discountPct": -0.1728,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40132/large/bnsol.png?1725968367"
   },
@@ -96,24 +96,24 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 74.69839631966103,
-   "aggregatedPriceUsd": 75.18,
+   "marketPriceUsd": 73.57278135150112,
+   "aggregatedPriceUsd": 73.61,
    "topVenues": [
     {
      "poolAddress": "8phK65jxmTPEN158xLgSr4oZvssw9SyTErpNZj3g7px4",
      "dex": "orca",
-     "priceInSol": 1.3296071426,
-     "priceUsd": 75.11189157156947,
-     "reserveUsd": 320237.8156,
-     "volume24hUsd": 51780.5508590401
+     "priceInSol": 1.3299074266,
+     "priceUsd": 73.57278135150112,
+     "reserveUsd": 313313.8418,
+     "volume24hUsd": 37458.7860631497
     },
     {
      "poolAddress": "DvWpLaNUPqoCGn4foM6hekAPKqMtADJJbJWhwuMiT6vK",
      "dex": "meteora",
-     "priceInSol": 1.3298733385,
-     "priceUsd": 75.12901842239,
-     "reserveUsd": 236053.4236,
-     "volume24hUsd": 9458.1143691645
+     "priceInSol": 1.3296405891,
+     "priceUsd": 74.1381360434215,
+     "reserveUsd": 230682.3322,
+     "volume24hUsd": 6941.7836670751
     },
     {
      "poolAddress": "6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U",
@@ -127,15 +127,15 @@
    "pricingVenue": {
     "poolAddress": "8phK65jxmTPEN158xLgSr4oZvssw9SyTErpNZj3g7px4",
     "dex": "orca",
-    "priceInSol": 1.3296071426,
-    "priceUsd": 75.11189157156947,
-    "reserveUsd": 320237.8156,
-    "volume24hUsd": 51780.5508590401
+    "priceInSol": 1.3299074266,
+    "priceUsd": 73.57278135150112,
+    "reserveUsd": 313313.8418,
+    "volume24hUsd": 37458.7860631497
    },
    "fairRate": 1.331091720739,
-   "marketRateInSol": 1.3296071426,
+   "marketRateInSol": 1.3299074266,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.1115,
+   "discountPct": -0.089,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/26636/large/blazesolana.png?1696525709"
   },
@@ -143,8 +143,8 @@
    "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
    "symbol": "vSOL",
    "kind": "lst",
-   "marketPriceUsd": 66.86218962778715,
-   "aggregatedPriceUsd": 66.94,
+   "marketPriceUsd": 65.75527854359191,
+   "aggregatedPriceUsd": 65.54,
    "topVenues": [
     {
      "poolAddress": "7cMC9A1w2ViPUUV1tvJM7pUaCwBuHnB1ssGHJ3VwjTWm",
@@ -158,24 +158,24 @@
      "poolAddress": "Mr8yroJ1BPeWvupdh76yAsuJGJsSZSRUDXGypS4nsET",
      "dex": "meteora-damm-v2",
      "priceInSol": null,
-     "priceUsd": 67.96251198765889,
-     "reserveUsd": 51584.533,
-     "volume24hUsd": 0
+     "priceUsd": 65.87046209787978,
+     "reserveUsd": 51471.0324,
+     "volume24hUsd": 553.0507874399
     },
     {
      "poolAddress": "7TY9HFLwy8BpS1sGNzYt281YY9WP4V1TzKcYbYft5SD1",
      "dex": "meteora",
-     "priceInSol": 1.1841403883,
-     "priceUsd": 67.64340975613152,
-     "reserveUsd": 29240.1472,
-     "volume24hUsd": 327.9377550093
+     "priceInSol": 1.183984394,
+     "priceUsd": 65.75527854359191,
+     "reserveUsd": 28616.3766,
+     "volume24hUsd": 10681.5553028389
     }
    ],
    "pricingVenue": null,
    "fairRate": 1.185115489121,
-   "marketRateInSol": 1.1841178703284754,
+   "marketRateInSol": 1.1837284843201301,
    "marketMethod": "usd-ratio",
-   "discountPct": -0.0842,
+   "discountPct": -0.117,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37499/large/vsol.png?1714537525"
   },
@@ -183,24 +183,24 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 68.72242113283325,
-   "aggregatedPriceUsd": 69.16,
+   "marketPriceUsd": 67.7076592642146,
+   "aggregatedPriceUsd": 67.66,
    "topVenues": [
     {
      "poolAddress": "5cvcHrD2uh2CXhmZnMHsTVWJW1qtyikVaN3MCJNaCKMh",
      "dex": "meteora",
      "priceInSol": null,
-     "priceUsd": 69.9541891516671,
-     "reserveUsd": 220269.4566,
-     "volume24hUsd": 19632.098099373
+     "priceUsd": 67.90103215961109,
+     "reserveUsd": 215498.4431,
+     "volume24hUsd": 43399.8652886215
     },
     {
      "poolAddress": "H1tk6dsTZniLopJPnHnNQ4L2PDSp7he1vS7sTLeNLZMo",
      "dex": "meteora",
      "priceInSol": null,
-     "priceUsd": 69.37628185779727,
-     "reserveUsd": 169061.3038,
-     "volume24hUsd": 48396.4765320318
+     "priceUsd": 67.9472773127573,
+     "reserveUsd": 165447.718,
+     "volume24hUsd": 42374.991126822
     },
     {
      "poolAddress": "2NjYrAWmiNE4dRRB8am4p8mWcvBDg22aGB9AfQoU9RRJ",
@@ -214,15 +214,15 @@
    "pricingVenue": {
     "poolAddress": "DtYKbQELgMZ3ihFUrCcCs9gy4djcUuhwgR7UpxVpP2Tg",
     "dex": "orca",
-    "priceInSol": 1.2232157403,
-    "priceUsd": 69.11714958647417,
-    "reserveUsd": 91721.296,
-    "volume24hUsd": 294126.924797487
+    "priceInSol": 1.2240082903,
+    "priceUsd": 67.7076592642146,
+    "reserveUsd": 90241.4404,
+    "volume24hUsd": 349036.183446709
    },
-   "fairRate": 1.22463333865,
-   "marketRateInSol": 1.2232157403,
+   "fairRate": 1.224633338754,
+   "marketRateInSol": 1.2240082903,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.1158,
+   "discountPct": -0.051,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37482/large/jupsol.png?1714473916"
   },
@@ -230,24 +230,24 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 66.05169101147385,
-   "aggregatedPriceUsd": 67.82,
+   "marketPriceUsd": 66.50665979017778,
+   "aggregatedPriceUsd": 66.42,
    "topVenues": [
     {
      "poolAddress": "9m6cYJ8dd26Smzh35qDvFjkyqvMWYw1CwG5R5F7xWg9Q",
      "dex": "raydium-clmm",
-     "priceInSol": 1.176002218,
-     "priceUsd": 66.41597141479178,
-     "reserveUsd": 1075655.1502,
-     "volume24hUsd": 46263.0273235957
+     "priceInSol": 1.1998996142,
+     "priceUsd": 66.50665979017778,
+     "reserveUsd": 1067341.5554,
+     "volume24hUsd": 6985.2096589198
     },
     {
      "poolAddress": "51V5bAPGaz3vj4SiJeoLGNzAQNxGr4Vps8gSBKmSZx71",
      "dex": "raydium-clmm",
-     "priceInSol": 1.1760020847,
-     "priceUsd": 67.77220702521288,
-     "reserveUsd": 28796.4122,
-     "volume24hUsd": 99579.9445096447
+     "priceInSol": 1.199900343,
+     "priceUsd": 66.34400205580924,
+     "reserveUsd": 28276.4448,
+     "volume24hUsd": 67020.7030021311
     },
     {
      "poolAddress": "J57k53g3MhHn9kcT6ZTn7UbGbLDDwGwB29N3h5Qd7uwm",
@@ -259,10 +259,10 @@
     }
    ],
    "pricingVenue": null,
-   "fairRate": 1.20101239732,
-   "marketRateInSol": 1.1995047753802617,
-   "marketMethod": "aggregate-usd-ratio",
-   "discountPct": -0.1255,
+   "fairRate": 1.201012580868,
+   "marketRateInSol": 1.1972548719177132,
+   "marketMethod": "usd-ratio",
+   "discountPct": -0.3129,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37480/large/solana.png?1714472253"
   },
@@ -270,16 +270,16 @@
    "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
    "symbol": "bbSOL",
    "kind": "lst",
-   "marketPriceUsd": 67.3980818710015,
-   "aggregatedPriceUsd": 66.83,
+   "marketPriceUsd": 65.59328261077023,
+   "aggregatedPriceUsd": 65.32,
    "topVenues": [
     {
      "poolAddress": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
      "dex": "byreal",
-     "priceInSol": 1.1829753893,
-     "priceUsd": 67.3980818710015,
-     "reserveUsd": 1488999.3341,
-     "volume24hUsd": 74909.9993629049
+     "priceInSol": 1.1829784481,
+     "priceUsd": 65.59328261077023,
+     "reserveUsd": 1434907.5472,
+     "volume24hUsd": 7951.8281145768
     },
     {
      "poolAddress": "EKwa4qVV6ezrW8pmZ1kWf2iby3TvmAKSWRNC9jWjLu1o",
@@ -298,18 +298,11 @@
      "volume24hUsd": 0
     }
    ],
-   "pricingVenue": {
-    "poolAddress": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
-    "dex": "byreal",
-    "priceInSol": 1.1829753893,
-    "priceUsd": 67.3980818710015,
-    "reserveUsd": 1488999.3341,
-    "volume24hUsd": 74909.9993629049
-   },
+   "pricingVenue": null,
    "fairRate": 1.184159511139,
-   "marketRateInSol": 1.1829753893,
-   "marketMethod": "pool-sol-quote",
-   "discountPct": -0.1,
+   "marketRateInSol": 1.1808122287088347,
+   "marketMethod": "usd-ratio",
+   "discountPct": -0.2827,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40095/large/400x400.png?1725628094"
   },
@@ -317,24 +310,24 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 79.83012178354733,
-   "aggregatedPriceUsd": 80.33,
+   "marketPriceUsd": 78.6358721109339,
+   "aggregatedPriceUsd": 78.57,
    "topVenues": [
     {
      "poolAddress": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
      "dex": "meteora",
-     "priceInSol": 1.4209679592,
-     "priceUsd": 80.5758241746974,
-     "reserveUsd": 944074.2045,
-     "volume24hUsd": 45627.6807116915
+     "priceInSol": 1.4213083621,
+     "priceUsd": 78.68045353170609,
+     "reserveUsd": 923464.8559,
+     "volume24hUsd": 47997.2732860509
     },
     {
      "poolAddress": "8EzbUfvcRT1Q6RL462ekGkgqbxsPmwC5FMLQZhSPMjJ3",
      "dex": "raydium-clmm",
-     "priceInSol": 1.4209673775,
-     "priceUsd": 80.29031983144735,
-     "reserveUsd": 440827.4136,
-     "volume24hUsd": 298688.092567907
+     "priceInSol": 1.4213089619,
+     "priceUsd": 78.6358721109339,
+     "reserveUsd": 431467.0822,
+     "volume24hUsd": 376670.696997218
     },
     {
      "poolAddress": "9EQMEzJdE2LDAY1hw1RytpufdwAXzatYfQ3M2UuT9b88",
@@ -348,15 +341,15 @@
    "pricingVenue": {
     "poolAddress": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
-    "priceInSol": 1.4209679592,
-    "priceUsd": 80.5758241746974,
-    "reserveUsd": 944074.2045,
-    "volume24hUsd": 45627.6807116915
+    "priceInSol": 1.4213083621,
+    "priceUsd": 78.68045353170609,
+    "reserveUsd": 923464.8559,
+    "volume24hUsd": 47997.2732860509
    },
    "fairRate": 1.423940608277,
-   "marketRateInSol": 1.4209679592,
+   "marketRateInSol": 1.4213083621,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.2088,
+   "discountPct": -0.1849,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/17752/large/mSOL.png?1696517278"
   },
@@ -364,23 +357,31 @@
    "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
    "symbol": "USDC",
    "kind": "stable",
-   "marketPriceUsd": 0.99973,
-   "aggregatedPriceUsd": 0.99973,
+   "marketPriceUsd": 0.999661,
+   "aggregatedPriceUsd": 0.999661,
    "topVenues": [
+    {
+     "poolAddress": "HQ1s21zMyzTq5bVr7xoDBZhtbDoXfQPcJ7Gv8Dsfk3SS",
+     "dex": "raydium-clmm",
+     "priceInSol": null,
+     "priceUsd": 0.9994446649151308,
+     "reserveUsd": 234740164.8866,
+     "volume24hUsd": 1531683.1253152
+    },
     {
      "poolAddress": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
      "dex": "orca",
-     "priceInSol": 0.01770245864,
-     "priceUsd": 0.9998478714287772,
-     "reserveUsd": 14075119.3788,
-     "volume24hUsd": 65679742.3968705
+     "priceInSol": 0.01809374148,
+     "priceUsd": 1.0008249166338485,
+     "reserveUsd": 13702254.9401,
+     "volume24hUsd": 70940010.9534245
     }
    ],
    "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "aggregate-usd",
-   "discountPct": -0.027,
+   "discountPct": -0.0339,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602"
   },
@@ -388,24 +389,16 @@
    "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
    "symbol": "USDT",
    "kind": "stable",
-   "marketPriceUsd": 0.999401,
-   "aggregatedPriceUsd": 0.999401,
+   "marketPriceUsd": 0.999301,
+   "aggregatedPriceUsd": 0.999301,
    "topVenues": [
     {
      "poolAddress": "54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
      "dex": "meteora",
      "priceInSol": null,
-     "priceUsd": 0.999132480620326,
-     "reserveUsd": 7476498.478,
-     "volume24hUsd": 202869.413242658
-    },
-    {
-     "poolAddress": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
-     "dex": "jup-lend-amm",
-     "priceInSol": null,
-     "priceUsd": 0.997785723565211,
-     "reserveUsd": 3033449.5307,
-     "volume24hUsd": 517329.161509636
+     "priceUsd": 0.9973878032138823,
+     "reserveUsd": 7449961.5153,
+     "volume24hUsd": 161366.462527387
     },
     {
      "poolAddress": "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU",
@@ -414,13 +407,21 @@
      "priceUsd": 1.0016003448040858,
      "reserveUsd": 1695886.9722,
      "volume24hUsd": 3162664.61310276
+    },
+    {
+     "poolAddress": "DVa7Qmb5ct9RCpaU7UTpSaf3GVMYz17vNVU67XpdCRut",
+     "dex": "raydium",
+     "priceInSol": null,
+     "priceUsd": 1.0016920388234412,
+     "reserveUsd": 1254126.1771,
+     "volume24hUsd": 69145.9821543053
     }
    ],
    "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "aggregate-usd",
-   "discountPct": -0.0599,
+   "discountPct": -0.0699,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png?1696501661"
   },
@@ -428,31 +429,23 @@
    "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
    "symbol": "PYUSD",
    "kind": "stable",
-   "marketPriceUsd": 0.999964,
-   "aggregatedPriceUsd": 0.999964,
+   "marketPriceUsd": 0.999835,
+   "aggregatedPriceUsd": 0.999835,
    "topVenues": [
     {
      "poolAddress": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
      "dex": "orca",
      "priceInSol": null,
-     "priceUsd": 1.000042445863254,
-     "reserveUsd": 15781842.3846,
-     "volume24hUsd": 5548288.12796304
-    },
-    {
-     "poolAddress": "9R9nmGDRdLLwWjc9raRjaRoZZNXiXQBEPGFRj6SfSkPQ",
-     "dex": "orca",
-     "priceInSol": null,
-     "priceUsd": 1.001677131954736,
-     "reserveUsd": 9702059.0469,
-     "volume24hUsd": 540940.319682415
+     "priceUsd": 0.9997340644079016,
+     "reserveUsd": 15874716.9969,
+     "volume24hUsd": 5392015.51577622
     }
    ],
    "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "aggregate-usd",
-   "discountPct": -0.0036,
+   "discountPct": -0.0165,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Token_Logo_2x.png?1765987788"
   },
@@ -460,23 +453,23 @@
    "mint": "USDSwr9ApdHk5bvJKMjzff41FfuX8bSxdKcR81vTwcA",
    "symbol": "USDS",
    "kind": "stable",
-   "marketPriceUsd": 0.999905,
-   "aggregatedPriceUsd": 0.999905,
+   "marketPriceUsd": 0.999859,
+   "aggregatedPriceUsd": 0.999859,
    "topVenues": [
     {
      "poolAddress": "AS5MV3ear4NZPMWXbCsEz3AdbCaXEnq4ChdaWsvLgkcM",
      "dex": "raydium-clmm",
      "priceInSol": null,
-     "priceUsd": 1.0023132153259664,
-     "reserveUsd": 621887.0902,
-     "volume24hUsd": 12320.8713287568
+     "priceUsd": 0.9986339353363061,
+     "reserveUsd": 622600.9931,
+     "volume24hUsd": 41240.9443737982
     }
    ],
    "pricingVenue": null,
    "fairRate": 1,
    "marketRateInSol": null,
    "marketMethod": "aggregate-usd",
-   "discountPct": -0.0095,
+   "discountPct": -0.0141,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/39926/large/usds.webp?1726666683"
   },
@@ -484,8 +477,8 @@
    "mint": "So11111111111111111111111111111111111111112",
    "symbol": "wSOL",
    "kind": "ref",
-   "marketPriceUsd": 56.465822620546646,
-   "aggregatedPriceUsd": 56.54,
+   "marketPriceUsd": 55.54929142501644,
+   "aggregatedPriceUsd": 55.29,
    "topVenues": [],
    "pricingVenue": null,
    "fairRate": null,
@@ -497,12 +490,12 @@
   }
  ],
  "budget": {
-  "callsToday": 106,
+  "callsToday": 3,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-14T2107Z.md",
-  "daily": "report/2026-12-14.md"
+  "latest": "report/2026-12-15T0337Z.md",
+  "daily": "report/2026-12-15.md"
  }
 }
