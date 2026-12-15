@@ -1,15 +1,15 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-15T05:37:23.407Z",
+ "generatedAt": "2026-12-15T06:07:30.530Z",
  "currentEpoch": 1115,
- "solUsd": 55.24755664720291,
+ "solUsd": 55.09025157212859,
  "tokens": [
   {
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 72.55382182271266,
+   "marketPriceUsd": 72.42618868655052,
    "aggregatedPriceUsd": 72.43,
    "topVenues": [
     {
@@ -56,7 +56,7 @@
    "mint": "BNso1VUJnh4zcfpZa6986Ea66P6TCp59hvtNJ8b1X85",
    "symbol": "BNSOL",
    "kind": "lst",
-   "marketPriceUsd": 63.17100666106909,
+   "marketPriceUsd": 63.1369768917029,
    "aggregatedPriceUsd": 62.96,
    "topVenues": [
     {
@@ -86,9 +86,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.144765259397,
-   "marketRateInSol": 1.1434172024016076,
+   "marketRateInSol": 1.146064414119418,
    "marketMethod": "usd-ratio",
-   "discountPct": -0.1178,
+   "discountPct": 0.1135,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40132/large/bnsol.png?1725968367"
   },
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 73.36329381936827,
+   "marketPriceUsd": 73.19494824434754,
    "aggregatedPriceUsd": 73.27,
    "topVenues": [
     {
@@ -173,9 +173,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.185280603168,
-   "marketRateInSol": 1.1868335512812025,
+   "marketRateInSol": 1.190222443790444,
    "marketMethod": "usd-ratio",
-   "discountPct": 0.131,
+   "discountPct": 0.4169,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37499/large/vsol.png?1714537525"
   },
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 67.53313143530308,
+   "marketPriceUsd": 67.3306411553016,
    "aggregatedPriceUsd": 67.43,
    "topVenues": [
     {
@@ -219,10 +219,10 @@
     "reserveUsd": 89879.2657,
     "volume24hUsd": 385238.505681415
    },
-   "fairRate": 1.224811371705,
+   "fairRate": 1.224812316629,
    "marketRateInSol": 1.2237973684,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.0828,
+   "discountPct": -0.0829,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37482/large/jupsol.png?1714473916"
   },
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 66.2108146771201,
+   "marketPriceUsd": 66.11735734419396,
    "aggregatedPriceUsd": 66.11,
    "topVenues": [
     {
@@ -266,10 +266,10 @@
     "reserveUsd": 841523.718,
     "volume24hUsd": 10181.135577077
    },
-   "fairRate": 1.201184332395,
+   "fairRate": 1.201186643884,
    "marketRateInSol": 1.1999559421,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.1023,
+   "discountPct": -0.1025,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37480/large/solana.png?1714472253"
   },
@@ -306,10 +306,10 @@
     }
    ],
    "pricingVenue": null,
-   "fairRate": 1.184310733383,
-   "marketRateInSol": 1.1879022651114055,
+   "fairRate": 1.184318596428,
+   "marketRateInSol": 1.1912942092333099,
    "marketMethod": "usd-ratio",
-   "discountPct": 0.3033,
+   "discountPct": 0.589,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/40095/large/400x400.png?1725628094"
   },
@@ -317,7 +317,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 78.386421493861,
+   "marketPriceUsd": 78.2212350134404,
    "aggregatedPriceUsd": 78.3,
    "topVenues": [
     {
@@ -353,10 +353,10 @@
     "reserveUsd": 919668.171,
     "volume24hUsd": 50421.9236647133
    },
-   "fairRate": 1.424141908762,
+   "fairRate": 1.424142774892,
    "marketRateInSol": 1.4211633434,
    "marketMethod": "pool-sol-quote",
-   "discountPct": -0.2091,
+   "discountPct": -0.2092,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/17752/large/mSOL.png?1696517278"
   },
@@ -492,7 +492,7 @@
    "mint": "So11111111111111111111111111111111111111112",
    "symbol": "wSOL",
    "kind": "ref",
-   "marketPriceUsd": 55.24755664720291,
+   "marketPriceUsd": 55.09025157212859,
    "aggregatedPriceUsd": 55.1,
    "topVenues": [],
    "pricingVenue": null,
@@ -505,12 +505,12 @@
   }
  ],
  "budget": {
-  "callsToday": 11,
+  "callsToday": 12,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-15T0537Z.md",
+  "latest": "report/2026-12-15T0607Z.md",
   "daily": "report/2026-12-15.md"
  }
 }
