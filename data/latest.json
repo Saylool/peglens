@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-16T08:37:23.296Z",
+ "generatedAt": "2026-12-16T09:07:36.497Z",
  "currentEpoch": 1116,
  "solUsd": 55.57070275458001,
  "tokens": [
@@ -9,7 +9,7 @@
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 73.2434200413836,
+   "marketPriceUsd": 72.89793666794034,
    "aggregatedPriceUsd": 73.19,
    "topVenues": [
     {
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 74.04218210918741,
+   "marketPriceUsd": 73.70939369469691,
    "aggregatedPriceUsd": 74.05,
    "topVenues": [
     {
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 68.123571125944,
+   "marketPriceUsd": 67.79533020930585,
    "aggregatedPriceUsd": 68.18,
    "topVenues": [
     {
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 66.71325976911208,
+   "marketPriceUsd": 66.66698688186457,
    "aggregatedPriceUsd": 66.82,
    "topVenues": [
     {
@@ -266,7 +266,7 @@
     "reserveUsd": 840933.1515,
     "volume24hUsd": 13847.6610053475
    },
-   "fairRate": 1.201365549862,
+   "fairRate": 1.201365574181,
    "marketRateInSol": 1.2001367429,
    "marketMethod": "pool-sol-quote",
    "discountPct": -0.1023,
@@ -324,7 +324,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 79.13649649726061,
+   "marketPriceUsd": 78.75540015901629,
    "aggregatedPriceUsd": 79.14,
    "topVenues": [
     {
@@ -512,12 +512,12 @@
   }
  ],
  "budget": {
-  "callsToday": 19,
+  "callsToday": 20,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-16T0837Z.md",
+  "latest": "report/2026-12-16T0907Z.md",
   "daily": "report/2026-12-16.md"
  }
 }
