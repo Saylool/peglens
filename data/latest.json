@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-18T14:07:43.753Z",
+ "generatedAt": "2026-12-18T14:37:26.551Z",
  "currentEpoch": 1118,
  "solUsd": 54.71949755186494,
  "tokens": [
@@ -9,7 +9,7 @@
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 72.00493713763967,
+   "marketPriceUsd": 72.56561913687197,
    "aggregatedPriceUsd": 72.01,
    "topVenues": [
     {
@@ -45,7 +45,7 @@
     "reserveUsd": 2638282.3872,
     "volume24hUsd": 660820.911335139
    },
-   "fairRate": 1.317489130178,
+   "fairRate": 1.317489130179,
    "marketRateInSol": 1.3163125281,
    "marketMethod": "pool-sol-quote",
    "discountPct": -0.0893,
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 72.82891974020094,
+   "marketPriceUsd": 73.37299135019377,
    "aggregatedPriceUsd": 72.85,
    "topVenues": [
     {
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 67.07560896173742,
+   "marketPriceUsd": 67.72359368035293,
    "aggregatedPriceUsd": 66.96,
    "topVenues": [
     {
@@ -317,7 +317,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 77.77515350082396,
+   "marketPriceUsd": 78.3805697479266,
    "aggregatedPriceUsd": 77.83,
    "topVenues": [
     {
@@ -505,12 +505,12 @@
   }
  ],
  "budget": {
-  "callsToday": 60,
+  "callsToday": 61,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-18T1407Z.md",
+  "latest": "report/2026-12-18T1437Z.md",
   "daily": "report/2026-12-18.md"
  }
 }
