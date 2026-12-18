@@ -5,16 +5,6 @@
  "symbol": "jitoSOL",
  "points": [
   {
-   "t": "2026-11-17T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.31084531789863,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-18T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.3109935780903799,
@@ -165,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-01T06:29:22.235Z",
+   "t": "2026-12-01T06:25:59.000Z",
    "fairRate": 1.314427602,
    "marketRate": 1.31399047027879,
    "discountPct": -0.0333,
@@ -185,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-02T08:14:10.470Z",
+   "t": "2026-12-02T08:09:15.000Z",
    "fairRate": 1.314618628,
    "marketRate": 1.31381491158334,
    "discountPct": -0.0611,
@@ -205,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-03T09:52:02.529Z",
+   "t": "2026-12-03T09:54:33.000Z",
    "fairRate": 1.314809682,
    "marketRate": 1.31333143749305,
    "discountPct": -0.1124,
@@ -225,7 +215,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:36:50.764Z",
+   "t": "2026-12-04T11:38:34.000Z",
    "fairRate": 1.315000763,
    "marketRate": 1.3118503021406,
    "discountPct": -0.2396,
@@ -1795,6 +1785,16 @@
    "volume24hUsd": 795508.622779669
   },
   {
+   "t": "2026-12-17T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.3160291348299,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-17T05:42:23.570Z",
    "fairRate": 1.317104493175,
    "marketRate": 1.3157822573,
@@ -2078,6 +2078,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 2756275.4229,
    "volume24hUsd": 533301.222409496
+  },
+  {
+   "t": "2026-12-18T01:44:17.428Z",
+   "fairRate": 1.317295908177,
+   "marketRate": 1.3159716367,
+   "discountPct": -0.1005,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 2710007.235,
+   "volume24hUsd": 746035.40614808
   }
  ]
 }

@@ -5,16 +5,6 @@
  "symbol": "JupSOL",
  "points": [
   {
-   "t": "2026-11-17T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.21869096732606,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-18T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.21904840455106,
@@ -165,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-01T06:29:22.235Z",
+   "t": "2026-12-01T06:25:59.000Z",
    "fairRate": 1.222373118,
    "marketRate": 1.2216559063150698,
    "discountPct": -0.0587,
@@ -185,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-02T08:14:10.470Z",
+   "t": "2026-12-02T08:09:15.000Z",
    "fairRate": 1.22256029,
    "marketRate": 1.22233009029437,
    "discountPct": -0.0188,
@@ -205,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-03T09:52:02.529Z",
+   "t": "2026-12-03T09:54:33.000Z",
    "fairRate": 1.222747492,
    "marketRate": 1.2222345048413799,
    "discountPct": -0.042,
@@ -225,7 +215,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:36:50.764Z",
+   "t": "2026-12-04T11:38:34.000Z",
    "fairRate": 1.222934721,
    "marketRate": 1.2195909946856198,
    "discountPct": -0.2734,
@@ -1795,6 +1785,16 @@
    "volume24hUsd": 616627.625814563
   },
   {
+   "t": "2026-12-17T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.2241037450912298,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-17T05:42:23.570Z",
    "fairRate": 1.224996142207,
    "marketRate": 1.2237507797,
@@ -2078,6 +2078,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 98734.8907,
    "volume24hUsd": 512373.429911346
+  },
+  {
+   "t": "2026-12-18T01:44:17.428Z",
+   "fairRate": 1.225183716326,
+   "marketRate": 1.2247914268,
+   "discountPct": -0.032,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 99734.1231,
+   "volume24hUsd": 451652.944055601
   }
  ]
 }

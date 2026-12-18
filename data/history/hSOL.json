@@ -5,16 +5,6 @@
  "symbol": "hSOL",
  "points": [
   {
-   "t": "2026-11-17T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.2023779392068,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-18T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.1795973582599397,
@@ -165,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-01T06:29:22.235Z",
+   "t": "2026-12-01T06:25:59.000Z",
    "fairRate": 1.198914073,
    "marketRate": 1.17537689860737,
    "discountPct": -1.9632,
@@ -185,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-02T08:14:10.470Z",
+   "t": "2026-12-02T08:09:15.000Z",
    "fairRate": 1.199089251,
    "marketRate": 1.1992862429753899,
    "discountPct": 0.0164,
@@ -205,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-03T09:52:02.529Z",
+   "t": "2026-12-03T09:54:33.000Z",
    "fairRate": 1.199264455,
    "marketRate": 1.1753424387043299,
    "discountPct": -1.9947,
@@ -225,7 +215,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:36:50.764Z",
+   "t": "2026-12-04T11:38:34.000Z",
    "fairRate": 1.199439685,
    "marketRate": 1.17530642737698,
    "discountPct": -2.012,
@@ -1795,6 +1785,16 @@
    "volume24hUsd": 25261.0554102407
   },
   {
+   "t": "2026-12-17T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.20058912656389,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-17T05:42:23.570Z",
    "fairRate": 1.201368770997,
    "marketRate": 1.1974487962630256,
@@ -2078,6 +2078,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 859349.2238,
    "volume24hUsd": 190580.458299789
+  },
+  {
+   "t": "2026-12-18T01:44:17.428Z",
+   "fairRate": 1.201544436961,
+   "marketRate": 1.2005944798,
+   "discountPct": -0.0791,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 849430.6261,
+   "volume24hUsd": 104273.491058905
   }
  ]
 }
