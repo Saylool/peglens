@@ -5,23 +5,23 @@
   {
    "date": "2026-12-18",
    "symbol": "mSOL",
-   "title": "mSOL averaged -0.20% versus its on-chain fair value over 2026-12-17T14:07Z to 2026-12-18T13:37Z (23.5 h, 28 snapshots).",
-   "json": "findings/1f5b100e8e4d45cce43c8d82daa0c3b8e58b4be40cdb4490f2d320ff1d5a42aa/2026-12-18-mSOL.json",
-   "md": "findings/1f5b100e8e4d45cce43c8d82daa0c3b8e58b4be40cdb4490f2d320ff1d5a42aa/2026-12-18-mSOL.md",
+   "title": "mSOL averaged -0.20% versus its on-chain fair value over 2026-12-17T14:37Z to 2026-12-18T14:07Z (23.5 h, 28 snapshots).",
+   "json": "findings/43d340eab3dc9b70a4179c35e1641d55178eee7a3db8e2109e24b417032b72a8/2026-12-18-mSOL.json",
+   "md": "findings/43d340eab3dc9b70a4179c35e1641d55178eee7a3db8e2109e24b417032b72a8/2026-12-18-mSOL.md",
    "memoSignature": "3Uuo51GQQ3oRMX35AY8pKkHq83PmQv96chUF2LkDqJFGKY2SfEYbkLSXqPuy71wVxPNqFFjYYjsmekLh1fFVjpg6",
-   "generatedAt": "2026-12-18T13:39:06.989Z",
+   "generatedAt": "2026-12-18T14:09:14.988Z",
    "verdict": "discount",
    "samples": 28,
    "window": {
-    "from": "2026-12-17T14:07:22.558Z",
-    "to": "2026-12-18T13:37:35.141Z",
-    "hours": 23.5035
+    "from": "2026-12-17T14:37:45.402Z",
+    "to": "2026-12-18T14:07:43.753Z",
+    "hours": 23.4995
    },
    "gapPct": {
-    "first": -0.2006,
-    "last": -0.1942,
-    "changePp": 0.0064,
-    "mean": -0.2015,
+    "first": -0.2197,
+    "last": -0.2057,
+    "changePp": 0.014,
+    "mean": -0.2017,
     "min": -0.2226,
     "max": -0.1858
    },
@@ -29,18 +29,18 @@
     "marketSource": "onchain-pool",
     "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
-    "reserveUsdMin": 917060.2942,
-    "reserveUsdLast": 919587.3745,
+    "reserveUsdMin": 915791.5061,
+    "reserveUsdLast": 915791.5061,
     "volume24hUsdMin": 54795.380856771
    },
    "inputs": [
     {
      "path": "data/history/mSOL.json",
-     "sha256": "e58552611cebf387d87166c17495e0a8c65fa03f2e7bd7bac6f3690dc51ff922"
+     "sha256": "540fdf5ff4202bf1fbc86f47994507f31dbd88e310d81c4804924fa4a5fc303d"
     },
     {
      "path": "data/latest.json",
-     "sha256": "bc9e0cc9d6a4123eceb31747edf91ba49a1ef1e94ae3d812a6db075cdb842f71"
+     "sha256": "926ff33ff409835b25f9a7ff0e49e7dfbc9ed5a4db89ecafdb5a165097bac7da"
     },
     {
      "path": "data/history/2026-12-17.json",
@@ -60,19 +60,19 @@
     },
     {
      "path": "data/history/jitoSOL.json",
-     "sha256": "4d36972807786e51e97bc91d5d87953c7de6b0874f0c60285cf8f0514cf4f694"
+     "sha256": "552c3f4c8df19bd2065cb2f3ac60d9809a10340c4dac0302d15eaefb14d3ca99"
     },
     {
      "path": "data/history/bSOL.json",
-     "sha256": "5971453d65a8f45d706f35e560294a4d99658e843a721f553c183b996e1d3b1a"
+     "sha256": "63cf5c4b53ed1b8e5d06835a0e5304ef2c0cfa24e611478658b2b76dce9e0a53"
     },
     {
      "path": "data/history/JupSOL.json",
-     "sha256": "144d5dbac3545f02a960e64542ec340ed83c7738a4f98b5dc5e47fdc83751de2"
+     "sha256": "dec9a351295c7e88cfc30e17a44e779c3893ded42e0347be2c34adaf8b789730"
     },
     {
      "path": "data/history/hSOL.json",
-     "sha256": "35f5c61cf94ef1dc26c2a53490f1965e9190f1984965883ce0cba4befbf4265a"
+     "sha256": "12213a1e5e52855696796b42595c54ef288a06317aa8c6e29894d26e68c240c4"
     }
    ],
    "attestations": [
@@ -89,8 +89,8 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "mSOL averaged -0.20% versus its on-chain fair value over 2026-12-17T14:07Z to 2026-12-18T13:37Z (23.5 h, 28 snapshots).",
-   "comparison": "On 10 shared snapshot times in this window (mean discounts): mSOL was 19.2 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 4.7–9.1 bps below their on-chain rates."
+   "headline": "mSOL averaged -0.20% versus its on-chain fair value over 2026-12-17T14:37Z to 2026-12-18T14:07Z (23.5 h, 28 snapshots).",
+   "comparison": "On 11 shared snapshot times in this window (mean discounts): mSOL was 19.3 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 5.2–9.1 bps below their on-chain rates."
   },
   {
    "date": "2026-12-17",
