@@ -5,42 +5,42 @@
   {
    "date": "2026-12-19",
    "symbol": "mSOL",
-   "title": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T16:07Z to 2026-12-19T16:07Z (24.0 h, 32 snapshots).",
-   "json": "findings/b755bf2587827b0b4188896dffd0f2884d99cc325bbf35aa28ac487e9be25d2c/2026-12-19-mSOL.json",
-   "md": "findings/b755bf2587827b0b4188896dffd0f2884d99cc325bbf35aa28ac487e9be25d2c/2026-12-19-mSOL.md",
+   "title": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T17:07Z to 2026-12-19T16:37Z (23.5 h, 31 snapshots).",
+   "json": "findings/ea25dda407e04881c0c5883c9f6e8b7fd6db85e3f48faa56c86897645d8bf9eb/2026-12-19-mSOL.json",
+   "md": "findings/ea25dda407e04881c0c5883c9f6e8b7fd6db85e3f48faa56c86897645d8bf9eb/2026-12-19-mSOL.md",
    "memoSignature": "2ge81XCF9wQbKaN1K7cwaUBoNjvkYMJibMEDMEd96maNURWFLCuaMvuxM5Xd73Tvw17obnuUMgrg8VEuwxKBZwyX",
-   "generatedAt": "2026-12-19T16:08:45.044Z",
+   "generatedAt": "2026-12-19T16:38:46.056Z",
    "verdict": "discount",
-   "samples": 32,
+   "samples": 31,
    "window": {
-    "from": "2026-12-18T16:07:23.305Z",
-    "to": "2026-12-19T16:07:21.931Z",
-    "hours": 23.9996
+    "from": "2026-12-18T17:07:45.969Z",
+    "to": "2026-12-19T16:37:28.183Z",
+    "hours": 23.4951
    },
    "gapPct": {
-    "first": -0.1841,
-    "last": -0.1971,
-    "changePp": -0.013,
-    "mean": -0.1908,
+    "first": -0.1804,
+    "last": -0.1656,
+    "changePp": 0.0148,
+    "mean": -0.1904,
     "min": -0.2029,
-    "max": -0.1734
+    "max": -0.1656
    },
    "basis": {
     "marketSource": "onchain-pool",
     "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
-    "reserveUsdMin": 935098.9886,
-    "reserveUsdLast": 1008997.1634,
+    "reserveUsdMin": 947204.2921,
+    "reserveUsdLast": 1003784.0343,
     "volume24hUsdMin": 47599.2775545422
    },
    "inputs": [
     {
      "path": "data/history/mSOL.json",
-     "sha256": "a22feb95a9b6a2b60af2ccfdda2b4872aa59808ec6bf874581fe1c44f9ce648c"
+     "sha256": "9eaf9a3ec12c7bbad608dfb3b7b1c08ee0847318268d7e479b266f70af347b57"
     },
     {
      "path": "data/latest.json",
-     "sha256": "3087732cb06f75048ee9531bcb259d771493f81bee11c38c3bc0affe5eeab9a4"
+     "sha256": "a6dad2442555c54da42460d357b51cd9082adcf7351de1f1f3ad7c10adc8d625"
     },
     {
      "path": "data/history/2026-12-18.json",
@@ -60,19 +60,19 @@
     },
     {
      "path": "data/history/jitoSOL.json",
-     "sha256": "875e9d55e916ff9e4e6fc968634d43418ab0a7bd5188c89fa8bfb3da194be344"
+     "sha256": "9ea9d00adf467a2ccbce68196a7bdb51d9699dcbd5a09c54789966b57780bb59"
     },
     {
      "path": "data/history/bSOL.json",
-     "sha256": "b34b53a3304b292d17ff355ef6cdd55c40c024e509769f8e58e871df06646c49"
+     "sha256": "85f39d1cd619f779ee816f11e16022006ac7ddf80bd00329edeccb676e28a65e"
     },
     {
      "path": "data/history/JupSOL.json",
-     "sha256": "ec620ae982ec5d96ec24308accd9c8cb1423455204df85d791021b7b24be172f"
+     "sha256": "ad6ed30166fe1574e1467e5780bb5ebd9f8abc14b5d04121cd33438bd3ac3e49"
     },
     {
      "path": "data/history/hSOL.json",
-     "sha256": "b485c7364779f5007d73bf61e5ed53297dd76cb545ba2bef1934e210374c4632"
+     "sha256": "cad7b6d7ea5f3c40c3f16b5275147e2b3deb86fa97d16481f729302f7c6233e7"
     }
    ],
    "attestations": [
@@ -89,8 +89,8 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T16:07Z to 2026-12-19T16:07Z (24.0 h, 32 snapshots).",
-   "comparison": "On 20 shared snapshot times in this window (mean discounts): mSOL was 19.3 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 7.3–9.3 bps below their on-chain rates."
+   "headline": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T17:07Z to 2026-12-19T16:37Z (23.5 h, 31 snapshots).",
+   "comparison": "On 19 shared snapshot times in this window (mean discounts): mSOL was 19.2 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 7.1–9.4 bps below their on-chain rates."
   },
   {
    "date": "2026-12-18",
