@@ -5,23 +5,23 @@
   {
    "date": "2026-12-19",
    "symbol": "mSOL",
-   "title": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T20:07Z to 2026-12-19T20:07Z (24.0 h, 32 snapshots).",
-   "json": "findings/6be8adb8cbd05f137769e11fb2805aee7c3b801bb3280618c199d18ea135d5f4/2026-12-19-mSOL.json",
-   "md": "findings/6be8adb8cbd05f137769e11fb2805aee7c3b801bb3280618c199d18ea135d5f4/2026-12-19-mSOL.md",
+   "title": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T23:37Z to 2026-12-19T20:37Z (21.0 h, 32 snapshots).",
+   "json": "findings/e39d9030dc58b9db5871c6de572ae0d5a6cd1b802ec6f10847e3881488f0853f/2026-12-19-mSOL.json",
+   "md": "findings/e39d9030dc58b9db5871c6de572ae0d5a6cd1b802ec6f10847e3881488f0853f/2026-12-19-mSOL.md",
    "memoSignature": "2ge81XCF9wQbKaN1K7cwaUBoNjvkYMJibMEDMEd96maNURWFLCuaMvuxM5Xd73Tvw17obnuUMgrg8VEuwxKBZwyX",
-   "generatedAt": "2026-12-19T20:08:55.947Z",
+   "generatedAt": "2026-12-19T20:38:41.149Z",
    "verdict": "discount",
    "samples": 32,
    "window": {
-    "from": "2026-12-18T20:07:51.448Z",
-    "to": "2026-12-19T20:07:23.707Z",
-    "hours": 23.9923
+    "from": "2026-12-18T23:37:52.614Z",
+    "to": "2026-12-19T20:37:18.064Z",
+    "hours": 20.9904
    },
    "gapPct": {
-    "first": -0.1788,
-    "last": -0.1507,
-    "changePp": 0.0281,
-    "mean": -0.1785,
+    "first": -0.1924,
+    "last": -0.1505,
+    "changePp": 0.0419,
+    "mean": -0.1776,
     "min": -0.2029,
     "max": -0.1299
    },
@@ -29,18 +29,18 @@
     "marketSource": "onchain-pool",
     "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
-    "reserveUsdMin": 960084.118,
-    "reserveUsdLast": 997151.5157,
+    "reserveUsdMin": 963745.6934,
+    "reserveUsdLast": 995056.3037,
     "volume24hUsdMin": 47599.2775545422
    },
    "inputs": [
     {
      "path": "data/history/mSOL.json",
-     "sha256": "b0a0e8db4d5b723de5bdba0bd1459beab9802600113d020b4d3640983a7d2e5c"
+     "sha256": "b3f25227571713c003fbf049dc9d560658c598d05acaee15f2929e808f5629c0"
     },
     {
      "path": "data/latest.json",
-     "sha256": "6067dce4a0261656635a223771adb6bcc95ad8e53ac43e35bc61b49b01426f20"
+     "sha256": "6a42e812972b25aefc554c1a13f99261ac5eac150df956d9382b2efc74ac14b8"
     },
     {
      "path": "data/history/2026-12-18.json",
@@ -60,19 +60,19 @@
     },
     {
      "path": "data/history/jitoSOL.json",
-     "sha256": "4b1e95a012808552ec016c4ee09a8ab128e8e5813d37b1a498122df6ee24020a"
+     "sha256": "7bd0c8303527625948c6591d85e14da377e1a217f59c2a77736bb941c61019cf"
     },
     {
      "path": "data/history/bSOL.json",
-     "sha256": "9636947727627baad47c1bdffc548229a13da365473f7e0479fc930436772f12"
+     "sha256": "00d3929fb1e70f475ed24f242a2d9d970ff0091bdc28fe5aeb3fd13a35f7c739"
     },
     {
      "path": "data/history/JupSOL.json",
-     "sha256": "77fd15b2e0bd152ffce59277c7f50c3a024234f02a4bad45ac37a05e616cc31c"
+     "sha256": "87ca062b73b74b4874c1ede9360b12aaa6c6086ec04821db25df74993a197604"
     },
     {
      "path": "data/history/hSOL.json",
-     "sha256": "1ca85e37d638d01b89e7ffbd33f30fe27d0acd00186b0985aa6eb8e970726e75"
+     "sha256": "185fbdd5736d01b479e18dfb8707c9e25ad4c6c619887857b37485f9944b767c"
     }
    ],
    "attestations": [
@@ -89,8 +89,8 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T20:07Z to 2026-12-19T20:07Z (24.0 h, 32 snapshots).",
-   "comparison": "On 21 shared snapshot times in this window (mean discounts): mSOL was 18.0 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 6.6–9.9 bps below their on-chain rates."
+   "headline": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T23:37Z to 2026-12-19T20:37Z (21.0 h, 32 snapshots).",
+   "comparison": "On 22 shared snapshot times in this window (mean discounts): mSOL was 17.9 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 6.6–9.9 bps below their on-chain rates."
   },
   {
    "date": "2026-12-18",
