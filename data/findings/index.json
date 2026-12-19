@@ -5,23 +5,23 @@
   {
    "date": "2026-12-19",
    "symbol": "mSOL",
-   "title": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T18:37Z to 2026-12-19T18:37Z (24.0 h, 32 snapshots).",
-   "json": "findings/3e72ff15cf452b38c387c8e946208065a8c5acafc5ecf0c79885b52c0279391b/2026-12-19-mSOL.json",
-   "md": "findings/3e72ff15cf452b38c387c8e946208065a8c5acafc5ecf0c79885b52c0279391b/2026-12-19-mSOL.md",
+   "title": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T19:08Z to 2026-12-19T19:07Z (24.0 h, 32 snapshots).",
+   "json": "findings/1b3a66c627d83fa8d542b4f6e6fd3910b242599f5d1cf0272d7cac89aede60e8/2026-12-19-mSOL.json",
+   "md": "findings/1b3a66c627d83fa8d542b4f6e6fd3910b242599f5d1cf0272d7cac89aede60e8/2026-12-19-mSOL.md",
    "memoSignature": "2ge81XCF9wQbKaN1K7cwaUBoNjvkYMJibMEDMEd96maNURWFLCuaMvuxM5Xd73Tvw17obnuUMgrg8VEuwxKBZwyX",
-   "generatedAt": "2026-12-19T18:38:16.806Z",
+   "generatedAt": "2026-12-19T19:08:43.405Z",
    "verdict": "discount",
    "samples": 32,
    "window": {
-    "from": "2026-12-18T18:37:37.362Z",
-    "to": "2026-12-19T18:37:27.688Z",
-    "hours": 23.9973
+    "from": "2026-12-18T19:08:02.707Z",
+    "to": "2026-12-19T19:07:23.462Z",
+    "hours": 23.9891
    },
    "gapPct": {
-    "first": -0.2021,
+    "first": -0.1992,
     "last": -0.1299,
-    "changePp": 0.0722,
-    "mean": -0.1853,
+    "changePp": 0.0693,
+    "mean": -0.1831,
     "min": -0.2029,
     "max": -0.1299
    },
@@ -29,18 +29,18 @@
     "marketSource": "onchain-pool",
     "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
-    "reserveUsdMin": 958340.5906,
+    "reserveUsdMin": 960084.118,
     "reserveUsdLast": 990512.6482,
     "volume24hUsdMin": 47599.2775545422
    },
    "inputs": [
     {
      "path": "data/history/mSOL.json",
-     "sha256": "439f2cde159d2ab425f13b14f255da9ac9fc0f38993e2e07645d8f9a317838b4"
+     "sha256": "9b285d8f653ac40fdb1238cf636661cae0d8c4e14d8e118a16cdb53a46391650"
     },
     {
      "path": "data/latest.json",
-     "sha256": "4f40b40262a0150da68ef4e357f2d5718cb359d886dd47bb3cc4b7c3e0c4d51a"
+     "sha256": "7abd18b0c822cd741067d77f682322bfcdc6d9a1572b6737af0dcf1de0375bc0"
     },
     {
      "path": "data/history/2026-12-18.json",
@@ -60,19 +60,19 @@
     },
     {
      "path": "data/history/jitoSOL.json",
-     "sha256": "87b6a8ebbfd0ac1d62ff18537f7b87e0746d6b958880ce43196b88e527ea3404"
+     "sha256": "ab7156fbe3eabd1e23b8a5ead97b88149130960c663e8eb37a23d12d5996cb78"
     },
     {
      "path": "data/history/bSOL.json",
-     "sha256": "863073bb6c5947bc7133196ff5286a826c2f763cd1c14e87a9bca120c2677eda"
+     "sha256": "b0196b68717c41271cdc8597c203f84cebf6e92ed10eb7b7529277a8203e36a3"
     },
     {
      "path": "data/history/JupSOL.json",
-     "sha256": "6230ac8beb3f5aaba59af7112ca963acfe8920d30231e576c4be92c796098531"
+     "sha256": "7972925e6ea73ae1037397a022ffc74fc15fdb34498917746c93b85852fdbab2"
     },
     {
      "path": "data/history/hSOL.json",
-     "sha256": "731e4218067545624c869c40566c7d263b663a84d4a5e8ddcbc83f28067a92be"
+     "sha256": "c2ec8d43bde0394447b1cb4b0731f7561bd25800c4306d9e194e8227f5c09d49"
     }
    ],
    "attestations": [
@@ -89,8 +89,8 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "mSOL averaged -0.19% versus its on-chain fair value over 2026-12-18T18:37Z to 2026-12-19T18:37Z (24.0 h, 32 snapshots).",
-   "comparison": "On 23 shared snapshot times in this window (mean discounts): mSOL was 18.5 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 7.0–9.5 bps below their on-chain rates."
+   "headline": "mSOL averaged -0.18% versus its on-chain fair value over 2026-12-18T19:08Z to 2026-12-19T19:07Z (24.0 h, 32 snapshots).",
+   "comparison": "On 24 shared snapshot times in this window (mean discounts): mSOL was 18.2 bps below its on-chain rate. The SPL/Sanctum peers (jitoSOL, bSOL, JupSOL, hSOL) were 7.0–9.5 bps below their on-chain rates."
   },
   {
    "date": "2026-12-18",
