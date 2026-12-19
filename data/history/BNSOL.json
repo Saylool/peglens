@@ -205,7 +205,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-05T13:31:08.470Z",
+   "t": "2026-12-05T12:59:16.352Z",
    "fairRate": 1.143335708,
    "marketRate": 1.1395709833068073,
    "discountPct": -0.3293,
@@ -225,7 +225,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:26:59.529Z",
+   "t": "2026-12-06T14:46:34.176Z",
    "fairRate": 1.143494899,
    "marketRate": 1.1391387447871852,
    "discountPct": -0.381,
@@ -245,7 +245,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-07T16:14:17.352Z",
+   "t": "2026-12-07T16:33:52.000Z",
    "fairRate": 1.143654113,
    "marketRate": 1.1420885925053088,
    "discountPct": -0.1369,
@@ -305,7 +305,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:16.000Z",
+   "t": "2026-12-10T21:33:15.000Z",
    "fairRate": 1.144131887,
    "marketRate": 1.1444471764584314,
    "discountPct": 0.0276,
@@ -2052,7 +2052,7 @@
   {
    "t": "2026-12-18T00:00:00.000Z",
    "fairRate": null,
-   "marketRate": 1.143909387813798,
+   "marketRate": 1.1443466025905158,
    "discountPct": null,
    "kind": "market",
    "errorBandPct": null,
@@ -2150,8 +2150,8 @@
   {
    "t": "2026-12-18T10:46:57.000Z",
    "fairRate": 1.145247469,
-   "marketRate": 1.143909387813798,
-   "discountPct": -0.1168,
+   "marketRate": 1.1443466025905158,
+   "discountPct": -0.0787,
    "kind": "modeled",
    "errorBandPct": 0.01,
    "marketSource": "aggregate",
@@ -2545,15 +2545,26 @@
   {
    "t": "2026-12-19T12:50:02.000Z",
    "fairRate": 1.145406927,
-   "marketRate": null,
-   "discountPct": null,
+   "marketRate": 1.144813187213463,
+   "discountPct": -0.0518,
    "kind": "modeled",
    "errorBandPct": 0,
-   "marketSource": null,
+   "marketSource": "aggregate",
    "reserveUsd": null
   },
   {
    "t": "2026-12-19T13:07:26.835Z",
+   "fairRate": 1.145406926856,
+   "marketRate": 1.1396558597463278,
+   "discountPct": -0.5021,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-19T13:37:24.635Z",
    "fairRate": 1.145406926856,
    "marketRate": 1.1396558597463278,
    "discountPct": -0.5021,
