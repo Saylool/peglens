@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-19T23:37:22.931Z",
+ "generatedAt": "2026-12-20T00:07:20.720Z",
  "currentEpoch": 1119,
  "solUsd": 60.20978811215192,
  "tokens": [
@@ -9,7 +9,7 @@
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 79.28623074675208,
+   "marketPriceUsd": 79.30928085612888,
    "aggregatedPriceUsd": 79.38,
    "topVenues": [
     {
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 80.1464704529128,
+   "marketPriceUsd": 79.98258105705698,
    "aggregatedPriceUsd": 80.31,
    "topVenues": [
     {
@@ -183,7 +183,7 @@
    "mint": "jupSoLaHXQiZZTSfEWMTRRgpnyFm8f6sZdosWBjx93v",
    "symbol": "JupSOL",
    "kind": "lst",
-   "marketPriceUsd": 73.74827781577032,
+   "marketPriceUsd": 73.56983006120792,
    "aggregatedPriceUsd": 73.76,
    "topVenues": [
     {
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 72.27662729455947,
+   "marketPriceUsd": 70.949012338307,
    "aggregatedPriceUsd": 72.31,
    "topVenues": [
     {
@@ -260,9 +260,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.201897173313,
-   "marketRateInSol": 1.200413247758501,
-   "marketMethod": "usd-ratio",
-   "discountPct": -0.1235,
+   "marketRateInSol": 1.1981772990886495,
+   "marketMethod": "aggregate-usd-ratio",
+   "discountPct": -0.3095,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37480/large/solana.png?1714472253"
   },
@@ -310,7 +310,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 85.67846261801259,
+   "marketPriceUsd": 85.48850926040262,
    "aggregatedPriceUsd": 85.87,
    "topVenues": [
     {
@@ -498,12 +498,12 @@
   }
  ],
  "budget": {
-  "callsToday": 100,
+  "callsToday": 1,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-19T2337Z.md",
-  "daily": "report/2026-12-19.md"
+  "latest": "report/2026-12-20T0007Z.md",
+  "daily": "report/2026-12-20.md"
  }
 }
