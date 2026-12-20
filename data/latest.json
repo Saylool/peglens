@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-20T14:07:24.371Z",
+ "generatedAt": "2026-12-20T14:25:31.813Z",
  "currentEpoch": 1119,
  "solUsd": 59.70366838396937,
  "tokens": [
@@ -219,7 +219,7 @@
     "reserveUsd": 102348.6346,
     "volume24hUsd": 406074.938689693
    },
-   "fairRate": 1.225548104888,
+   "fairRate": 1.225548104936,
    "marketRateInSol": 1.2244025041,
    "marketMethod": "pool-sol-quote",
    "discountPct": -0.0935,
@@ -485,7 +485,7 @@
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-20T1407Z.md",
+  "latest": "report/2026-12-20T1425Z.md",
   "daily": "report/2026-12-20.md"
  }
 }
