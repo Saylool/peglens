@@ -5,16 +5,6 @@
  "symbol": "USDS",
  "points": [
   {
-   "t": "2026-11-20T00:00:00.000Z",
-   "fairRate": 1,
-   "marketRate": 0.999239302114717,
-   "discountPct": -0.0761,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-21T00:00:00.000Z",
    "fairRate": 1,
    "marketRate": 1.0002825871417853,
@@ -2528,6 +2518,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-20T00:00:00.000Z",
+   "fairRate": 1,
+   "marketRate": 1.00018765321823,
+   "discountPct": 0.0188,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-20T00:07:20.720Z",
    "fairRate": 1,
    "marketRate": 0.999953,
@@ -3035,6 +3035,17 @@
   },
   {
    "t": "2026-12-20T22:18:58.099Z",
+   "fairRate": 1,
+   "marketRate": 1,
+   "discountPct": 0,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-21T01:32:25.649Z",
    "fairRate": 1,
    "marketRate": 1,
    "discountPct": 0,
