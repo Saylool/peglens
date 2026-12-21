@@ -155,8 +155,8 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:42:39.941Z",
-   "fairRate": 1.22305035,
+   "t": "2026-12-04T11:38:34.000Z",
+   "fairRate": 1.223050349,
    "marketRate": 1.2195909946856198,
    "discountPct": -0.2828,
    "kind": "modeled",
@@ -175,8 +175,8 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-05T13:30:46.882Z",
-   "fairRate": 1.223228592,
+   "t": "2026-12-05T13:21:39.000Z",
+   "fairRate": 1.223228591,
    "marketRate": 1.22140053333333,
    "discountPct": -0.1494,
    "kind": "modeled",
@@ -195,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:24:32.176Z",
+   "t": "2026-12-06T14:59:14.000Z",
    "fairRate": 1.22340686,
    "marketRate": 1.22200484023828,
    "discountPct": -0.1146,
@@ -215,7 +215,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-07T16:12:39.117Z",
+   "t": "2026-12-07T16:33:52.000Z",
    "fairRate": 1.223585154,
    "marketRate": 1.22255792163841,
    "discountPct": -0.084,
@@ -275,7 +275,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:16.000Z",
+   "t": "2026-12-10T21:33:15.000Z",
    "fairRate": 1.224120192,
    "marketRate": 1.2228299483133098,
    "discountPct": -0.1054,
@@ -295,7 +295,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-11T23:13:57.058Z",
+   "t": "2026-12-11T23:18:39.000Z",
    "fairRate": 1.22429859,
    "marketRate": 1.2229609204661398,
    "discountPct": -0.1093,
@@ -1003,7 +1003,7 @@
   },
   {
    "t": "2026-12-15T04:47:21.000Z",
-   "fairRate": 1.224833941,
+   "fairRate": 1.22483394,
    "marketRate": 1.2235919281553298,
    "discountPct": -0.1014,
    "kind": "modeled",
@@ -3508,6 +3508,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 96321.0556,
    "volume24hUsd": 646033.128698797
+  },
+  {
+   "t": "2026-12-21T16:37:36.033Z",
+   "fairRate": 1.225726711124,
+   "marketRate": 1.2246206045,
+   "discountPct": -0.0902,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 96282.6239,
+   "volume24hUsd": 660082.290489369
   }
  ]
 }
