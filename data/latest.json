@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-21T17:37:38.392Z",
+ "generatedAt": "2026-12-21T17:51:35.328Z",
  "currentEpoch": 1121,
  "solUsd": 57.651356521155726,
  "tokens": [
@@ -219,7 +219,7 @@
     "reserveUsd": 107148.1647,
     "volume24hUsd": 672796.7188535
    },
-   "fairRate": 1.225909388915,
+   "fairRate": 1.225909986289,
    "marketRateInSol": 1.224732584,
    "marketMethod": "pool-sol-quote",
    "discountPct": -0.096,
@@ -259,10 +259,10 @@
     }
    ],
    "pricingVenue": null,
-   "fairRate": 1.20225360878,
+   "fairRate": 1.202254682873,
    "marketRateInSol": 1.2010765757944086,
    "marketMethod": "aggregate-usd-ratio",
-   "discountPct": -0.0979,
+   "discountPct": -0.098,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37480/large/solana.png?1714472253"
   },
@@ -346,7 +346,7 @@
     "reserveUsd": 957707.3163,
     "volume24hUsd": 152842.302189755
    },
-   "fairRate": 1.42542573926,
+   "fairRate": 1.425426034722,
    "marketRateInSol": 1.4224684328,
    "marketMethod": "pool-sol-quote",
    "discountPct": -0.2075,
@@ -495,7 +495,7 @@
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-21T1737Z.md",
+  "latest": "report/2026-12-21T1751Z.md",
   "daily": "report/2026-12-21.md"
  }
 }
