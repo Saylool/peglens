@@ -5,16 +5,6 @@
  "symbol": "USDC",
  "points": [
   {
-   "t": "2026-11-21T00:00:00.000Z",
-   "fairRate": 1,
-   "marketRate": 0.9992032849400773,
-   "discountPct": -0.0797,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-22T00:00:00.000Z",
    "fairRate": 1,
    "marketRate": 0.9992969051057647,
@@ -3045,6 +3035,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-21T00:00:00.000Z",
+   "fairRate": 1,
+   "marketRate": 0.999721208876156,
+   "discountPct": -0.0279,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-21T01:32:25.649Z",
    "fairRate": 1,
    "marketRate": 0.999783,
@@ -3313,6 +3313,17 @@
    "fairRate": 1,
    "marketRate": 0.999687,
    "discountPct": -0.0313,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-22T00:26:42.809Z",
+   "fairRate": 1,
+   "marketRate": 0.999709,
+   "discountPct": -0.0291,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "aggregate",

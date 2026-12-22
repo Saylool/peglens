@@ -5,16 +5,6 @@
  "symbol": "vSOL",
  "points": [
   {
-   "t": "2026-11-21T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.1807122234874772,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-22T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.1808430832513332,
@@ -145,7 +135,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-04T11:38:35.000Z",
+   "t": "2026-12-04T11:38:34.000Z",
    "fairRate": 1.183640285,
    "marketRate": 1.1823089917596623,
    "discountPct": -0.1125,
@@ -165,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-05T13:27:26.058Z",
+   "t": "2026-12-05T13:21:39.000Z",
    "fairRate": 1.18380456,
    "marketRate": 1.185418381650704,
    "discountPct": 0.1363,
@@ -185,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:45:00.941Z",
+   "t": "2026-12-06T14:59:14.000Z",
    "fairRate": 1.183968857,
    "marketRate": 1.1827461224612617,
    "discountPct": -0.1033,
@@ -265,7 +255,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:16.000Z",
+   "t": "2026-12-10T21:33:15.000Z",
    "fairRate": 1.184626275,
    "marketRate": 1.1844772879078744,
    "discountPct": -0.0126,
@@ -3335,6 +3325,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-21T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.1845134794507282,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-21T01:32:25.649Z",
    "fairRate": 1.186106798447,
    "marketRate": 1.1864211351730376,
@@ -3613,6 +3613,17 @@
    "fairRate": 1.186271415277,
    "marketRate": 1.1779705421150537,
    "discountPct": -0.6997,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-22T00:26:42.809Z",
+   "fairRate": 1.186271415277,
+   "marketRate": 1.1824310769737827,
+   "discountPct": -0.3237,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "usd-ratio",
