@@ -3783,6 +3783,17 @@
    "marketSource": "aggregate",
    "reserveUsd": null,
    "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-22T15:37:27.941Z",
+   "fairRate": 1.202256933863,
+   "marketRate": 1.202212051137124,
+   "discountPct": -0.0037,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
   }
  ]
 }
