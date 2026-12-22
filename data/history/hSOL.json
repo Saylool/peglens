@@ -136,7 +136,7 @@
   },
   {
    "t": "2026-12-04T11:38:34.000Z",
-   "fairRate": 1.199371466,
+   "fairRate": 1.199371274,
    "marketRate": 1.17530642737698,
    "discountPct": -2.0065,
    "kind": "modeled",
@@ -155,8 +155,8 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-05T13:21:39.000Z",
-   "fairRate": 1.199551603,
+   "t": "2026-12-05T13:27:25.058Z",
+   "fairRate": 1.199551425,
    "marketRate": 1.1756320593411198,
    "discountPct": -1.994,
    "kind": "modeled",
@@ -175,8 +175,8 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:59:14.000Z",
-   "fairRate": 1.199731768,
+   "t": "2026-12-06T15:16:16.117Z",
+   "fairRate": 1.199731603,
    "marketRate": 1.17590344302892,
    "discountPct": -1.9861,
    "kind": "modeled",
@@ -195,8 +195,8 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-07T16:33:52.000Z",
-   "fairRate": 1.19991196,
+   "t": "2026-12-07T16:11:10.882Z",
+   "fairRate": 1.199911807,
    "marketRate": 1.1758869834950199,
    "discountPct": -2.0022,
    "kind": "modeled",
@@ -216,7 +216,7 @@
   },
   {
    "t": "2026-12-08T18:00:01.941Z",
-   "fairRate": 1.20009218,
+   "fairRate": 1.200092039,
    "marketRate": 1.17584151664513,
    "discountPct": -2.0207,
    "kind": "modeled",
@@ -236,7 +236,7 @@
   },
   {
    "t": "2026-12-09T19:48:53.000Z",
-   "fairRate": 1.200272426,
+   "fairRate": 1.200272298,
    "marketRate": 1.1758565703947,
    "discountPct": -2.0342,
    "kind": "modeled",
@@ -256,7 +256,7 @@
   },
   {
    "t": "2026-12-10T21:33:15.000Z",
-   "fairRate": 1.200452699,
+   "fairRate": 1.200452584,
    "marketRate": 1.1997079256522798,
    "discountPct": -0.062,
    "kind": "modeled",
@@ -276,9 +276,9 @@
   },
   {
    "t": "2026-12-11T23:18:39.000Z",
-   "fairRate": 1.200632999,
+   "fairRate": 1.200632897,
    "marketRate": 1.17586211392877,
-   "discountPct": -2.0632,
+   "discountPct": -2.0631,
    "kind": "modeled",
    "errorBandPct": 0.09,
    "marketSource": "onchain-pool",
@@ -386,7 +386,7 @@
   },
   {
    "t": "2026-12-13T01:02:04.000Z",
-   "fairRate": 1.200813327,
+   "fairRate": 1.200813237,
    "marketRate": 1.1998866870645,
    "discountPct": -0.0772,
    "kind": "modeled",
@@ -536,7 +536,7 @@
   },
   {
    "t": "2026-12-14T02:48:06.000Z",
-   "fairRate": 1.200993681,
+   "fairRate": 1.200993604,
    "marketRate": 1.19987842288938,
    "discountPct": -0.0929,
    "kind": "modeled",
@@ -983,7 +983,7 @@
   },
   {
    "t": "2026-12-15T04:47:21.000Z",
-   "fairRate": 1.201174063,
+   "fairRate": 1.201173999,
    "marketRate": 1.17621621812618,
    "discountPct": -2.0778,
    "kind": "modeled",
@@ -1443,7 +1443,7 @@
   },
   {
    "t": "2026-12-16T06:51:18.000Z",
-   "fairRate": 1.201354471,
+   "fairRate": 1.20135442,
    "marketRate": 1.20045398987253,
    "discountPct": -0.075,
    "kind": "modeled",
@@ -1727,7 +1727,7 @@
   },
   {
    "t": "2026-12-17T08:48:19.000Z",
-   "fairRate": 1.201534907,
+   "fairRate": 1.201534869,
    "marketRate": 1.20061229771896,
    "discountPct": -0.0768,
    "kind": "modeled",
@@ -2099,7 +2099,7 @@
   },
   {
    "t": "2026-12-18T10:46:57.000Z",
-   "fairRate": 1.20171537,
+   "fairRate": 1.201715344,
    "marketRate": 1.1768121130470899,
    "discountPct": -2.0723,
    "kind": "modeled",
@@ -2504,7 +2504,7 @@
   },
   {
    "t": "2026-12-19T12:50:02.000Z",
-   "fairRate": 1.20189586,
+   "fairRate": 1.201895847,
    "marketRate": 1.17686021774322,
    "discountPct": -2.083,
    "kind": "modeled",
@@ -3512,7 +3512,7 @@
   },
   {
    "t": "2026-12-21T16:45:01.000Z",
-   "fairRate": 1.202256921,
+   "fairRate": 1.202256934,
    "marketRate": 1.2013708538435899,
    "discountPct": -0.0737,
    "kind": "modeled",
@@ -3629,6 +3629,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 876781.623,
    "volume24hUsd": 242916.942262674
+  },
+  {
+   "t": "2026-12-22T07:00:28.545Z",
+   "fairRate": 1.202256933863,
+   "marketRate": 1.2025986114096185,
+   "discountPct": 0.0284,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
   }
  ]
 }
