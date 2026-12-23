@@ -155,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-06T14:59:14.000Z",
+   "t": "2026-12-06T15:11:25.411Z",
    "fairRate": 1.329788625,
    "marketRate": 1.3285264309315599,
    "discountPct": -0.0949,
@@ -175,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-07T16:33:52.000Z",
+   "t": "2026-12-07T17:01:11.823Z",
    "fairRate": 1.329973516,
    "marketRate": 1.32870144959248,
    "discountPct": -0.0956,
@@ -195,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-08T17:59:06.588Z",
+   "t": "2026-12-08T17:53:43.176Z",
    "fairRate": 1.330158434,
    "marketRate": 1.3289815217880798,
    "discountPct": -0.0885,
@@ -215,7 +215,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-09T19:48:53.000Z",
+   "t": "2026-12-09T19:43:29.588Z",
    "fairRate": 1.330343377,
    "marketRate": 1.32934363864218,
    "discountPct": -0.0751,
@@ -235,7 +235,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:15.000Z",
+   "t": "2026-12-10T21:33:16.000Z",
    "fairRate": 1.330528346,
    "marketRate": 1.32942485748703,
    "discountPct": -0.0829,
@@ -3602,7 +3602,7 @@
   {
    "t": "2026-12-22T00:00:00.000Z",
    "fairRate": null,
-   "marketRate": 1.3312059938604899,
+   "marketRate": 1.33261377702974,
    "discountPct": null,
    "kind": "market",
    "errorBandPct": null,
@@ -3854,8 +3854,8 @@
   {
    "t": "2026-12-22T18:44:43.000Z",
    "fairRate": 1.332564702,
-   "marketRate": 1.3312059938604899,
-   "discountPct": -0.102,
+   "marketRate": 1.33261377702974,
+   "discountPct": 0.0037,
    "kind": "modeled",
    "errorBandPct": 0,
    "marketSource": "onchain-pool",
@@ -4061,6 +4061,17 @@
   },
   {
    "t": "2026-12-23T10:07:31.397Z",
+   "fairRate": 1.332564702263,
+   "marketRate": 1.3326221526,
+   "discountPct": 0.0043,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 327299.965,
+   "volume24hUsd": 78968.7678306021
+  },
+  {
+   "t": "2026-12-23T10:37:31.326Z",
    "fairRate": 1.332564702263,
    "marketRate": 1.3326221526,
    "discountPct": 0.0043,
