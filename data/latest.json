@@ -1,7 +1,7 @@
 {
  "producer": "peglens-snapshot/v1",
  "version": 1,
- "generatedAt": "2026-12-23T05:07:55.731Z",
+ "generatedAt": "2026-12-23T05:37:42.376Z",
  "currentEpoch": 1122,
  "solUsd": 58.664947595638964,
  "tokens": [
@@ -9,7 +9,7 @@
    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
    "symbol": "jitoSOL",
    "kind": "lst",
-   "marketPriceUsd": 77.21858103870402,
+   "marketPriceUsd": 76.70963209757228,
    "aggregatedPriceUsd": 77.06,
    "topVenues": [
     {
@@ -96,7 +96,7 @@
    "mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
    "symbol": "bSOL",
    "kind": "lst",
-   "marketPriceUsd": 78.11029376145484,
+   "marketPriceUsd": 77.62353452077676,
    "aggregatedPriceUsd": 78.01,
    "topVenues": [
     {
@@ -143,7 +143,7 @@
    "mint": "vSoLxydx6akxyMD9XEcPvGYNGq6Nn66oqVb3UkGkei7",
    "symbol": "vSOL",
    "kind": "lst",
-   "marketPriceUsd": 69.66710486797065,
+   "marketPriceUsd": 69.33944192986355,
    "aggregatedPriceUsd": 69.44,
    "topVenues": [
     {
@@ -173,9 +173,9 @@
    ],
    "pricingVenue": null,
    "fairRate": 1.186436309191,
-   "marketRateInSol": 1.187542267116072,
+   "marketRateInSol": 1.181956939735136,
    "marketMethod": "usd-ratio",
-   "discountPct": 0.0932,
+   "discountPct": -0.3775,
    "stale": false,
    "image": "https://coin-images.coingecko.com/coins/images/37499/large/vsol.png?1714537525"
   },
@@ -230,7 +230,7 @@
    "mint": "he1iusmfkpAdwvxLNGV8Y1iSbj4rUy6yMhEA3fotn9A",
    "symbol": "hSOL",
    "kind": "lst",
-   "marketPriceUsd": 70.54476912487273,
+   "marketPriceUsd": 69.87881480350482,
    "aggregatedPriceUsd": 70.5,
    "topVenues": [
     {
@@ -277,7 +277,7 @@
    "mint": "Bybit2vBJGhPF52GBdNaQfUJ6ZpThSgHBobjWZpLPb4B",
    "symbol": "bbSOL",
    "kind": "lst",
-   "marketPriceUsd": 69.26590137876333,
+   "marketPriceUsd": 68.77671692214248,
    "aggregatedPriceUsd": 69.21,
    "topVenues": [
     {
@@ -324,7 +324,7 @@
    "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
    "symbol": "mSOL",
    "kind": "lst",
-   "marketPriceUsd": 83.63481347739192,
+   "marketPriceUsd": 83.32322422774062,
    "aggregatedPriceUsd": 83.4,
    "topVenues": [
     {
@@ -512,12 +512,12 @@
   }
  ],
  "budget": {
-  "callsToday": 10,
+  "callsToday": 11,
   "limit": 250
  },
  "attribution": "Data by CoinGecko API",
  "reports": {
-  "latest": "report/2026-12-23T0507Z.md",
+  "latest": "report/2026-12-23T0537Z.md",
   "daily": "report/2026-12-23.md"
  }
 }
