@@ -5,23 +5,23 @@
   {
    "date": "2026-12-23",
    "symbol": "bbSOL",
-   "title": "bbSOL averaged -0.14% versus its on-chain fair value over 2026-12-22T12:37Z to 2026-12-23T12:37Z (24.0 h, 38 snapshots).",
-   "json": "findings/93286c799e3c5e4f888ae81e405b80d58ab2f291df400541c96b664bbfbd35d5/2026-12-23-bbSOL.json",
-   "md": "findings/93286c799e3c5e4f888ae81e405b80d58ab2f291df400541c96b664bbfbd35d5/2026-12-23-bbSOL.md",
+   "title": "bbSOL averaged -0.14% versus its on-chain fair value over 2026-12-22T13:37Z to 2026-12-23T13:07Z (23.5 h, 37 snapshots).",
+   "json": "findings/ad880f2a7dc255ce8ca5d9c926705223552d9dd7b708d86dca00196ddb3620ed/2026-12-23-bbSOL.json",
+   "md": "findings/ad880f2a7dc255ce8ca5d9c926705223552d9dd7b708d86dca00196ddb3620ed/2026-12-23-bbSOL.md",
    "memoSignature": "2WmonTtAPXZNJY8f94g3JkBGqrdVTFvGhUvZBPZcQrzZjphoCY9pfAgp3Rrgf3ZRHVrsP1DjmJ5avWdxA75sCPor",
-   "generatedAt": "2026-12-23T12:38:45.795Z",
+   "generatedAt": "2026-12-23T13:10:31.969Z",
    "verdict": "discount",
-   "samples": 38,
+   "samples": 37,
    "window": {
-    "from": "2026-12-22T12:37:44.316Z",
-    "to": "2026-12-23T12:37:31.611Z",
-    "hours": 23.9965
+    "from": "2026-12-22T13:37:25.747Z",
+    "to": "2026-12-23T13:07:33.077Z",
+    "hours": 23.502
    },
    "gapPct": {
-    "first": -0.1791,
+    "first": -0.0793,
     "last": -0.1,
-    "changePp": 0.0791,
-    "mean": -0.1421,
+    "changePp": -0.0207,
+    "mean": -0.139,
     "min": -0.2013,
     "max": -0.0793
    },
@@ -30,17 +30,17 @@
     "pool": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
     "dex": "byreal",
     "reserveUsdMin": 1474571.0792,
-    "reserveUsdLast": 1528001.2135,
-    "volume24hUsdMin": 24236.7404406841
+    "reserveUsdLast": 1532582.8114,
+    "volume24hUsdMin": 27593.0870825465
    },
    "inputs": [
     {
      "path": "data/history/bbSOL.json",
-     "sha256": "592545629ae5a61d75ae5aa0701195bb8989c166b75bb8c8b537d03bf0451599"
+     "sha256": "205742c713e3e617bcc5d5d8beead32f30293ea6de2e519b430f3006558ddc69"
     },
     {
      "path": "data/latest.json",
-     "sha256": "b543c989249780ee7a833f2cc9cdb95e4faf3af598727c5442c0b25cbb2d15de"
+     "sha256": "f1f0746ebbe6470f209fa3d33a016745866b65e8519b16c554a2a9976b1e26c9"
     },
     {
      "path": "data/history/2026-12-22.json",
@@ -73,7 +73,7 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "bbSOL averaged -0.14% versus its on-chain fair value over 2026-12-22T12:37Z to 2026-12-23T12:37Z (24.0 h, 38 snapshots)."
+   "headline": "bbSOL averaged -0.14% versus its on-chain fair value over 2026-12-22T13:37Z to 2026-12-23T13:07Z (23.5 h, 37 snapshots)."
   },
   {
    "date": "2026-12-22",
