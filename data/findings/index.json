@@ -3,6 +3,79 @@
  "producer": "peglens-snapshot/v1",
  "items": [
   {
+   "date": "2026-12-24",
+   "symbol": "bbSOL",
+   "title": "bbSOL averaged -0.17% versus its on-chain fair value over 2026-12-23T04:07Z to 2026-12-24T01:51Z (21.7 h, 25 snapshots).",
+   "json": "findings/73bac2e8d5854212f1cc6bdfd63bd68c28271e98eb99f2cba1a75e022aeee20f/2026-12-24-bbSOL.json",
+   "md": "findings/73bac2e8d5854212f1cc6bdfd63bd68c28271e98eb99f2cba1a75e022aeee20f/2026-12-24-bbSOL.md",
+   "memoSignature": "4zdmNX5cvDoY1vevm2TSmBnaHbKDt1tDXQNpSaCnJ7QPBk1iLY5bA4Zcd2k5TC7CYXcaworbVvygM9iiZ9XmMXF4",
+   "generatedAt": "2026-12-24T01:53:00.390Z",
+   "verdict": "discount",
+   "samples": 25,
+   "window": {
+    "from": "2026-12-23T04:07:29.566Z",
+    "to": "2026-12-24T01:51:42.716Z",
+    "hours": 21.737
+   },
+   "gapPct": {
+    "first": -0.201,
+    "last": -0.1118,
+    "changePp": 0.0892,
+    "mean": -0.1696,
+    "min": -0.2013,
+    "max": -0.1
+   },
+   "basis": {
+    "marketSource": "onchain-pool",
+    "pool": "87pbGHxigtjdMovzkAAFEe8XFVTETjDomoEFfpSFd2yD",
+    "dex": "byreal",
+    "reserveUsdMin": 1503927.7073,
+    "reserveUsdLast": 1529113.8942,
+    "volume24hUsdMin": 116079.333753859
+   },
+   "inputs": [
+    {
+     "path": "data/history/bbSOL.json",
+     "sha256": "21359aec21a9e8fcfd6bbdb8056b19e07202361f4075f09fb058c85299651ea9"
+    },
+    {
+     "path": "data/latest.json",
+     "sha256": "8158d91c527181129c93cb2c654cd7b9057b9ef8aa76f168059f6ebc26176165"
+    },
+    {
+     "path": "data/history/2026-12-23.json",
+     "sha256": "fa7afdf134e252d8f4515fa17c7c4e0e967719981a7731a9541f7c21c0149564"
+    },
+    {
+     "path": "data/report/2026-12-23.md",
+     "sha256": "f0d2cd85641d64d201680ae7bdbc483dd3c0bf9b2500477d4b1e6aac356a962f"
+    },
+    {
+     "path": "data/history/2026-12-24.json",
+     "sha256": "79d6a7e97c6231785c2c9ebbaa4a811287ba65ecafb3121be50673469ae23cfa"
+    },
+    {
+     "path": "data/report/2026-12-24.md",
+     "sha256": "8ee4bfc861193f282d4699169ce093b6d0a2b93671ae2c38e14ce2fb462ebba5"
+    }
+   ],
+   "attestations": [
+    {
+     "date": "2026-12-23",
+     "signature": "2WmonTtAPXZNJY8f94g3JkBGqrdVTFvGhUvZBPZcQrzZjphoCY9pfAgp3Rrgf3ZRHVrsP1DjmJ5avWdxA75sCPor",
+     "explorerUrl": "https://explorer.solana.com/tx/2WmonTtAPXZNJY8f94g3JkBGqrdVTFvGhUvZBPZcQrzZjphoCY9pfAgp3Rrgf3ZRHVrsP1DjmJ5avWdxA75sCPor?cluster=devnet",
+     "dailySha256Matches": true
+    },
+    {
+     "date": "2026-12-24",
+     "signature": "4zdmNX5cvDoY1vevm2TSmBnaHbKDt1tDXQNpSaCnJ7QPBk1iLY5bA4Zcd2k5TC7CYXcaworbVvygM9iiZ9XmMXF4",
+     "explorerUrl": "https://explorer.solana.com/tx/4zdmNX5cvDoY1vevm2TSmBnaHbKDt1tDXQNpSaCnJ7QPBk1iLY5bA4Zcd2k5TC7CYXcaworbVvygM9iiZ9XmMXF4?cluster=devnet",
+     "dailySha256Matches": true
+    }
+   ],
+   "headline": "bbSOL averaged -0.17% versus its on-chain fair value over 2026-12-23T04:07Z to 2026-12-24T01:51Z (21.7 h, 25 snapshots)."
+  },
+  {
    "date": "2026-12-23",
    "symbol": "bbSOL",
    "title": "bbSOL averaged -0.17% versus its on-chain fair value over 2026-12-23T01:17Z to 2026-12-23T21:17Z (20.0 h, 25 snapshots).",

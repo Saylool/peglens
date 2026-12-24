@@ -5,16 +5,6 @@
  "symbol": "BNSOL",
  "points": [
   {
-   "t": "2026-11-23T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.1403003239972205,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-24T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.1407225813067752,
@@ -165,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-07T16:33:52.000Z",
+   "t": "2026-12-07T16:49:54.352Z",
    "fairRate": 1.143662323,
    "marketRate": 1.1420885925053088,
    "discountPct": -0.1376,
@@ -185,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-08T17:58:12.647Z",
+   "t": "2026-12-08T17:51:54.294Z",
    "fairRate": 1.143820755,
    "marketRate": 1.1404731153531378,
    "discountPct": -0.2927,
@@ -205,7 +195,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-09T19:48:53.000Z",
+   "t": "2026-12-09T19:42:34.647Z",
    "fairRate": 1.143979209,
    "marketRate": 1.1441601586674666,
    "discountPct": 0.0158,
@@ -3896,6 +3886,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-23T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.1441052521256316,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-23T01:17:38.695Z",
    "fairRate": 1.145882371226,
    "marketRate": 1.146770375380453,
@@ -4174,6 +4174,17 @@
    "fairRate": 1.146041110919,
    "marketRate": 1.1529858833024391,
    "discountPct": 0.606,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-24T01:51:42.716Z",
+   "fairRate": 1.146041110919,
+   "marketRate": 1.1474353255946952,
+   "discountPct": 0.1217,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "usd-ratio",
