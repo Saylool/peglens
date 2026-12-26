@@ -5,16 +5,6 @@
  "symbol": "PYUSD",
  "points": [
   {
-   "t": "2026-11-25T00:00:00.000Z",
-   "fairRate": 1,
-   "marketRate": 0.9996979320766439,
-   "discountPct": -0.0302,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-26T00:00:00.000Z",
    "fairRate": 1,
    "marketRate": 0.9997372893134739,
@@ -3925,6 +3915,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-25T00:00:00.000Z",
+   "fairRate": 1,
+   "marketRate": 0.999859520944464,
+   "discountPct": -0.014,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-25T01:46:02.005Z",
    "fairRate": 1,
    "marketRate": 0.999978,
@@ -3962,6 +3962,17 @@
    "fairRate": 1,
    "marketRate": 0.999937,
    "discountPct": -0.0063,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-26T01:45:15.708Z",
+   "fairRate": 1,
+   "marketRate": 0.999852,
+   "discountPct": -0.0148,
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "aggregate",
