@@ -155,7 +155,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:15.000Z",
+   "t": "2026-12-10T21:44:15.062Z",
    "fairRate": 1.330500333,
    "marketRate": 1.32942485748703,
    "discountPct": -0.0808,
@@ -175,7 +175,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-11T23:18:39.000Z",
+   "t": "2026-12-11T22:57:21.875Z",
    "fairRate": 1.330686514,
    "marketRate": 1.32932145130448,
    "discountPct": -0.1026,
@@ -285,7 +285,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-13T01:02:04.000Z",
+   "t": "2026-12-13T00:52:43.937Z",
    "fairRate": 1.330872721,
    "marketRate": 1.3296625341834098,
    "discountPct": -0.0909,
@@ -4241,7 +4241,7 @@
   {
    "t": "2026-12-26T00:00:00.000Z",
    "fairRate": null,
-   "marketRate": 1.3321823939839599,
+   "marketRate": 1.33249362751048,
    "discountPct": null,
    "kind": "market",
    "errorBandPct": null,
@@ -4251,8 +4251,8 @@
   {
    "t": "2026-12-26T00:39:23.937Z",
    "fairRate": 1.333109242,
-   "marketRate": 1.3321823939839599,
-   "discountPct": -0.0695,
+   "marketRate": 1.33249362751048,
+   "discountPct": -0.0462,
    "kind": "modeled",
    "errorBandPct": 0.01,
    "marketSource": "onchain-pool",
@@ -4316,11 +4316,11 @@
   {
    "t": "2026-12-27T02:34:46.000Z",
    "fairRate": 1.333295788,
-   "marketRate": null,
-   "discountPct": null,
+   "marketRate": 1.33307014242763,
+   "discountPct": -0.0169,
    "kind": "modeled",
    "errorBandPct": 0,
-   "marketSource": null,
+   "marketSource": "onchain-pool",
    "reserveUsd": null
   },
   {
@@ -4355,6 +4355,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 249727.855,
    "volume24hUsd": 23399.3957994246
+  },
+  {
+   "t": "2026-12-27T21:25:29.807Z",
+   "fairRate": 1.333295788225,
+   "marketRate": 1.3330715303,
+   "discountPct": -0.0168,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 333988.4186,
+   "volume24hUsd": 59622.8224007771
   }
  ]
 }
