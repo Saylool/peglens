@@ -5,16 +5,6 @@
  "symbol": "JupSOL",
  "points": [
   {
-   "t": "2026-11-27T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.22152476671704,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-28T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.2216306809868198,
@@ -155,7 +145,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:44:15.062Z",
+   "t": "2026-12-10T21:33:15.000Z",
    "fairRate": 1.224132416,
    "marketRate": 1.2228299483133098,
    "discountPct": -0.1064,
@@ -175,7 +165,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-11T22:57:21.875Z",
+   "t": "2026-12-11T23:18:39.000Z",
    "fairRate": 1.224311284,
    "marketRate": 1.2229609204661398,
    "discountPct": -0.1103,
@@ -285,7 +275,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-13T00:52:43.937Z",
+   "t": "2026-12-13T01:02:04.000Z",
    "fairRate": 1.224490178,
    "marketRate": 1.22330730353191,
    "discountPct": -0.0966,
@@ -4314,6 +4304,16 @@
    "volume24hUsd": 164488.137804124
   },
   {
+   "t": "2026-12-27T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.22573986755506,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-27T02:34:46.000Z",
    "fairRate": 1.226818183,
    "marketRate": 1.22573986755506,
@@ -4366,6 +4366,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 112045.6151,
    "volume24hUsd": 353966.672823665
+  },
+  {
+   "t": "2026-12-28T01:40:54.789Z",
+   "fairRate": 1.226818183125,
+   "marketRate": 1.2255687412,
+   "discountPct": -0.1018,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 110938.5901,
+   "volume24hUsd": 339862.007832937
   }
  ]
 }
