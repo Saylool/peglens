@@ -1,0 +1,122 @@
+{
+ "version": 1,
+ "producer": "peglens-snapshot/v1",
+ "generatedAt": "2026-12-28T09:43:26.649Z",
+ "symbol": "mSOL",
+ "mint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+ "verdict": "discount",
+ "nearFairPct": 0.1,
+ "samples": 5,
+ "window": {
+  "from": "2026-12-27T10:07:12.502Z",
+  "to": "2026-12-28T09:42:14.358Z",
+  "hours": 23.5838
+ },
+ "gapPct": {
+  "first": -0.1049,
+  "last": -0.1262,
+  "changePp": -0.0213,
+  "mean": -0.1195,
+  "min": -0.1324,
+  "max": -0.1039
+ },
+ "basis": {
+  "marketSource": "onchain-pool",
+  "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
+  "dex": "meteora",
+  "reserveUsdMin": 973183.3335,
+  "reserveUsdLast": 973183.3335,
+  "volume24hUsdMin": 23705.6728912518
+ },
+ "fairRate": {
+  "first": 1.426411849446,
+  "last": 1.426618325756
+ },
+ "marketRate": {
+  "first": 1.424914999,
+  "last": 1.4248181851
+ },
+ "points": [
+  {
+   "t": "2026-12-27T10:07:12.502Z",
+   "fairRate": 1.426411849446,
+   "marketRate": 1.424914999,
+   "discountPct": -0.1049,
+   "reserveUsd": 995810.8438,
+   "volume24hUsd": 40631.0455400099
+  },
+  {
+   "t": "2026-12-27T16:58:09.165Z",
+   "fairRate": 1.426417326321,
+   "marketRate": 1.4245628293,
+   "discountPct": -0.13,
+   "reserveUsd": 1003585.9874,
+   "volume24hUsd": 41546.1771556248
+  },
+  {
+   "t": "2026-12-27T21:25:29.807Z",
+   "fairRate": 1.426417326321,
+   "marketRate": 1.4245285482,
+   "discountPct": -0.1324,
+   "reserveUsd": 996051.8975,
+   "volume24hUsd": 30816.4377406101
+  },
+  {
+   "t": "2026-12-28T01:40:54.789Z",
+   "fairRate": 1.426417326321,
+   "marketRate": 1.4249354852,
+   "discountPct": -0.1039,
+   "reserveUsd": 985530.1628,
+   "volume24hUsd": 38780.1336790504
+  },
+  {
+   "t": "2026-12-28T09:42:14.358Z",
+   "fairRate": 1.426618325756,
+   "marketRate": 1.4248181851,
+   "discountPct": -0.1262,
+   "reserveUsd": 973183.3335,
+   "volume24hUsd": 23705.6728912518
+  }
+ ],
+ "inputs": [
+  {
+   "path": "data/history/mSOL.json",
+   "sha256": "8de94a8d0371ad0d8e6841d779a61e0532c7d9fe631142e2efddd4c6fbee9a94"
+  },
+  {
+   "path": "data/latest.json",
+   "sha256": "a6e139cc60164c81eb8dd5a1be2baadcbb834c5f8d27d0ac9aa5fa7fde02aed9"
+  },
+  {
+   "path": "data/history/2026-12-27.json",
+   "sha256": "9c6c2d1d31575531cd1725e327e901d91148861092c33814b64e5cd43e63f4d8"
+  },
+  {
+   "path": "data/report/2026-12-27.md",
+   "sha256": "2d68b19d1b8348fc4600866d34bc077b7f15dcf5130df85a70b47e70d5bd49c1"
+  },
+  {
+   "path": "data/history/2026-12-28.json",
+   "sha256": "45953d27a768fbce82f6412bea22b0457ac297b8cd3af0700a68caac1dce6a70"
+  },
+  {
+   "path": "data/report/2026-12-28.md",
+   "sha256": "0f75dbf31563f542fbd0824eb35803b4bff1b75c0b99845d0d1c56bc8379598a"
+  }
+ ],
+ "attestations": [
+  {
+   "date": "2026-12-27",
+   "signature": "J1m2k2pU6a8gJfEPzxQ3KfyH381Pcuag3H7gW7Gk6FiMazGKFV3Yt42zwuDMsnT8BQu7WWYFC8J1zhp4nDTGxEZ",
+   "explorerUrl": "https://explorer.solana.com/tx/J1m2k2pU6a8gJfEPzxQ3KfyH381Pcuag3H7gW7Gk6FiMazGKFV3Yt42zwuDMsnT8BQu7WWYFC8J1zhp4nDTGxEZ?cluster=devnet",
+   "dailySha256Matches": true
+  },
+  {
+   "date": "2026-12-28",
+   "signature": "5xW5x7Guuccjacp7SEn6dpoYbohcDn7NjhvHHE3mYAupFVQtwbC7KQeTzCiNjzZk9XbmbCssDYfX917Pk5knKKRF",
+   "explorerUrl": "https://explorer.solana.com/tx/5xW5x7Guuccjacp7SEn6dpoYbohcDn7NjhvHHE3mYAupFVQtwbC7KQeTzCiNjzZk9XbmbCssDYfX917Pk5knKKRF?cluster=devnet",
+   "dailySha256Matches": true
+  }
+ ],
+ "headline": "mSOL averaged -0.12% versus its on-chain fair value over 2026-12-27T10:07Z to 2026-12-28T09:42Z (23.6 h, 5 snapshots)."
+}
