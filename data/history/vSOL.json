@@ -5,16 +5,6 @@
  "symbol": "vSOL",
  "points": [
   {
-   "t": "2026-11-28T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.1824254486952304,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-29T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.1824497524110136,
@@ -135,7 +125,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:15.000Z",
+   "t": "2026-12-10T21:33:16.000Z",
    "fairRate": 1.184573269,
    "marketRate": 1.1844772879078744,
    "discountPct": -0.0081,
@@ -155,7 +145,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-11T23:18:39.000Z",
+   "t": "2026-12-11T23:28:42.647Z",
    "fairRate": 1.184741333,
    "marketRate": 1.1834551406031055,
    "discountPct": -0.1086,
@@ -265,7 +255,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-13T01:02:04.000Z",
+   "t": "2026-12-13T00:56:27.705Z",
    "fairRate": 1.18490942,
    "marketRate": 1.183131921474632,
    "discountPct": -0.15,
@@ -415,7 +405,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-14T02:48:06.000Z",
+   "t": "2026-12-14T02:51:54.352Z",
    "fairRate": 1.185077532,
    "marketRate": 1.1846313916736804,
    "discountPct": -0.0376,
@@ -4358,6 +4348,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-28T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.1859653841940527,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-28T01:40:54.789Z",
    "fairRate": 1.18709673168,
    "marketRate": 1.1883290755208857,
@@ -4397,6 +4397,17 @@
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "aggregate",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-29T03:39:08.058Z",
+   "fairRate": 1.187265153543,
+   "marketRate": 1.190323938615796,
+   "discountPct": 0.2576,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "usd-ratio",
    "reserveUsd": null,
    "volume24hUsd": null
   }

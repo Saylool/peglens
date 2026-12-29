@@ -5,16 +5,6 @@
  "symbol": "bbSOL",
  "points": [
   {
-   "t": "2026-11-28T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.1778768049363548,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "aggregate",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-11-29T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.1775172721117815,
@@ -135,7 +125,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-10T21:33:15.000Z",
+   "t": "2026-12-10T21:33:16.000Z",
    "fairRate": 1.183662312,
    "marketRate": 1.1823229625255902,
    "discountPct": -0.1132,
@@ -155,7 +145,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-11T23:18:39.000Z",
+   "t": "2026-12-11T23:28:42.647Z",
    "fairRate": 1.183824335,
    "marketRate": 1.182068241544678,
    "discountPct": -0.1483,
@@ -265,7 +255,7 @@
    "reserveUsd": null
   },
   {
-   "t": "2026-12-13T01:02:04.000Z",
+   "t": "2026-12-13T00:56:27.705Z",
    "fairRate": 1.18398638,
    "marketRate": 1.1808017075626644,
    "discountPct": -0.269,
@@ -415,7 +405,7 @@
    "reserveUsd": 1484346.4014
   },
   {
-   "t": "2026-12-14T02:48:06.000Z",
+   "t": "2026-12-14T02:51:54.352Z",
    "fairRate": 1.184148448,
    "marketRate": 1.1836978988182487,
    "discountPct": -0.038,
@@ -4358,6 +4348,16 @@
    "volume24hUsd": null
   },
   {
+   "t": "2026-12-28T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.186651808580292,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-28T01:40:54.789Z",
    "fairRate": 1.186094988252,
    "marketRate": 1.1861246430371242,
@@ -4397,6 +4397,17 @@
    "kind": "sampled",
    "errorBandPct": null,
    "marketSource": "usd-ratio",
+   "reserveUsd": null,
+   "volume24hUsd": null
+  },
+  {
+   "t": "2026-12-29T03:39:08.058Z",
+   "fairRate": 1.186257344336,
+   "marketRate": 1.1858995676754238,
+   "discountPct": -0.0302,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "aggregate",
    "reserveUsd": null,
    "volume24hUsd": null
   }
