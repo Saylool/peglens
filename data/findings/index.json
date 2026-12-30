@@ -5,42 +5,42 @@
   {
    "date": "2026-12-30",
    "symbol": "mSOL",
-   "title": "mSOL averaged -0.11% versus its on-chain fair value over 2026-12-29T03:39Z to 2026-12-30T01:35Z (21.9 h, 4 snapshots).",
-   "json": "findings/d526e923c0c6e7ea5f66a8fb1f8dfbc86d6762ad89060084e7ca82a0466161d9/2026-12-30-mSOL.json",
-   "md": "findings/d526e923c0c6e7ea5f66a8fb1f8dfbc86d6762ad89060084e7ca82a0466161d9/2026-12-30-mSOL.md",
+   "title": "mSOL averaged -0.13% versus its on-chain fair value over 2026-12-29T12:23Z to 2026-12-30T08:39Z (20.3 h, 4 snapshots).",
+   "json": "findings/c245fb49809b579ad443ac07f30af0dfcb528cf1538e4838a5f82626d9966b87/2026-12-30-mSOL.json",
+   "md": "findings/c245fb49809b579ad443ac07f30af0dfcb528cf1538e4838a5f82626d9966b87/2026-12-30-mSOL.md",
    "memoSignature": "65yZjB9cbDKAqNxpec2zqVEpdG8ApQ4Z83TceAEXTTT3Cfo2Lm7Q21v2x6AVJh3hrmsEieTELRP6f79XUpNZs5FM",
-   "generatedAt": "2026-12-30T01:35:44.011Z",
+   "generatedAt": "2026-12-30T08:39:47.467Z",
    "verdict": "discount",
    "samples": 4,
    "window": {
-    "from": "2026-12-29T03:39:08.058Z",
-    "to": "2026-12-30T01:35:15.010Z",
-    "hours": 21.9353
+    "from": "2026-12-29T12:23:10.317Z",
+    "to": "2026-12-30T08:39:16.403Z",
+    "hours": 20.2684
    },
    "gapPct": {
-    "first": -0.0917,
-    "last": -0.1241,
-    "changePp": -0.0324,
-    "mean": -0.1084,
-    "min": -0.1241,
-    "max": -0.0917
+    "first": -0.1139,
+    "last": -0.1687,
+    "changePp": -0.0548,
+    "mean": -0.1276,
+    "min": -0.1687,
+    "max": -0.1039
    },
    "basis": {
     "marketSource": "onchain-pool",
     "pool": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
     "dex": "meteora",
     "reserveUsdMin": 974212.2963,
-    "reserveUsdLast": 985173.3556,
-    "volume24hUsdMin": 35899.7233863846
+    "reserveUsdLast": 1004681.3608,
+    "volume24hUsdMin": 52161.6778248472
    },
    "inputs": [
     {
      "path": "data/history/mSOL.json",
-     "sha256": "981a56036cc5d7c6b412ef0665a5d68a7cdff06a7aed2494b32ba47919944789"
+     "sha256": "49c24c28bfc5e5ebb6935246be08f53d0bbb68df0f2a3293475517015e64fd06"
     },
     {
      "path": "data/latest.json",
-     "sha256": "097aa8f3a61f13391ab1a82166c6314b90ed9b3dcf27d5223bacb24f5050b59a"
+     "sha256": "45751bf20c4b4fe2a526450c230184949285bc16e36c306395e85ff335194491"
     },
     {
      "path": "data/history/2026-12-29.json",
@@ -73,7 +73,7 @@
      "dailySha256Matches": true
     }
    ],
-   "headline": "mSOL averaged -0.11% versus its on-chain fair value over 2026-12-29T03:39Z to 2026-12-30T01:35Z (21.9 h, 4 snapshots)."
+   "headline": "mSOL averaged -0.13% versus its on-chain fair value over 2026-12-29T12:23Z to 2026-12-30T08:39Z (20.3 h, 4 snapshots)."
   },
   {
    "date": "2026-12-29",
