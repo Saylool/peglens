@@ -5,16 +5,6 @@
  "symbol": "mSOL",
  "points": [
   {
-   "t": "2026-11-30T00:00:00.000Z",
-   "fairRate": null,
-   "marketRate": 1.4201666457382298,
-   "discountPct": null,
-   "kind": "market",
-   "errorBandPct": null,
-   "marketSource": "onchain-pool",
-   "reserveUsd": null
-  },
-  {
    "t": "2026-12-01T00:00:00.000Z",
    "fairRate": null,
    "marketRate": 1.4207083412456099,
@@ -4264,6 +4254,16 @@
    "volume24hUsd": 73130.5655593252
   },
   {
+   "t": "2026-12-30T00:00:00.000Z",
+   "fairRate": null,
+   "marketRate": 1.4244429616995198,
+   "discountPct": null,
+   "kind": "market",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": null
+  },
+  {
    "t": "2026-12-30T01:35:15.010Z",
    "fairRate": 1.426854947116,
    "marketRate": 1.425083568,
@@ -4306,6 +4306,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 997388.4268,
    "volume24hUsd": 97473.2132288778
+  },
+  {
+   "t": "2026-12-31T03:40:17.102Z",
+   "fairRate": 1.427081110188,
+   "marketRate": 1.4249037423,
+   "discountPct": -0.1526,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 1016199.283,
+   "volume24hUsd": 101755.886084956
   }
  ]
 }
