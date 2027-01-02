@@ -773,7 +773,7 @@
   },
   {
    "t": "2026-12-15T04:47:21.000Z",
-   "fairRate": 1.224958879,
+   "fairRate": 1.224958878,
    "marketRate": 1.2235919281553298,
    "discountPct": -0.1116,
    "kind": "modeled",
@@ -1222,7 +1222,7 @@
   },
   {
    "t": "2026-12-16T06:45:55.235Z",
-   "fairRate": 1.225130794,
+   "fairRate": 1.225130793,
    "marketRate": 1.22405052675156,
    "discountPct": -0.0882,
    "kind": "modeled",
@@ -1517,7 +1517,7 @@
   },
   {
    "t": "2026-12-17T08:44:29.470Z",
-   "fairRate": 1.225302733,
+   "fairRate": 1.225302732,
    "marketRate": 1.22468582524563,
    "discountPct": -0.0503,
    "kind": "modeled",
@@ -1889,7 +1889,7 @@
   },
   {
    "t": "2026-12-18T10:43:03.705Z",
-   "fairRate": 1.225474696,
+   "fairRate": 1.225474695,
    "marketRate": 1.22425718779821,
    "discountPct": -0.0993,
    "kind": "modeled",
@@ -2294,7 +2294,7 @@
   },
   {
    "t": "2026-12-19T12:41:37.941Z",
-   "fairRate": 1.225646683,
+   "fairRate": 1.225646682,
    "marketRate": 1.2243435908265898,
    "discountPct": -0.1063,
    "kind": "modeled",
@@ -2952,7 +2952,7 @@
   },
   {
    "t": "2026-12-20T14:48:16.058Z",
-   "fairRate": 1.225818694,
+   "fairRate": 1.225818693,
    "marketRate": 1.22447686046954,
    "discountPct": -0.1095,
    "kind": "modeled",
@@ -3663,7 +3663,7 @@
   },
   {
    "t": "2026-12-22T18:45:24.529Z",
-   "fairRate": 1.226162789,
+   "fairRate": 1.226162788,
    "marketRate": 1.22569433850268,
    "discountPct": -0.0382,
    "kind": "modeled",
@@ -3991,7 +3991,7 @@
   },
   {
    "t": "2026-12-23T20:43:58.764Z",
-   "fairRate": 1.226334873,
+   "fairRate": 1.226334872,
    "marketRate": 1.22525701186808,
    "discountPct": -0.0879,
    "kind": "modeled",
@@ -4564,6 +4564,17 @@
    "marketSource": "onchain-pool",
    "reserveUsd": 112343.5916,
    "volume24hUsd": 450300.532511832
+  },
+  {
+   "t": "2027-01-02T14:01:31.689Z",
+   "fairRate": 1.227712411605,
+   "marketRate": 1.2269163502,
+   "discountPct": -0.0648,
+   "kind": "sampled",
+   "errorBandPct": null,
+   "marketSource": "onchain-pool",
+   "reserveUsd": 108797.6253,
+   "volume24hUsd": 394431.61799787
   }
  ]
 }
